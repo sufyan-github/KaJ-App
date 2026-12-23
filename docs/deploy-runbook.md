@@ -16,11 +16,11 @@ This runbook covers moving production from `agent/p1-ui-07-tracker` (the current
 
 1. Backup (§0).
 2. Set or rotate env vars on Render (§3, §5).
-3. Run `prisma migrate status` against production (read-only) and compare with §2. Exactly the 25 migrations below should be pending.
+3. Run `prisma migrate status` against production (read-only) and compare with §2. Exactly the 36 migrations below should be pending.
 4. Run the §2 pre-check queries. Fix anything they find before migrating.
 5. `pnpm --filter @kaj/backend exec prisma migrate deploy` from a one-off Render shell with production `DATABASE_URL`, or let the release command do it. Do not use `migrate dev` or `db push`.
 6. Load the reference data (sectors etc.) with the production-safe loader: `pnpm --filter @kaj/backend seed:reference --dry-run`, then without `--dry-run`. Since R2 it also gives each pilot area without coordinates an approximate centre and radius (`areaCentres` in `prisma/reference-data.ts`), so check-in works for jobs and sessions without a map pin. It never moves a centre that is already set. Have the owner check the centres in the admin console. Never run `prisma db seed` (the development seed) against production; it refuses `NODE_ENV=production` anyway.
-7. Deploy the new API build.
+7. Deploy the new PHP gateway (§7) if it is older than 2026-11-11, **then** the new API build. An old gateway rejects every OTP call from the new API.
 8. Run the smoke test (§6).
 9. Keep the backup until the smoke test and one day of traffic look right.
 
@@ -67,6 +67,7 @@ Enum values can't be removed in PostgreSQL; rollbacks leave them in place (unuse
 | 33  | `20261122090000_verification_declared_gender`       | R7 B1: nullable `verification_requests.declared_gender` (Gender)                                                                                                                                                                                         | None                                                                                                                                                             |
 | 34  | `20261124090000_launch_content_seed_key`            | Launch content: nullable unique `seed_key` on `business_ideas` and `community_groups`                                                                                                                                                                    | None                                                                                                                                                             |
 | 35  | `20261125090000_training_lesson_steps`              | Lesson steps (`training_lesson_steps`), checkpoints (`training_lesson_checkpoints`), `training_lessons.revision`, `training_questions.lesson_id` and `sort_order`, enum `TrainingStepKind`                                                               | None. Existing lessons show steps derived from their summary until the content is reloaded (`pnpm seed:launch` / `seed:training`)                                | down.sql                                                                                                     |
+| 36  | `20261223090000_bdapps_daily_plan` | Creates the active `bdapps-daily` plan (278 poisha, 1 day) when it is missing | None. Price must match the BDApps charging product | down.sql (only while nobody has subscribed) |
 
 Indexes are created inside Prisma's migration transaction (not `CONCURRENTLY`). At pilot scale the locks are short. If a table has grown large, run the `CREATE INDEX` statements by hand with `CONCURRENTLY` first, then let the migration's `IF NOT EXISTS` / Prisma state catch up (`prisma migrate resolve --applied <name>` only after checking the result matches the migration exactly).
 
@@ -94,7 +95,7 @@ Required in production (the API exits at boot if `NODE_ENV` is missing, a secret
 | `BDAPPS_GATEWAY_URL`                                           | https URL of the PHP gateway's `api/` folder                             |
 | `BDAPPS_INTERNAL_API_KEY`                                      | same value as the gateway's `INTERNAL_API_KEY`                           |
 | `BDAPPS_PLAN_CODE`, `BDAPPS_SHORT_CODE`, `BDAPPS_SMS_KEYWORD`  | as agreed with BDApps                                                    |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_REGION` | object storage (private bucket)                                          |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_REGION` | object storage (private bucket); Cloudflare R2 needs `S3_REGION=auto`                                          |
 
 Must **not** be set in production: `OTP_FIXED_CODE`, `ADMIN_SEED_*`.
 

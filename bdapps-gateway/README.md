@@ -85,8 +85,9 @@ Flutter app ──► Nest API ──HMAC──► gateway/api/*.php ──► d
 8. Smoke test with a whitelisted Robi/Cirkle number (see
    `docs/BDAPPS_INTEGRATION.md` › Owner checklist).
 
-Deploy the Nest API **before** this gateway: the new Nest accepts webhook calls
-with or without `X-API-Key`, while this gateway no longer sends it.
+Deploy this gateway **before** the Nest API: it accepts calls with or without
+`X-API-Key`, while gateways older than 2026-11-11 reject the current Nest, which
+no longer sends that header. Deploy Nest right after it.
 
 ## Local test recipe
 

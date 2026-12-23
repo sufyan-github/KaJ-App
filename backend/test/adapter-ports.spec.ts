@@ -106,6 +106,8 @@ describe("provider-neutral adapter ports", () => {
     expect(signed.key).toBe("profile/user-id/photo.jpg");
     expect(signed.uploadUrl).toContain("localhost:9000/kaj-local/profile");
     expect(signed.uploadUrl).toContain("X-Amz-Signature");
+    // A checksum in the URL would be of an empty body; R2 rejects the upload.
+    expect(signed.uploadUrl.toLowerCase()).not.toContain("checksum");
     expect(signed.expiresAt.toISOString()).toBe("2026-08-23T12:05:00.000Z");
   });
 

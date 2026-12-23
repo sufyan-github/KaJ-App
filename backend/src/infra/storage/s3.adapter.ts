@@ -38,6 +38,10 @@ export class S3StorageAdapter implements StoragePort {
       endpoint: config.getOrThrow<string>("S3_ENDPOINT"),
       forcePathStyle: true,
       region: config.getOrThrow<string>("S3_REGION"),
+      // The SDK otherwise signs a CRC32 of an empty body into every upload URL,
+      // which strict S3-compatible stores (Cloudflare R2) reject.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
     });
   }
 

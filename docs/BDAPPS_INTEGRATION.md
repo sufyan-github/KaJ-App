@@ -157,13 +157,17 @@ env file, logs and the nonce/dedupe storage outside the public document root.
 Database: migration `20261111150000_bdapps_subscriber_ids` (additive:
 `provider_subscriber_id` unique, `provider_status` with a check constraint).
 The development seed adds the `bdapps-daily` plan (278 poisha, 1 day, active,
-"দৈনিক সাবস্ক্রিপশন" / "Daily subscription"); production plans are never seeded.
+"দৈনিক সাবস্ক্রিপশন" / "Daily subscription"); in production a migration creates it.
 
 ## Deploy order
 
-1. Apply the migration and deploy **Nest first** — it accepts gateway webhooks
-   with or without `X-API-Key`.
-2. Then deploy the PHP gateway (it no longer requires or sends `X-API-Key`).
+1. Deploy the **PHP gateway first**. It accepts Nest calls with or without
+   `X-API-Key`, so the running API keeps working. Gateways older than
+   2026-11-11 **reject** every call without that header, which the current Nest
+   no longer sends: with an old gateway, all OTP requests fail. They also have
+   no `sms_send.php` or `unsubscribe.php`.
+2. Then apply the migrations and deploy Nest straight away. Until then the old
+   Nest refuses the new gateway's notifications; it catches up from status polls.
 3. Then release the mobile build that shows carrier status and in-app cancel.
 
 ## Owner checklist (manual, production)
@@ -171,11 +175,12 @@ The development seed adds the `bdapps-daily` plan (278 poisha, 1 day, active,
 1. **Rotate credentials**: generate a new BDApps API password in the portal and a
    new `INTERNAL_API_KEY`/`BDAPPS_INTERNAL_API_KEY` (`openssl rand -hex 32`); the
    earlier zip bundles contained live values and must be treated as exposed.
-2. **Create the production carrier plan** in the admin panel: code
-   `bdapps-daily` (or the configured `BDAPPS_PLAN_CODE`), price 278 poisha,
-   duration 1 day, active — it must match the BDApps charging product exactly.
-   Until it exists, verified subscribers see `operatorPlanMissing: true` and get
-   no local entitlement.
+2. **Check the production carrier plan** in the admin panel. Migration
+   `20261223090000_bdapps_daily_plan` creates `bdapps-daily` (278 poisha, 1 day,
+   active) when it is missing; it must match the BDApps charging product
+   exactly. With another `BDAPPS_PLAN_CODE`, create that plan yourself: until it
+   exists, verified subscribers see `operatorPlanMissing: true` and get no
+   local entitlement.
 3. Set the BDApps **Subscription notification URL** to
    `https://<gateway-host>/…/api/callback.php`.
 4. Make sure the gateway server's outbound IP is on the BDApps allow-list
