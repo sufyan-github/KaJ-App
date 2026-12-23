@@ -1,5 +1,6 @@
 import { HttpStatus } from "@nestjs/common";
 
+import { APP_NOTICE_KEY } from "../feature-switches/app-notice";
 import { KajHttpException } from "../../common/errors/kaj-http.exception";
 
 /**
@@ -43,6 +44,17 @@ const nullable =
   (rule: Rule): Rule =>
   (value) =>
     value === null ? null : rule(value);
+const optional =
+  (rule: Rule): Rule =>
+  (value) =>
+    value === undefined ? null : rule(value);
+/** May be empty. */
+const shortText =
+  (max: number): Rule =>
+  (value) =>
+    typeof value === "string" && value.length <= max
+      ? null
+      : `a text of up to ${max} characters`;
 const textList: Rule = (value) =>
   Array.isArray(value) && value.every((item) => text(item) === null)
     ? null
@@ -142,15 +154,40 @@ const RULES: Record<string, (value: unknown) => string[]> = {
       confirmWindowMinutes: integer(1, 7 * 24 * 60),
       autoConfirmHours: integer(1, 30 * 24),
     }),
+  // The same limits AttendanceService applies: a value outside them used to
+  // be saved here and then silently replaced by the default there.
   "attendance.settings": (value) =>
     object(value, {
-      geofenceRadiusM: integer(10, 5_000),
-      checkinWindowMinutes: integer(0, 24 * 60),
-      maxAccuracyM: integer(1, 5_000),
-      maxOfflineSyncMinutes: integer(0, 24 * 60),
-      maxClockSkewSeconds: integer(0, 60 * 60),
+      geofenceRadiusM: integer(20, 5_000),
+      checkinWindowMinutes: integer(5, 240),
+      maxAccuracyM: integer(5, 1_000),
+      maxOfflineSyncMinutes: integer(0, 120),
+      maxClockSkewSeconds: integer(0, 600),
       consentVersion: text,
+      areaGeofenceRadiusM: optional(integer(100, 10_000)),
     }),
+  [APP_NOTICE_KEY]: (value) => {
+    const problems = object(value, {
+      enabled: (item) => (typeof item === "boolean" ? null : "true or false"),
+      titleBn: shortText(60),
+      titleEn: shortText(60),
+      bodyBn: shortText(240),
+      bodyEn: shortText(240),
+      endsAt: nullable((item) =>
+        typeof item === "string" && !Number.isNaN(Date.parse(item))
+          ? null
+          : "a date and time",
+      ),
+    });
+    if (
+      !problems.length &&
+      isRecord(value) &&
+      value.enabled &&
+      !(value.titleBn as string).trim()
+    )
+      problems.push("titleBn: needed while the notice is on");
+    return problems;
+  },
 };
 
 export function validateConfigValue(key: string, value: unknown): string[] {

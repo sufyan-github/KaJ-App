@@ -25,6 +25,8 @@ import {
   LearningFeedQueryDto,
 } from "./dto/learning.dto";
 import { LearningService } from "./learning.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 /** KAAJ Learn. Learn features are free (never SUBSCRIPTION_REQUIRED). */
 @ApiTags("learning")
@@ -33,6 +35,7 @@ export class LearningController {
   constructor(private readonly learning: LearningService) {}
 
   @Get()
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   feed(
     @CurrentUser() claims: AccessTokenClaims,
@@ -49,6 +52,7 @@ export class LearningController {
   }
 
   @Post()
+  @RequiresFeature(FeatureSwitches.learn)
   @Roles(RoleMode.MENTOR)
   @Policy(Policies.authenticated())
   @SubscriptionFeature(LearnFeatures.learnPublishing)
@@ -82,6 +86,7 @@ export class LearningController {
   }
 
   @Post(":id/publish")
+  @RequiresFeature(FeatureSwitches.learn)
   @Roles(RoleMode.MENTOR)
   @Policy(Policies.mentorOwner())
   @SubscriptionFeature(LearnFeatures.learnPublishing)
@@ -93,6 +98,7 @@ export class LearningController {
   }
 
   @Post(":id/applications")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   @SubscriptionFeature(LearnFeatures.learnApplication)
   apply(

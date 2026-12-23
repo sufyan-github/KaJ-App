@@ -23,6 +23,8 @@ import {
 } from "./dto/ai.dto";
 import { IdeaAnalysisService } from "./idea-analysis.service";
 import { OpportunitySuggestionsService } from "./opportunity-suggestions.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const uuid = () => new ParseUUIDPipe();
 
@@ -63,6 +65,7 @@ export class AiController {
   }
 
   @Post("ai/opportunity-suggestions")
+  @RequiresFeature(FeatureSwitches.ai)
   @Policy(Policies.authenticated())
   suggest(
     @CurrentUser() claims: AccessTokenClaims,
@@ -84,6 +87,7 @@ export class AiController {
   }
 
   @Post("ideas/:id/ai-analysis")
+  @RequiresFeature(FeatureSwitches.ai)
   @Policy(Policies.ideaOwner())
   analyse(
     @CurrentUser() claims: AccessTokenClaims,
@@ -94,6 +98,7 @@ export class AiController {
   }
 
   @Post("businesses/:id/ai-growth-tips")
+  @RequiresFeature(FeatureSwitches.ai)
   @Policy(Policies.businessMember())
   growthTips(
     @CurrentUser() claims: AccessTokenClaims,

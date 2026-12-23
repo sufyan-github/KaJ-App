@@ -10,6 +10,7 @@ import { AuthTokenService } from "../src/modules/auth/auth-token.service";
 import { ChatEvents } from "../src/modules/chat/chat.events";
 import { ChatGateway } from "../src/modules/chat/chat.gateway";
 import { ChatService } from "../src/modules/chat/chat.service";
+import { FeatureSwitchesService } from "../src/modules/feature-switches/feature-switches.service";
 
 const CONVERSATION = "01a05e61-850b-7ddc-b456-9291f04c0e20";
 const NONCE = "01a05e61-8511-7b01-958b-c30096879e74";
@@ -34,6 +35,7 @@ function setup(account: AccountModerationState | null = active) {
     new ChatEvents(),
     { findAccount: async () => account } as AccountModerationReader,
     { now: () => NOW },
+    { assertOn: async () => undefined } as unknown as FeatureSwitchesService,
   );
   const socket = {
     data: { userId: "user", accessToken: "token" },

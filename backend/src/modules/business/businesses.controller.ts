@@ -24,6 +24,8 @@ import {
   UpdateBusinessDto,
   UpdateBusinessMemberDto,
 } from "./dto/business.dto";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const OWNER = [BusinessMemberRole.OWNER];
 const EDITORS = [BusinessMemberRole.OWNER, BusinessMemberRole.MANAGER];
@@ -47,6 +49,7 @@ export class BusinessesController {
   }
 
   @Post("businesses")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.authenticated())
   create(
     @CurrentUser() claims: AccessTokenClaims,
@@ -66,6 +69,7 @@ export class BusinessesController {
   }
 
   @Patch("businesses/:id")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.businessMember({ roles: EDITORS }))
   update(
     @CurrentUser() claims: AccessTokenClaims,
@@ -91,6 +95,7 @@ export class BusinessesController {
   }
 
   @Post("businesses/:id/members")
+  @RequiresFeature(FeatureSwitches.business)
   @UserRateLimit("invite")
   @Policy(Policies.businessMember({ roles: OWNER }))
   invite(
@@ -130,6 +135,7 @@ export class BusinessesController {
   }
 
   @Post("businesses/:id/verification")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.businessMember({ roles: OWNER }))
   submitVerification(
     @CurrentUser() claims: AccessTokenClaims,
@@ -141,6 +147,7 @@ export class BusinessesController {
 
   /** The invitee accepts; DELETE leaves (or declines an invitation). */
   @Post("businesses/:id/membership/accept")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.authenticated())
   accept(
     @CurrentUser() claims: AccessTokenClaims,

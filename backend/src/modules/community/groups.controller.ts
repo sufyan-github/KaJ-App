@@ -28,6 +28,8 @@ import {
   UpdateGroupDto,
 } from "./dto/community.dto";
 import { GroupsService } from "./groups.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const uuid = () => new ParseUUIDPipe();
 
@@ -41,6 +43,7 @@ export class GroupsController {
   ) {}
 
   @Post("community/groups")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   create(
     @CurrentUser() claims: AccessTokenClaims,
@@ -50,6 +53,7 @@ export class GroupsController {
   }
 
   @Get("community/groups")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   search(
     @CurrentUser() claims: AccessTokenClaims,
@@ -85,6 +89,7 @@ export class GroupsController {
 
   /** Join a public group, ask to join a women-only one, or accept an invitation. */
   @Post("community/groups/:id/join")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   join(
     @CurrentUser() claims: AccessTokenClaims,
@@ -116,6 +121,7 @@ export class GroupsController {
   }
 
   @Post("community/groups/:id/members")
+  @RequiresFeature(FeatureSwitches.community)
   @UserRateLimit("invite")
   @Policy(Policies.authenticated())
   invite(
@@ -127,6 +133,7 @@ export class GroupsController {
   }
 
   @Post("community/groups/:id/members/:userId/approve")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   approve(
     @CurrentUser() claims: AccessTokenClaims,
@@ -171,6 +178,7 @@ export class GroupsController {
 
   /** P3.5: a moderator or ambassador creates one (DRAFT; publish announces it). */
   @Post("community/groups/:id/sessions")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   createSession(
     @CurrentUser() claims: AccessTokenClaims,
@@ -191,6 +199,7 @@ export class GroupsController {
   }
 
   @Post("community/groups/:id/announcements")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   announce(
     @CurrentUser() claims: AccessTokenClaims,
@@ -201,6 +210,7 @@ export class GroupsController {
   }
 
   @Post("community/groups/:id/chat")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   chat(
     @CurrentUser() claims: AccessTokenClaims,

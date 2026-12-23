@@ -22,6 +22,8 @@ import {
   ReportConversationDto,
   SendMessageDto,
 } from "./dto/chat.dto";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 @ApiTags("chat")
 @Controller()
@@ -39,6 +41,7 @@ export class ChatController {
 
   // Direct contact is checked in ChatService.open: paid work only (W3).
   @Post("jobs/:jobId/conversations")
+  @RequiresFeature(FeatureSwitches.chat)
   @Policy(Policies.authenticated())
   open(
     @CurrentUser() claims: AccessTokenClaims,
@@ -59,6 +62,7 @@ export class ChatController {
   }
 
   @Post("conversations/:id/messages")
+  @RequiresFeature(FeatureSwitches.chat)
   @Policy(Policies.conversationParticipant())
   send(
     @CurrentUser() claims: AccessTokenClaims,

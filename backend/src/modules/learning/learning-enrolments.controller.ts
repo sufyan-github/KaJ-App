@@ -21,6 +21,8 @@ import {
   WithdrawLearningDto,
 } from "./dto/learning.dto";
 import { LearningEnrolmentsService } from "./learning-enrolments.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 /** P1.3: accepting learners, enrolments (terms) and session progress. */
 @ApiTags("learning")
@@ -39,6 +41,7 @@ export class LearningEnrolmentsController {
   }
 
   @Post("learning-applications/:id/accept")
+  @RequiresFeature(FeatureSwitches.learn)
   @Roles(RoleMode.MENTOR)
   @Policy(Policies.jobPoster({ source: "application" }))
   accept(

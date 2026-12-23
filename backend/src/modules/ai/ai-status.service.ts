@@ -3,6 +3,8 @@ import { AiFeature } from "@prisma/client";
 
 import { AiSubscriptionFeatures } from "../subscriptions/subscription-feature";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
+import { FeatureSwitchesService } from "../feature-switches/feature-switches.service";
 import { AiConsentService } from "./ai-consent.service";
 import { AiQuotaService } from "./ai-quota.service";
 import { AiSettings } from "./ai.settings";
@@ -15,16 +17,18 @@ export class AiStatusService {
     private readonly consent: AiConsentService,
     private readonly quota: AiQuotaService,
     private readonly subscriptions: SubscriptionsService,
+    private readonly switches: FeatureSwitchesService,
   ) {}
 
   async status(userId: string) {
-    const [consent, used, ideaAccess] = await Promise.all([
+    const [consent, used, ideaAccess, switchedOn] = await Promise.all([
       this.consent.view(userId),
       this.quota.usage(userId),
       this.subscriptions.subscriberAccessFor(
         userId,
         AiSubscriptionFeatures.ideaAnalysis,
       ),
+      this.switches.isOn(FeatureSwitches.ai, userId),
     ]);
     const feature = (key: AiFeature, subscription: boolean | null) => {
       const limit = this.settings.dailyLimit(key);
@@ -40,7 +44,7 @@ export class AiStatusService {
       };
     };
     return {
-      enabled: this.settings.enabled,
+      enabled: this.settings.enabled && switchedOn,
       consent,
       quotaResetsAt: this.quota.resetsAt().toISOString(),
       features: {

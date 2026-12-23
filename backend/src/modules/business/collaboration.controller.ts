@@ -21,6 +21,8 @@ import {
   CollaborationListQueryDto,
   CreateCollaborationRequestDto,
 } from "./dto/collaboration.dto";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 /** P2.4 partner directory and P2.5 collaboration requests. */
 @ApiTags("business")
@@ -32,6 +34,7 @@ export class CollaborationController {
   ) {}
 
   @Get("partners")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.authenticated())
   partners(
     @CurrentUser() claims: AccessTokenClaims,
@@ -41,6 +44,7 @@ export class CollaborationController {
   }
 
   @Post("collaboration-requests")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.authenticated())
   create(
     @CurrentUser() claims: AccessTokenClaims,
@@ -68,6 +72,7 @@ export class CollaborationController {
   }
 
   @Post("collaboration-requests/:id/accept")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.collaborationParticipant())
   accept(
     @CurrentUser() claims: AccessTokenClaims,
@@ -99,6 +104,7 @@ export class CollaborationController {
 
   /** Both sides confirm "agreed in principle"; then the status is AGREED. */
   @Post("collaboration-requests/:id/agree")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.collaborationParticipant())
   agree(
     @CurrentUser() claims: AccessTokenClaims,

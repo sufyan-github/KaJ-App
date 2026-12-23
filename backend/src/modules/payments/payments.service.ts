@@ -8,11 +8,12 @@ import {
   Optional,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
+import { FeeScope, PaymentMethod, PaymentStatus, Prisma } from "@prisma/client";
 
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { RedisService } from "../../infra/redis/redis.service";
 import {
+  globalFeeRule,
   calculateBreakdown,
   FeePayer,
   FeeRuleValue,
@@ -442,19 +443,17 @@ export class PaymentsService {
         where: { id: input.userId },
         select: { fee_tier: true },
       }),
-      transaction.feeRule.findMany({ where: { is_active: true } }),
+      // The global fee has one source, the platform.fees setting an
+      // administrator edits; only narrower rules come from this table.
+      transaction.feeRule.findMany({
+        where: { is_active: true, scope: { not: FeeScope.GLOBAL } },
+      }),
       transaction.configSetting.findUnique({ where: { key: "platform.fees" } }),
     ]);
-    const fallbackJson = asRecord(fallbackSetting?.value_json);
-    const fallback: FeeRuleValue = {
-      feeBps:
-        integer(fallbackJson?.feeBps) ??
-        this.config.get<number>("PLATFORM_FEE_DEFAULT_BPS", 800),
-      minFeePoisha: bigint(fallbackJson?.minFeePoisha) ?? 0n,
-      maxFeePoisha: bigint(fallbackJson?.maxFeePoisha),
-      payer: feePayer(fallbackJson?.payer),
-      scopeKey: "GLOBAL:*",
-    };
+    const fallback = globalFeeRule(
+      fallbackSetting?.value_json,
+      this.config.get<number>("PLATFORM_FEE_DEFAULT_BPS", 800),
+    );
     const map = new Map<string, FeeRuleValue>(
       rules.map((rule) => [
         rule.scope_key,
@@ -575,20 +574,6 @@ function asRecord(value: Prisma.JsonValue | undefined) {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value
     : undefined;
-}
-
-function integer(value: unknown) {
-  return typeof value === "number" && Number.isInteger(value)
-    ? value
-    : undefined;
-}
-
-function bigint(value: unknown): bigint | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number" && Number.isSafeInteger(value))
-    return BigInt(value);
-  if (typeof value === "string" && /^\d+$/.test(value)) return BigInt(value);
-  return null;
 }
 
 function feePayer(value: unknown): FeePayer {

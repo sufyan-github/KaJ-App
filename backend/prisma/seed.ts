@@ -27,18 +27,25 @@ const prisma = new PrismaClient();
 
 const featureFlags = [
   "payments_enabled",
-  "chat_enabled",
   "checkin_enabled",
   "recurring_jobs_enabled",
-  "business_module_enabled",
   "ai_job_parsing_enabled",
   "ai_price_hint_enabled",
   "subscriptions_enabled",
-  "featured_jobs_enabled",
   "worker_rates_customer",
-  "disputes_enabled",
   "referral_enabled",
   "module_entitlements_enabled",
+] as const;
+
+// Live features an administrator can switch off; they start on.
+const featureFlagsOn = [
+  "chat_enabled",
+  "disputes_enabled",
+  "featured_jobs_enabled",
+  "business_module_enabled",
+  "learn_module_enabled",
+  "community_module_enabled",
+  "ai_features_enabled",
 ] as const;
 
 const configSettings = [
@@ -114,6 +121,17 @@ const configSettings = [
       maxOfflineSyncMinutes: 15,
       maxClockSkewSeconds: 120,
       consentVersion: "location-checkin-v1",
+    },
+  ],
+  [
+    "app.notice",
+    {
+      enabled: false,
+      titleBn: "",
+      titleEn: "",
+      bodyBn: "",
+      bodyEn: "",
+      endsAt: null,
     },
   ],
 ] as const;
@@ -298,6 +316,14 @@ async function seed() {
       where: { key },
       update: { is_enabled: false, rollout_percent: 0 },
       create: { key, is_enabled: false, rollout_percent: 0 },
+    });
+  }
+
+  for (const key of featureFlagsOn) {
+    await prisma.featureFlag.upsert({
+      where: { key },
+      update: { is_enabled: true, rollout_percent: 100 },
+      create: { key, is_enabled: true, rollout_percent: 100 },
     });
   }
 

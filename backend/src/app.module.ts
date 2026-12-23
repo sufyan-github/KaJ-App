@@ -58,6 +58,8 @@ import { DisputesModule } from "./modules/disputes/disputes.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
 import { ModerationModule } from "./modules/moderation/moderation.module";
 import { RiskModule } from "./modules/risk/risk.module";
+import { FeatureSwitchGuard } from "./modules/feature-switches/feature-switch.guard";
+import { FeatureSwitchesModule } from "./modules/feature-switches/feature-switches.module";
 import { SubscriptionGuard } from "./modules/subscriptions/subscription.guard";
 import { SubscriptionsModule } from "./modules/subscriptions/subscriptions.module";
 import { SafetyModule } from "./modules/safety/safety.module";
@@ -95,6 +97,7 @@ import { AiModule } from "./modules/ai/ai.module";
     AuthModule,
     AdminAuthModule,
     AdminOpsModule,
+    FeatureSwitchesModule,
     AdminStaffModule,
     AdminDirectoryModule,
     PaymentsModule,
@@ -133,6 +136,7 @@ import { AiModule } from "./modules/ai/ai.module";
     { provide: APP_GUARD, useClass: AccountModerationGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PolicyGuard },
+    { provide: APP_GUARD, useClass: FeatureSwitchGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_GUARD, useClass: UserRateLimitGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },

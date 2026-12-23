@@ -31,6 +31,8 @@ import { TrainingCheckpointsService } from "./training-checkpoints.service";
 import { TrainingCertificatesService } from "./training-certificates.service";
 import { TrainingCoursesService } from "./training-courses.service";
 import { certificateLookupRateLimitError } from "./training.errors";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const CERTIFICATE_LOOKUPS_PER_IP = 60;
 const CERTIFICATE_LOOKUP_WINDOW_SECONDS = 60;
@@ -47,6 +49,7 @@ export class TrainingController {
   ) {}
 
   @Get("training/courses")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   listCourses(
     @CurrentUser() claims: AccessTokenClaims,
@@ -56,6 +59,7 @@ export class TrainingController {
   }
 
   @Get("training/courses/:id")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   course(
     @CurrentUser() claims: AccessTokenClaims,
@@ -65,6 +69,7 @@ export class TrainingController {
   }
 
   @Post("training/lessons/:id/open")
+  @RequiresFeature(FeatureSwitches.learn)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Policy(Policies.authenticated())
   async openLesson(
@@ -76,6 +81,7 @@ export class TrainingController {
 
   /** A lesson's checkpoint questions (no answers). */
   @Get("training/lessons/:id/checkpoint")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   checkpoint(
     @CurrentUser() claims: AccessTokenClaims,
@@ -86,6 +92,7 @@ export class TrainingController {
 
   /** Both right to pass; unlimited tries; never part of the certificate. */
   @Post("training/lessons/:id/checkpoint")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   answerCheckpoint(
     @CurrentUser() claims: AccessTokenClaims,
@@ -96,6 +103,7 @@ export class TrainingController {
   }
 
   @Post("training/courses/:id/attempts")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   startAttempt(
     @CurrentUser() claims: AccessTokenClaims,

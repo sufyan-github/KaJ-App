@@ -4,6 +4,7 @@ import { AuthTokenService } from "../src/modules/auth/auth-token.service";
 import { ChatEvents } from "../src/modules/chat/chat.events";
 import { ChatGateway } from "../src/modules/chat/chat.gateway";
 import { ChatService } from "../src/modules/chat/chat.service";
+import { FeatureSwitchesService } from "../src/modules/feature-switches/feature-switches.service";
 
 describe("chat respects password-reset session revocation", () => {
   const verify = jest.fn();
@@ -37,6 +38,7 @@ describe("chat respects password-reset session revocation", () => {
         }),
       } as unknown as AccountModerationReader,
       { now: () => new Date() },
+      { assertOn: async () => undefined } as unknown as FeatureSwitchesService,
     );
   });
 
