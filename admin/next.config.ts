@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 import { API_CSP, staticHeaders } from "./lib/security-headers.ts";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // vite.config.ts (the Cloudflare build) turns this off; `next build` keeps it.
+  output:
+    process.env.KAJ_ADMIN_TARGET === "cloudflare" ? undefined : "standalone",
   poweredByHeader: false,
   // Dev server only. Next already allows localhost; both hosts are listed so
   // the console works whichever one the browser was opened with.

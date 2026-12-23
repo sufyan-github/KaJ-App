@@ -11,3 +11,5 @@ coverage
 .dart_tool
 build
 pnpm-lock.yaml
+.cloudflare
+.vinext

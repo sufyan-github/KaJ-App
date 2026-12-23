@@ -9,5 +9,5 @@
   // Render sleeps after 15 idle minutes; every 5 leaves room for a missed run.
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": { "PING_URL": "https://kaaj-api.onrender.com/ready" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 }

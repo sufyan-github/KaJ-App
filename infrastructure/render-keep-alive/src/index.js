@@ -11,9 +11,18 @@ export async function ping(url, timeoutMs = TIMEOUT_MS) {
       signal: AbortSignal.timeout(timeoutMs),
     });
     await response.body?.cancel();
-    return { ok: response.ok, status: response.status, ms: Date.now() - started };
+    return {
+      ok: response.ok,
+      status: response.status,
+      ms: Date.now() - started,
+    };
   } catch (error) {
-    return { ok: false, status: 0, error: error.name, ms: Date.now() - started };
+    return {
+      ok: false,
+      status: 0,
+      error: error.name,
+      ms: Date.now() - started,
+    };
   }
 }
 
