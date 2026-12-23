@@ -7,6 +7,12 @@ import {
   useEffect,
   useState,
 } from "react";
+import {
+  Badge as KumoBadge,
+  Button,
+  Dialog as KumoDialog,
+} from "@cloudflare/kumo";
+import { XIcon } from "@phosphor-icons/react";
 import { adminApi } from "@/lib/admin-api";
 import { type AdminRoute, canCall } from "@/lib/permissions";
 import { friendlyAdminError, getActiveAdminLocale, tr } from "@/lib/admin-i18n";
@@ -366,22 +372,32 @@ export function Dialog({
   wide?: boolean;
 }) {
   return (
-    <div className="dialog-backdrop" role="presentation">
-      <section
-        className={wide ? "dialog wide" : "dialog"}
-        role="dialog"
-        aria-modal="true"
+    <KumoDialog.Root
+      open
+      // A click beside the dialog must not throw away what was typed.
+      disablePointerDismissal
+      onOpenChange={(open, details) => {
+        // Nor may Escape, in the course editor.
+        if (!open && !(wide && details.reason === "escape-key")) onClose();
+      }}
+    >
+      <KumoDialog
+        className={wide ? "classic dialog wide" : "classic dialog"}
         aria-label={tr(title)}
       >
         <div className="dialog-head">
-          <h2>{tr(title)}</h2>
-          <button onClick={onClose} aria-label={tr("Close dialog")}>
-            {tr("\u00D7")}
-          </button>
+          <KumoDialog.Title render={<h2 />}>{tr(title)}</KumoDialog.Title>
+          <Button
+            variant="ghost"
+            shape="square"
+            icon={XIcon}
+            onClick={onClose}
+            aria-label={tr("Close dialog")}
+          />
         </div>
         {children}
-      </section>
-    </div>
+      </KumoDialog>
+    </KumoDialog.Root>
   );
 }
 export function Section({
@@ -450,11 +466,26 @@ export function DataTable({
     </div>
   );
 }
+const BADGE_TONES: Record<string, "success" | "warning" | "error"> = {
+  ACTIVE: "success",
+  APPROVED: "success",
+  COMPLETED: "success",
+  IDENTITY: "success",
+  BUSINESS: "success",
+  PUBLISHED: "success",
+  PAID: "success",
+  SUSPENDED: "warning",
+  PENDING: "warning",
+  UNDER_REVIEW: "warning",
+  BANNED: "error",
+  REJECTED: "error",
+  DISPUTED: "error",
+};
 export function Badge({ value }: { value: string }) {
   return (
-    <span className={`badge badge-${value.toLowerCase()}`}>
+    <KumoBadge variant={BADGE_TONES[value.toUpperCase()] ?? "outline"}>
       {humanize(value)}
-    </span>
+    </KumoBadge>
   );
 }
 export function humanize(value: string) {

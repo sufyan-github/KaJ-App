@@ -35,6 +35,13 @@ import {
   ListToolbar,
   usePagedView,
 } from "./ui";
+import { ConsoleShell } from "./console-shell";
+import {
+  AppNotice,
+  FeatureSwitches,
+  FeesAndRules,
+} from "./views/control-center";
+import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
 import {
@@ -84,97 +91,49 @@ export function OperationsConsole({
   const active = current?.key;
   return (
     <RoleProvider value={admin.role}>
-      <main className="ops-shell">
-        <aside>
-          <div className="brand-row">
-            <div className="brand-mark small">{tr("\u0995")}</div>
-            <div>
-              <strong>{tr("KAAJ")}</strong>
-              <span>{tr("OPERATIONS")}</span>
-            </div>
+      <ConsoleShell
+        admin={admin}
+        modules={modules}
+        current={current}
+        onSelect={setActive}
+        busy={busy}
+        logout={logout}
+        locale={locale}
+        onLocaleChange={onLocaleChange}
+      >
+        {current ? (
+          <ModuleView
+            active={current.key}
+            module={current}
+            role={admin.role}
+            selfId={admin.userId}
+          />
+        ) : (
+          <div className="classic panel-state" role="alert">
+            {tr("Your role has no console views. Ask an administrator.")}
           </div>
-          <nav>
-            {modules.map(({ key, name }, index) => (
-              <button
-                className={active === key ? "active" : ""}
-                aria-current={active === key ? "page" : undefined}
-                key={key}
-                onClick={() => setActive(key)}
-              >
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                {tr(name)}
-              </button>
-            ))}
-          </nav>
-          <div className="account">
-            <div className="avatar">{admin.email[0]?.toUpperCase()}</div>
-            <div>
-              <strong>{admin.email}</strong>
-              <span>{humanize(admin.role)}</span>
-            </div>
-            <button
-              onClick={logout}
-              disabled={busy}
-              aria-label={tr("Sign out")}
-            >
-              {tr("\u2197")}
-            </button>
-          </div>
-        </aside>
-        <section className="workspace">
-          <header>
-            <div>
-              <p className="eyebrow">{tr("MVP OPERATIONS")}</p>
-              <h1>{tr(current?.name ?? "")}</h1>
-              <p>{tr(current?.note ?? "")}</p>
-            </div>
-            <div className="header-actions">
-              <div className="locale-switch" aria-label={tr("Language")}>
-                <button
-                  className={locale === "en" ? "active" : ""}
-                  onClick={() => onLocaleChange("en")}
-                >
-                  EN
-                </button>
-                <button
-                  className={locale === "bn" ? "active" : ""}
-                  onClick={() => onLocaleChange("bn")}
-                >
-                  বাংলা
-                </button>
-              </div>
-              <div className="session-pill">
-                <span />
-                {tr("Secure session \u00B7 30 min")}
-              </div>
-            </div>
-          </header>
-          <div className="notice compact">
-            <strong>{tr("Every view and action is audited.")}</strong>
-            <span>
-              {tr(
-                "High-risk changes require a reason and explicit confirmation.",
-              )}
-            </span>
-          </div>
-          {current ? (
-            <ModuleView
-              active={current.key}
-              module={current}
-              role={admin.role}
-              selfId={admin.userId}
-            />
-          ) : (
-            <div className="panel-state" role="alert">
-              {tr("Your role has no console views. Ask an administrator.")}
-            </div>
-          )}
-        </section>
-      </main>
+        )}
+      </ConsoleShell>
     </RoleProvider>
   );
 }
-function ModuleView({
+/** Kumo screens stand alone; the others keep the console's own markup. */
+function ModuleView(props: {
+  active: ModuleKey;
+  module: ConsoleModule;
+  role: string;
+  selfId: string;
+}) {
+  if (props.active === "flags") return <FeatureSwitches />;
+  if (props.active === "config") return <FeesAndRules />;
+  if (props.active === "notice") return <AppNotice />;
+  return (
+    <div className="classic">
+      <ClassicView {...props} />
+    </div>
+  );
+}
+function ClassicView({
   active,
   module,
   role,
@@ -187,7 +146,6 @@ function ModuleView({
 }) {
   if (active === "staff") return <Staff selfId={selfId} />;
   if (active === "aiUsage") return <AiUsage />;
-  if (active === "skills") return <Skills />;
   if (active === "attendance") return <Attendance />;
   if (active === "ideas")
     return (
@@ -207,10 +165,18 @@ function ModuleView({
   if (active === "jobs") return <Jobs />;
   if (active === "applications") return <Applications />;
   if (active === "verification") return <Verification />;
-  if (active === "categories") return <Categories />;
+  if (active === "categories")
+    return (
+      <TabbedModule
+        module={module}
+        role={role}
+        views={{
+          categories: () => <Categories />,
+          skills: () => <Skills />,
+        }}
+      />
+    );
   if (active === "locations") return <Locations />;
-  if (active === "config") return <Configuration />;
-  if (active === "flags") return <Flags />;
   if (active === "disputes") return <Disputes />;
   if (active === "subscriptions") return <Subscriptions />;
   if (active === "jobPayments") return <JobPayments />;
@@ -443,7 +409,7 @@ function Subscriptions() {
       </Section>
       <Section
         title="Access rules"
-        note="Rules apply only when subscriptions_enabled reaches full rollout"
+        note={'Rules apply only while the "Subscription required" switch is on'}
       >
         <DataTable
           headers={[
@@ -749,7 +715,7 @@ function PlanDialog({
             />
           </label>
           <label>
-            {tr("Price in BDT")}
+            {tr("Price shown in the app (BDT)")}
             <input
               name="priceTaka"
               type="number"
@@ -774,6 +740,11 @@ function PlanDialog({
             defaultValue={plan?.descriptionBn ?? ""}
           />
         </label>
+        <p className="muted">
+          {tr(
+            "For Robi and Cirkle plans the operator decides what is charged. Changing the price here changes only what the app shows.",
+          )}
+        </p>
         <fieldset>
           <legend>{tr("Included marketplace access")}</legend>
           <div className="check-grid">
@@ -2931,6 +2902,7 @@ function Categories() {
   const { data, loading, error, reload } = useData<{
     items: CategoryItem[];
   }>("categories");
+  const [editing, setEditing] = useState<CategoryItem | "new" | null>(null);
   function toggle(item: CategoryItem, key: keyof CategoryItem) {
     reasonPrompt.ask(
       `${humanize(String(key))}: ${localizedEntityName(item.nameEn, item.nameBn)}`,
@@ -2947,8 +2919,25 @@ function Categories() {
   }
   return (
     <State loading={loading} error={error}>
+      <div className="toolbar">
+        <Summary count={data?.items.length ?? 0} label="categories" />
+        <Can route="POST categories">
+          <button
+            className="primary small-button"
+            onClick={() => setEditing("new")}
+          >
+            {tr("Add category")}
+          </button>
+        </Can>
+      </div>
       <DataTable
-        headers={["Category", "Minimum age", "Safety controls", "Active"]}
+        headers={[
+          "Category",
+          "Minimum age",
+          "Safety controls",
+          "Active",
+          "Action",
+        ]}
       >
         {(data?.items ?? []).map((item) => (
           <tr key={item.id}>
@@ -3010,38 +2999,40 @@ function Categories() {
                 </button>
               </Can>
             </td>
+            <td className="actions">
+              <Can route="PUT categories/:id">
+                <button
+                  aria-label={`${tr("Edit")}: ${localizedEntityName(item.nameEn, item.nameBn)}`}
+                  onClick={() => setEditing(item)}
+                >
+                  {tr("Edit")}
+                </button>
+              </Can>
+            </td>
           </tr>
         ))}
       </DataTable>
+      {editing && (
+        <CategoryDialog
+          category={editing === "new" ? null : editing}
+          categories={data?.items ?? []}
+          onClose={() => setEditing(null)}
+          onDone={async () => {
+            setEditing(null);
+            await reload();
+          }}
+        />
+      )}
       {reasonPrompt.dialog}
     </State>
   );
 }
-type CategoryItem = {
-  id: string;
-  parentId?: string;
-  slug: string;
-  nameEn: string;
-  nameBn: string;
-  icon?: string;
-  sortOrder: number;
-  isActive: boolean;
-  requiresManualApproval: boolean;
-  minAge: number;
-  requiresCertificate: boolean;
-  requiresIdentity: boolean;
-  requiresPosterIdentity: boolean;
-  requiresReferences: number;
-  requiresLicence: boolean;
-  safetyNotice?: string;
-  unsafeForStudents: boolean;
-};
 function Locations() {
   const reasonPrompt = useReasonPrompt();
   const { data, loading, error, reload } = useData<{
     items: LocationItem[];
   }>("locations");
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<LocationItem | "new" | null>(null);
   return (
     <State loading={loading} error={error}>
       <div className="toolbar">
@@ -3049,13 +3040,15 @@ function Locations() {
         <Can route="POST locations">
           <button
             className="primary small-button"
-            onClick={() => setAdding(true)}
+            onClick={() => setEditing("new")}
           >
             {tr("Add location")}
           </button>
         </Can>
       </div>
-      <DataTable headers={["Location", "Type", "Coordinates", "Active"]}>
+      <DataTable
+        headers={["Location", "Type", "Coordinates", "Active", "Action"]}
+      >
         {(data?.items ?? []).map((item) => (
           <tr key={item.id}>
             <td>
@@ -3101,15 +3094,26 @@ function Locations() {
                 </button>
               </Can>
             </td>
+            <td className="actions">
+              <Can route="PUT locations/:id">
+                <button
+                  aria-label={`${tr("Edit")}: ${localizedEntityName(item.nameEn, item.nameBn)}`}
+                  onClick={() => setEditing(item)}
+                >
+                  {tr("Edit")}
+                </button>
+              </Can>
+            </td>
           </tr>
         ))}
       </DataTable>
-      {adding && (
+      {editing && (
         <LocationDialog
+          location={editing === "new" ? null : editing}
           locations={data?.items ?? []}
-          onClose={() => setAdding(false)}
+          onClose={() => setEditing(null)}
           onSaved={async () => {
-            setAdding(false);
+            setEditing(null);
             await reload();
           }}
         />
@@ -3130,26 +3134,31 @@ type LocationItem = {
   isActive: boolean;
 };
 function LocationDialog({
+  location,
   locations,
   onClose,
   onSaved,
 }: {
+  location: LocationItem | null;
   locations: LocationItem[];
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [error, setError] = useState("");
-  const [type, setType] = useState("CITY");
+  const [type, setType] = useState(location?.type ?? "CITY");
   return (
-    <Dialog title={tr("Add service location")} onClose={onClose}>
+    <Dialog
+      title={location ? "Edit service location" : "Add service location"}
+      onClose={onClose}
+    >
       <form
         onSubmit={async (event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
           try {
             await adminApi(
-              "locations",
-              json("POST", {
+              location ? `locations/${location.id}` : "locations",
+              json(location ? "PUT" : "POST", {
                 type: form.get("type"),
                 parentId: type === "CITY" ? undefined : form.get("parentId"),
                 nameEn: form.get("nameEn"),
@@ -3160,7 +3169,10 @@ function LocationDialog({
                       lng: Number(form.get("lng")),
                     }
                   : {}),
-                isActive: true,
+                ...(location?.radiusKm
+                  ? { radiusKm: Number(location.radiusKm) }
+                  : {}),
+                isActive: location?.isActive ?? true,
                 reason: form.get("reason"),
               }),
             );
@@ -3185,17 +3197,21 @@ function LocationDialog({
         {type !== "CITY" && (
           <label>
             {tr("Parent location")}
-            <select name="parentId" required>
+            <select
+              name="parentId"
+              defaultValue={location?.parentId ?? ""}
+              required
+            >
               <option value="">{tr("Select a parent")}</option>
               {locations
-                .filter((location) =>
+                .filter((parent) =>
                   type === "THANA"
-                    ? location.type === "CITY"
-                    : location.type === "THANA",
+                    ? parent.type === "CITY"
+                    : parent.type === "THANA",
                 )
-                .map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.nameEn}
+                .map((parent) => (
+                  <option key={parent.id} value={parent.id}>
+                    {localizedEntityName(parent.nameEn, parent.nameBn)}
                   </option>
                 ))}
             </select>
@@ -3203,17 +3219,19 @@ function LocationDialog({
         )}
         <label>
           {tr("English name")}
-          <input name="nameEn" required />
+          <input name="nameEn" defaultValue={location?.nameEn} required />
         </label>
         <label>
           {tr("Bangla name")}
-          <input name="nameBn" required />
+          <input name="nameBn" defaultValue={location?.nameBn} required />
         </label>
         <div className="form-row">
           <label>
             {tr("Latitude (optional)")}
             <input
               name="lat"
+              defaultValue={location?.lat ?? undefined}
+              required={Boolean(location?.lat)}
               type="number"
               step="0.000001"
               min="20.5"
@@ -3224,6 +3242,8 @@ function LocationDialog({
             {tr("Longitude (optional)")}
             <input
               name="lng"
+              defaultValue={location?.lng ?? undefined}
+              required={Boolean(location?.lng)}
               type="number"
               step="0.000001"
               min="88"
@@ -3237,267 +3257,11 @@ function LocationDialog({
             {error}
           </p>
         )}
-        <button className="primary">{tr("Create location")}</button>
+        <button className="primary">
+          {tr(location ? "Save location" : "Create location")}
+        </button>
       </form>
     </Dialog>
-  );
-}
-function Configuration() {
-  const { data, loading, error, reload } = useData<{
-    items: ConfigItem[];
-    revisions: Array<{
-      id: string;
-      key: string;
-      reason: string;
-      created_at: string;
-    }>;
-  }>("config");
-  const [selectedKey, setSelectedKey] = useState("platform.fees");
-  const selected = data?.items.find((item) => item.key === selectedKey);
-  const [draft, setDraft] = useState("");
-  const [preview, setPreview] = useState<{
-    changedFields: string[];
-  } | null>(null);
-  const [message, setMessage] = useState("");
-  const [reason, setReason] = useState("");
-  const [failure, setFailure] = useState("");
-  const reasonPrompt = useReasonPrompt();
-  useEffect(() => {
-    if (selected) {
-      setDraft(JSON.stringify(selected.value, null, 2));
-      setPreview(null);
-    }
-  }, [selected]);
-  const reasonReady = reason.trim().length >= 8;
-  async function previewChange() {
-    setFailure("");
-    try {
-      const value = JSON.parse(draft);
-      setPreview(
-        await adminApi(
-          `config/${encodeURIComponent(selectedKey)}/preview`,
-          json("POST", { value, reason: reason.trim(), confirm: false }),
-        ),
-      );
-    } catch (caught) {
-      setFailure(friendlyAdminError(caught));
-    }
-  }
-  async function save() {
-    setFailure("");
-    try {
-      const value = JSON.parse(draft);
-      await adminApi(
-        `config/${encodeURIComponent(selectedKey)}`,
-        json("PUT", {
-          value,
-          reason: reason.trim(),
-          expectedUpdatedAt: selected?.updatedAt,
-          confirm: true,
-        }),
-      );
-      setMessage("Configuration saved with a reversible revision.");
-      setPreview(null);
-      setReason("");
-      await reload();
-    } catch (caught) {
-      setFailure(friendlyAdminError(caught));
-    }
-  }
-  return (
-    <State loading={loading} error={error}>
-      <div className="config-layout">
-        <section className="config-editor">
-          <label>
-            {tr("Configuration key")}
-            <select
-              value={selectedKey}
-              onChange={(event) => setSelectedKey(event.target.value)}
-            >
-              {(data?.items ?? []).map((item) => (
-                <option key={item.key}>{item.key}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {tr("JSON value")}
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              rows={13}
-              spellCheck={false}
-            />
-          </label>
-          <label>
-            {tr("Required operational reason")}
-            <textarea
-              value={reason}
-              minLength={8}
-              maxLength={500}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <div className="actions">
-            <Can route="POST config/:key/preview">
-              <button onClick={previewChange} disabled={!reasonReady}>
-                {tr("Preview diff")}
-              </button>
-            </Can>
-            {preview && (
-              <Can route="PUT config/:key">
-                <button
-                  className="primary small-button"
-                  onClick={save}
-                  disabled={!reasonReady}
-                >
-                  {tr("Confirm change")}
-                </button>
-              </Can>
-            )}
-          </div>
-          {preview && (
-            <div className="diff-box">
-              <strong>{tr("Changed fields")}</strong>
-              <span>
-                {preview.changedFields.join(", ") || tr("No changes")}
-              </span>
-            </div>
-          )}
-          {failure && (
-            <p className="error" role="alert">
-              {failure}
-            </p>
-          )}
-          {message && <p className="success">{message}</p>}
-        </section>
-        <Section
-          title={tr("Revision history")}
-          note={tr("Every version can be reverted")}
-        >
-          {(data?.revisions ?? []).map((revision) => (
-            <div className="revision" key={revision.id}>
-              <div>
-                <strong>{revision.key}</strong>
-                <small>
-                  {revision.reason} {tr("\u00B7")}{" "}
-                  {formatDate(revision.created_at)}
-                </small>
-              </div>
-              <Can route="POST config/revisions/:id/revert">
-                <button
-                  onClick={() =>
-                    reasonPrompt.ask(
-                      `${tr("Revert")}: ${revision.key}`,
-                      "Revert",
-                      async (typed) => {
-                        await adminApi(
-                          `config/revisions/${revision.id}/revert`,
-                          json("POST", { reason: typed }),
-                        );
-                        await reload();
-                      },
-                    )
-                  }
-                >
-                  {tr("Revert")}
-                </button>
-              </Can>
-            </div>
-          ))}
-        </Section>
-      </div>
-      {reasonPrompt.dialog}
-    </State>
-  );
-}
-type ConfigItem = {
-  key: string;
-  value: unknown;
-  updatedAt: string;
-};
-function Flags() {
-  const { data, loading, error, reload } = useData<{
-    items: Array<{
-      key: string;
-      isEnabled: boolean;
-      rolloutPercent: number;
-    }>;
-  }>("flags");
-  return (
-    <State loading={loading} error={error}>
-      <DataTable headers={["Flag", "Enabled", "Rollout", "Save"]}>
-        {(data?.items ?? []).map((item) => (
-          <FlagRow key={item.key} item={item} reload={reload} />
-        ))}
-      </DataTable>
-    </State>
-  );
-}
-function FlagRow({
-  item,
-  reload,
-}: {
-  item: {
-    key: string;
-    isEnabled: boolean;
-    rolloutPercent: number;
-  };
-  reload: () => Promise<void>;
-}) {
-  const [enabled, setEnabled] = useState(item.isEnabled);
-  const [rollout, setRollout] = useState(item.rolloutPercent);
-  const reasonPrompt = useReasonPrompt();
-  return (
-    <tr>
-      <td>
-        <strong>{item.key}</strong>
-      </td>
-      <td>
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(event) => setEnabled(event.target.checked)}
-        />
-      </td>
-      <td>
-        <input
-          className="number-input"
-          type="number"
-          min="0"
-          max="100"
-          value={rollout}
-          onChange={(event) => setRollout(Number(event.target.value))}
-        />
-        {tr("%")}
-      </td>
-      <td>
-        <Can route="PUT flags/:key">
-          <button
-            className="table-button"
-            onClick={() =>
-              reasonPrompt.ask(
-                `${item.key}: ${enabled ? `${rollout}%` : tr("off")}`,
-                "Save flag",
-                async (reason) => {
-                  await adminApi(
-                    `flags/${item.key}`,
-                    json("PUT", {
-                      isEnabled: enabled,
-                      rolloutPercent: rollout,
-                      reason,
-                    }),
-                  );
-                  await reload();
-                },
-              )
-            }
-          >
-            {tr("Save")}
-          </button>
-        </Can>
-        {reasonPrompt.dialog}
-      </td>
-    </tr>
   );
 }
 function Disputes() {

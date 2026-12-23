@@ -76,6 +76,23 @@ test("an operator signs in, suspends and restores a job, and sees it in the audi
   await expect(row).toContainText("Applications open");
 
   // Both changes are in the audit trail.
+  // A switch in the control centre is saved by the real API, both ways.
+  const featured = page.getByRole("switch", { name: "Featured jobs" });
+  await page.getByRole("button", { name: "Feature switches" }).click();
+  for (const [action, on] of [
+    ["Turn off", false],
+    ["Turn on", true],
+  ] as const) {
+    await featured.click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByLabel("Required operational reason")
+      .fill("Checked by the real admin journey.");
+    await dialog.getByRole("button", { name: action }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(featured).toBeChecked({ checked: on });
+  }
+
   await page.getByRole("button", { name: "Audit trail" }).click();
   await expect(
     page

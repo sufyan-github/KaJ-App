@@ -51,7 +51,8 @@ test("skills: lists by category and adds a skill", async ({ page }) => {
       }),
     );
   });
-  await open(page, "Skills");
+  await open(page, "Categories and skills");
+  await page.getByRole("tab", { name: "Skills" }).click();
   await expect(page.getByRole("cell", { name: /Deep clean/ })).toBeVisible();
   await page.getByRole("button", { name: "Add skill" }).click();
   const dialog = page.getByRole("dialog");

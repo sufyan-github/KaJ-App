@@ -1,3 +1,4 @@
+import { controlCenterBangla } from "./control-center-bangla";
 import { generatedAdminBangla } from "./generated-admin-translations";
 
 export type AdminLocale = "bn" | "en";
@@ -5,6 +6,7 @@ export type AdminLocale = "bn" | "en";
 let activeLocale: AdminLocale = "en";
 
 const reviewedBangla: Record<string, string> = {
+  ...controlCenterBangla,
   Active: "সক্রিয়",
   Actioned: "ব্যবস্থা নেওয়া হয়েছে",
   Admin: "প্রশাসক",
@@ -113,7 +115,6 @@ const reviewedBangla: Record<string, string> = {
   "Rules apply only when subscriptions_enabled reaches full rollout":
     "subscriptions_enabled সম্পূর্ণভাবে চালু হলেই নিয়মগুলো প্রযোজ্য হবে",
   Feature: "সুবিধা",
-  "Subscription required": "সাবস্ক্রিপশন আবশ্যক",
   "Rule status": "নিয়মের অবস্থা",
   Yes: "হ্যাঁ",
   No: "না",
