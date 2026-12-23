@@ -38,6 +38,21 @@ const environmentSchema = z
     AI_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(0).default(2_000),
     ADMIN_SESSION_SECRET: z.string().default(""),
     ADMIN_TOTP_ENCRYPTION_KEY: z.string().default(""),
+    // "gateway": through the PHP gateway. "direct": this API calls BDApps itself,
+    // so BDApps must allow-list this server's outbound IP addresses.
+    BDAPPS_CONNECTION: z.enum(["gateway", "direct"]).default("gateway"),
+    BDAPPS_API_BASE: z.url().default("https://developer.bdapps.com"),
+    BDAPPS_APP_ID: z.string().trim().default(""),
+    BDAPPS_PASSWORD: z.string().default(""),
+    BDAPPS_APP_HASH: z.string().trim().default(""),
+    BDAPPS_APP_CODE: z.string().trim().min(1).default("app.kaaj.mobile"),
+    BDAPPS_SMS_SOURCE_ADDRESS: z.string().trim().default(""),
+    BDAPPS_NOTIFICATION_THROTTLE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3_600)
+      .default(10),
     BDAPPS_GATEWAY_URL: z.union([z.literal(""), z.url()]).default(""),
     BDAPPS_INTERNAL_API_KEY: z.string().default(""),
     BDAPPS_PLAN_CODE: z.string().trim().min(1).default("bdapps-daily"),
@@ -110,7 +125,23 @@ const environmentSchema = z
       environment.SMS_PROVIDER === "bdapps" ||
       environment.OPERATOR_PROVIDER === "bdapps";
 
-    if (usesBdapps) {
+    const direct = environment.BDAPPS_CONNECTION === "direct";
+
+    if (usesBdapps && direct) {
+      for (const key of [
+        "BDAPPS_APP_ID",
+        "BDAPPS_PASSWORD",
+        "BDAPPS_APP_HASH",
+      ] as const) {
+        if (environment[key] === "") {
+          context.addIssue({
+            code: "custom",
+            message: "is required when BDAPPS_CONNECTION is direct",
+            path: [key],
+          });
+        }
+      }
+    } else if (usesBdapps) {
       if (environment.BDAPPS_GATEWAY_URL === "") {
         context.addIssue({
           code: "custom",
@@ -169,11 +200,12 @@ const environmentSchema = z
         path: ["SMS_PROVIDER"],
       });
     }
-    if (usesBdapps && !environment.BDAPPS_GATEWAY_URL.startsWith("https://")) {
+    const bdappsUrl = direct ? "BDAPPS_API_BASE" : "BDAPPS_GATEWAY_URL";
+    if (usesBdapps && !environment[bdappsUrl].startsWith("https://")) {
       context.addIssue({
         code: "custom",
         message: "must use HTTPS in production",
-        path: ["BDAPPS_GATEWAY_URL"],
+        path: [bdappsUrl],
       });
     }
     if (environment.OTP_FIXED_CODE !== "") {

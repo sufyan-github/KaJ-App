@@ -159,7 +159,29 @@ Database: migration `20261111150000_bdapps_subscriber_ids` (additive:
 The development seed adds the `bdapps-daily` plan (278 poisha, 1 day, active,
 "দৈনিক সাবস্ক্রিপশন" / "Daily subscription"); in production a migration creates it.
 
-## Deploy order
+## Without the PHP gateway (`BDAPPS_CONNECTION=direct`)
+
+The API can call BDApps itself, so no cPanel host is needed. Behaviour towards
+the app is identical; `BDAPPS_GATEWAY_URL` and `BDAPPS_INTERNAL_API_KEY` are
+unused.
+
+1. BDApps must allow every outbound address of the API host ("Allowed Host
+   Address"), or each call answers `E1303`. Render lists them under the
+   service's **Connect** menu; they are CIDR ranges shared with other Render
+   customers in the region, so the application password is then the only real
+   protection. Rotate it before switching and keep it only in Render.
+2. Set on the API service: `BDAPPS_CONNECTION=direct`, `BDAPPS_APP_ID`,
+   `BDAPPS_PASSWORD`, `BDAPPS_APP_HASH` (and `BDAPPS_APP_CODE`,
+   `BDAPPS_SMS_SOURCE_ADDRESS` when they differ from the defaults).
+3. Set the BDApps **Subscription notification URL** to
+   `https://<api-host>/api/v1/subscriptions/bdapps/notification`. The posted
+   status is never trusted: the API asks `getStatus` before changing anything.
+4. Request an OTP with a staff number. The log line `bdapps_call` shows the
+   carrier's `statusCode`; `E1303` means an address is not allowed yet.
+
+To go back, set `BDAPPS_CONNECTION=gateway` and restore the notification URL.
+
+## Deploy order (with the PHP gateway)
 
 1. Deploy the **PHP gateway first**. It accepts Nest calls with or without
    `X-API-Key`, so the running API keeps working. Gateways older than

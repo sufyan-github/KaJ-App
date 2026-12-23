@@ -2,6 +2,8 @@ import { createHmac } from "node:crypto";
 
 import { ConfigService } from "@nestjs/config";
 
+import { validateEnvironment } from "../src/config/environment";
+import { BdappsDirectClient } from "../src/infra/bdapps/bdapps-direct.client";
 import { BdappsGatewayClient } from "../src/infra/bdapps/bdapps-gateway.client";
 import { normalizeCarrierStatus } from "../src/infra/bdapps/bdapps-status";
 import {
@@ -93,6 +95,59 @@ describe("bdapps adapters", () => {
     [undefined, null],
   ])("normalizes carrier status %p to %p", (input, expected) => {
     expect(normalizeCarrierStatus(input)).toBe(expected);
+  });
+
+  it("requires the BDApps credentials, and no gateway, for a direct connection", () => {
+    const direct = {
+      BDAPPS_CONNECTION: "direct",
+      NODE_ENV: "development",
+      SMS_PROVIDER: "bdapps",
+    };
+    expect(() => validateEnvironment(direct)).toThrow("BDAPPS_PASSWORD");
+    const complete = {
+      ...direct,
+      BDAPPS_APP_HASH: "hash",
+      BDAPPS_APP_ID: "APP_1",
+      BDAPPS_PASSWORD: "secret",
+    };
+    expect(validateEnvironment(complete).BDAPPS_CONNECTION).toBe("direct");
+    expect(() =>
+      validateEnvironment({
+        ...complete,
+        BDAPPS_API_BASE: "http://developer.bdapps.com",
+        NODE_ENV: "production",
+      }),
+    ).toThrow("BDAPPS_API_BASE: must use HTTPS");
+  });
+
+  it("reports a failed destination, and no credentials, on a direct connection", async () => {
+    const fetchMock = jest.spyOn(global, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          destinationResponses: [{ statusCode: "E1325" }],
+          statusCode: "S1000",
+        }),
+      ),
+    );
+    const client = new BdappsDirectClient(
+      new ConfigService({
+        BDAPPS_API_BASE: "https://bdapps.example",
+        BDAPPS_APP_ID: "APP_1",
+        BDAPPS_PASSWORD: "secret",
+      }),
+    );
+    await expect(
+      client.post("sms_send.php", { message: "hi", subscriberId: SUBSCRIBER }),
+    ).resolves.toMatchObject({ statusCode: "E1325" });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://bdapps.example/sms/send",
+    );
+
+    fetchMock.mockRejectedValueOnce(new Error("secret in transport error"));
+    await expect(
+      client.post("status.php", { subscriberId: SUBSCRIBER }),
+    ).rejects.toThrow("temporarily unavailable");
+    fetchMock.mockRestore();
   });
 
   it("signs the exact gateway request body without exposing credentials in it", async () => {

@@ -6,14 +6,16 @@ import {
   Post,
   RawBodyRequest,
   Req,
+  Res,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { Request } from "express";
+import { Request, Response } from "express";
 
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Policy } from "../../common/policy/policy.decorator";
 import { Policies } from "../../common/policy/policy.types";
 import { AccessTokenClaims } from "../auth/auth-token.service";
+import { BdappsNotificationReceiver } from "../../infra/bdapps/bdapps-notification.receiver";
 import { isBdappsSubscriberId } from "../../infra/bdapps/bdapps-subscriber";
 import { BdappsWebhookVerifier } from "../../infra/bdapps/bdapps-webhook.verifier";
 import { RequestSubscriptionDto } from "./dto/subscriptions.dto";
@@ -26,6 +28,7 @@ export class SubscriptionsController {
   constructor(
     private readonly subscriptions: SubscriptionsService,
     private readonly bdappsWebhook: BdappsWebhookVerifier,
+    private readonly bdappsNotifications: BdappsNotificationReceiver,
   ) {}
 
   @Post("bdapps/webhook")
@@ -59,6 +62,25 @@ export class SubscriptionsController {
       providerTimeStamp,
       status,
       subscriberId,
+    });
+  }
+
+  /**
+   * BDApps' "Subscription notification URL" when BDAPPS_CONNECTION=direct.
+   * Written straight to the response: BDApps expects its own JSON shape, not
+   * our envelope, and a 200 whenever the notification was authentic.
+   */
+  @Post("bdapps/notification")
+  @Policy(Policies.public())
+  async handleBdappsNotification(
+    @Body() body: Record<string, unknown>,
+    @Res() response: Response,
+  ): Promise<void> {
+    const event = await this.bdappsNotifications.receive(body ?? {});
+    if (event) await this.subscriptions.applyBdappsWebhook(event);
+    response.status(200).json({
+      statusCode: "S1000",
+      statusDetail: "Request was successfully processed",
     });
   }
 

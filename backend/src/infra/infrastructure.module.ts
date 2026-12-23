@@ -1,7 +1,9 @@
 import { Global, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
+import { BdappsDirectClient } from "./bdapps/bdapps-direct.client";
 import { BdappsGatewayClient } from "./bdapps/bdapps-gateway.client";
+import { BdappsNotificationReceiver } from "./bdapps/bdapps-notification.receiver";
 import { BdappsWebhookVerifier } from "./bdapps/bdapps-webhook.verifier";
 import { BdappsOperatorAdapter } from "./operator/bdapps.adapter";
 import { ManualPaymentAdapter } from "./payment/manual.adapter";
@@ -23,6 +25,7 @@ import { STORAGE_PORT } from "./storage/storage.port";
 @Global()
 @Module({
   exports: [
+    BdappsNotificationReceiver,
     BdappsWebhookVerifier,
     OPERATOR_PORT,
     PAYMENT_PORT,
@@ -32,7 +35,15 @@ import { STORAGE_PORT } from "./storage/storage.port";
   ],
   imports: [RedisModule],
   providers: [
-    BdappsGatewayClient,
+    {
+      inject: [ConfigService],
+      provide: BdappsGatewayClient,
+      useFactory: (config: ConfigService) =>
+        config.get<string>("BDAPPS_CONNECTION") === "direct"
+          ? new BdappsDirectClient(config)
+          : new BdappsGatewayClient(config),
+    },
+    BdappsNotificationReceiver,
     BdappsWebhookVerifier,
     BdappsOperatorAdapter,
     BdappsSmsAdapter,
