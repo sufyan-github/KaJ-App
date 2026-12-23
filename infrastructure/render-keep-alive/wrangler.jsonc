@@ -1,0 +1,13 @@
+// Deploy: npx wrangler@4.160.1 deploy
+// Remove (when the API moves to always-on hosting): npx wrangler@4.160.1 delete
+{
+  "name": "kaaj-keep-alive",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Render sleeps after 15 idle minutes; every 5 leaves room for a missed run.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": { "PING_URL": "https://kaaj-api.onrender.com/ready" },
+  "observability": { "enabled": true }
+}
