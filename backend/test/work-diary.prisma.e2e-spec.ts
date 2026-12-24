@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { RoleMode, UserStatus } from "@prisma/client";
 
-import { dhakaDay } from "../src/modules/work-diary/work-diary.rules";
+import { dhakaDay } from "../src/common/time/dhaka";
 import { AccountPurgeService } from "../src/modules/users/account-purge.service";
 import { Actor, HttpHarness } from "./support/http-harness";
 

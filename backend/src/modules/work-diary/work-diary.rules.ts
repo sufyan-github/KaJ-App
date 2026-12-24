@@ -1,9 +1,4 @@
-const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
-
-/** The calendar day in Bangladesh, `2026-12-24`. */
-export function dhakaDay(at: Date): string {
-  return new Date(at.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
-}
+import { dhakaDay, DHAKA_OFFSET_MS } from "../../common/time/dhaka";
 
 export function previousMonth(month: string): string {
   const [year, number] = month.split("-").map(Number) as [number, number];

@@ -7,11 +7,11 @@ import {
 import { PaymentStatus, WorkDiaryEntry } from "@prisma/client";
 
 import { CLOCK, Clock } from "../../common/time/clock";
+import { dhakaDay } from "../../common/time/dhaka";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { WORK_ONLY } from "../jobs/opportunity";
 import { SaveWorkDiaryEntryDto } from "./dto/work-diary.dto";
 import {
-  dhakaDay,
   diaryTotals,
   isWritableDay,
   monthRange,

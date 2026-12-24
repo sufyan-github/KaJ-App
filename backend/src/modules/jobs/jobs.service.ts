@@ -90,7 +90,7 @@ const PUBLICLY_OPEN_STATUSES: readonly JobStatus[] = [
   JobStatus.APPLICATIONS_OPEN,
 ];
 
-const jobInclude = {
+export const jobInclude = {
   category: { select: { id: true, name_bn: true, name_en: true } },
   subcategory: { select: { id: true, name_bn: true, name_en: true } },
   location: { select: { id: true, name_bn: true, name_en: true } },
@@ -2122,7 +2122,7 @@ function hiringUnavailable() {
   });
 }
 
-function serializeJob<T extends Record<string, unknown>>(job: T) {
+export function serializeJob<T extends Record<string, unknown>>(job: T) {
   // P2.3: the business a job is posted for, as the app shows it (hidden
   // once the business is suspended or deleted).
   const { business_profile: business, ...rest } = job as T & {
