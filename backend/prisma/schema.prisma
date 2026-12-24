@@ -640,6 +640,7 @@ model User {
   risk_items_reviewed               RiskReviewItem[]            @relation("RiskReviewer")
   badges                            UserBadge[]
   saved_searches                    SavedSearch[]
+  work_diary_entries                WorkDiaryEntry[]
   favorites                         Favorite[]                  @relation("FavoriteOwner")
   favorited_by                      Favorite[]                  @relation("FavoriteTarget")
   users_blocked                     UserBlock[]                 @relation("Blocker")
@@ -2412,6 +2413,27 @@ model UserBadge {
   @@id([user_id, badge_id])
   @@index([badge_id, revoked_at])
   @@map("user_badges")
+}
+
+/// The worker's own record, also of work outside KAAJ. Shown to nobody else.
+model WorkDiaryEntry {
+  /// Chosen by the phone, so an offline entry sent twice stays one row.
+  id               String   @id @db.Uuid
+  user_id          String   @db.Uuid
+  work_date        DateTime @db.Date
+  title            String
+  amount_poisha    BigInt
+  /// Paid so far, advance included.
+  received_poisha  BigInt
+  expense_poisha   BigInt   @default(0)
+  minutes_worked   Int?
+  overtime_minutes Int?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, work_date])
+  @@map("work_diary_entries")
 }
 
 model SavedSearch {

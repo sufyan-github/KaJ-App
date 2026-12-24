@@ -344,6 +344,7 @@ async function seed() {
       "JOB_POSTING",
       "WORKER_DISCOVERY",
       "WORKER_HIRING",
+      "WORK_DIARY",
     ],
     is_active: true,
     sort_order: 0,

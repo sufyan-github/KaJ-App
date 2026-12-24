@@ -11,6 +11,7 @@ export const SubscriptionFeatures = {
   jobPosting: "JOB_POSTING",
   workerDiscovery: "WORKER_DISCOVERY",
   workerHiring: "WORKER_HIRING",
+  workDiary: "WORK_DIARY",
 } as const;
 
 /**

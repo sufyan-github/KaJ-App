@@ -75,6 +75,7 @@ export class AccountPurgeService {
       // Refresh tokens go with their devices (ON DELETE CASCADE).
       this.prisma.userDevice.deleteMany({ where: { user_id: userId } }),
       this.prisma.refreshToken.deleteMany({ where: { user_id: userId } }),
+      this.prisma.workDiaryEntry.deleteMany({ where: { user_id: userId } }),
       this.prisma.profile.updateMany({
         where: { user_id: userId },
         data: {

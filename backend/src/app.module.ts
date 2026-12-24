@@ -68,6 +68,7 @@ import { IdeasModule } from "./modules/ideas/ideas.module";
 import { ExpertsModule } from "./modules/experts/experts.module";
 import { CommunityModule } from "./modules/community/community.module";
 import { AiModule } from "./modules/ai/ai.module";
+import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
 
 @Module({
   imports: [
@@ -115,6 +116,7 @@ import { AiModule } from "./modules/ai/ai.module";
     UploadsModule,
     TrainingModule,
     JobAlertsModule,
+    WorkDiaryModule,
     UserRateLimitModule,
   ],
   providers: [

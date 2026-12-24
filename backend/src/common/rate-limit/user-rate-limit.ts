@@ -30,6 +30,8 @@ export const USER_RATE_LIMITS = {
   "booking-request": { limit: 20, windowSeconds: 24 * 60 * 60 },
   /** Consultation bookings (each holds an expert's free time). */
   "consultation-hold": { limit: 10, windowSeconds: 24 * 60 * 60 },
+  /** Diary writes; a phone back online sends a stack of them at once. */
+  "work-diary-write": { limit: 300, windowSeconds: 60 * 60 },
   /** Invitations to sessions, groups and businesses. */
   invite: { limit: 30, windowSeconds: 60 * 60 },
 } as const;
