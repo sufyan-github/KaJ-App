@@ -9,8 +9,8 @@ INSERT INTO "subscription_plans" (
   'bdapps-daily',
   'Daily subscription',
   'দৈনিক সাবস্ক্রিপশন',
-  'Tk 2.78/day + VAT, renews daily through Robi/Cirkle.',
-  '৳২.৭৮/দিন + ভ্যাট, প্রতিদিন নবায়ন (রবি/সার্কেল)।',
+  'Tk 2.78/day including VAT, renews daily through Robi/Cirkle.',
+  '৳২.৭৮/দিন (ভ্যাটসহ), প্রতিদিন নবায়ন (রবি/সার্কেল)।',
   278, 'BDT', 1,
   ARRAY['DIRECT_CONTACT', 'JOB_APPLICATION', 'JOB_POSTING', 'WORKER_DISCOVERY', 'WORKER_HIRING'],
   true, 0, CURRENT_TIMESTAMP

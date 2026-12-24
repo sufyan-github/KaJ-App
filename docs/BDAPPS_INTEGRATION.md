@@ -7,7 +7,7 @@ allow-listed server. Nest talks to the gateway with an HMAC signature
 reference number or subscriber id is ever sent to the Flutter app.
 
 Requesting and verifying a BDApps subscription OTP **is** the subscription
-(Tk 2.78/day + VAT, renewed daily by the carrier). The bilingual consent text in
+(Tk 2.78/day including VAT, renewed daily by the carrier). The bilingual consent text in
 the app must stay in front of every OTP request.
 
 The identity-verification workflow is intentionally separate. Phone/operator
