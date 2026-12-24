@@ -1,12 +1,15 @@
-// Cloudflare deploy for the KAAJ landing page (static assets only).
-// Deploy: pnpm run deploy:cloudflare  (runs the build, then `wrangler deploy`)
+// Cloudflare deploy for the KAAJ website: static files, the browser app at /app/
+// and the forwarding of /card/* to the API.
+// Deploy: KAAJ_WEB_BUILD=<flutter build/web> pnpm run deploy:cloudflare
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "kaaj-landing-page",
+  "main": "./worker/cloudflare.js",
   "compatibility_date": "2026-10-20",
   "assets": {
     "directory": "./dist/client",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/card/*"]
   },
   "routes": [{ "pattern": "kaajapp.abusufyan.online", "custom_domain": true }],
   "workers_dev": false,

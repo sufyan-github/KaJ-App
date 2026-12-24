@@ -59,6 +59,9 @@ jobs:
       - name: Test Bangla/English copy parity
         run: pnpm run test:content
 
+      - name: Test card forwarding
+        run: pnpm run test:cloudflare
+
       - name: Build
         run: pnpm run build
 

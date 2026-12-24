@@ -45,7 +45,7 @@ const pairs = bilingualPairs(Object.fromEntries(Object.entries(content)), "conte
 
 test("finds the bilingual blocks to check", () => {
   const paths = pairs.map(([path]) => path);
-  for (const expected of ["content.meta", "content.copy", "content.steps", "content.faqs", "content.legal", "content.pillars[0]"]) {
+  for (const expected of ["content.meta", "content.copy", "content.faqs", "content.pages.privacy", "content.pages.terms", "content.pages.delete-account"]) {
     assert.ok(paths.includes(expected), `expected ${expected} to be checked; found ${paths.join(", ")}`);
   }
 });
@@ -63,23 +63,17 @@ test("navigation targets are the same section ids in both languages", () => {
   assert.deepEqual(content.copy.bn.nav.map(([id]) => id), content.copy.en.nav.map(([id]) => id));
 });
 
-test("tuple lists carry both a bn and an en text for every item", () => {
-  const problems = [];
-  const check = (name, rows, width) => rows.forEach((row, i) => {
-    if (row.length !== width) problems.push(`${name}[${i}]: expected ${width} fields, got ${row.length}`);
-    row.forEach((field, j) => { if (typeof field !== "string" || !field.trim()) problems.push(`${name}[${i}][${j}]: empty`); });
-  });
-  check("workTypes", content.workTypes, 3); // [key, bn, en]
-  check("features", content.features, 5); // [icon, bnTitle, bnBody, enTitle, enBody]
-  check("safetyPoints", content.safetyPoints, 5);
-  check("comingSoonFeature", [content.comingSoonFeature], 5);
-  assert.deepEqual(problems, []);
+test("the price is stated the same way everywhere, and never as VAT extra", () => {
+  const text = JSON.stringify(content);
+  assert.doesNotMatch(text, /\+ ভ্যাট|plus VAT|সম্পূরক/);
+  assert.match(content.copy.bn.priceTitle, /২\.৭৮.*ভ্যাটসহ/);
+  assert.match(content.copy.en.priceTitle, /2\.78.*VAT included/);
 });
 
-test("pillars have a known status and price", () => {
-  for (const pillar of content.pillars) {
-    assert.ok(["live", "soon"].includes(pillar.status), `${pillar.key}: status ${pillar.status}`);
-    assert.ok(["subscription", "free", null].includes(pillar.price), `${pillar.key}: price ${pillar.price}`);
+test("every place that explains the charge says that deleting the app does not stop it", () => {
+  for (const lang of LANGS) {
+    const warning = lang === "bn" ? /চার্জ বন্ধ হয় না|টাকা কাটা বন্ধ হয় না/ : /does not stop the charge/;
+    assert.match(content.copy[lang].stopWarning, warning);
+    assert.match(JSON.stringify(content.pages.terms[lang]), warning);
   }
-  assert.deepEqual(content.pillars.map((p) => p.key), ["work", "learn", "business", "community"]);
 });

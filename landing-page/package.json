@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/prepare-sites-build.mjs",
+    "build": "vite build && node scripts/pages.mjs && node scripts/prepare-sites-build.mjs",
     "preview": "vite preview",
     "test:sites": "node --test tests/sites-worker.test.mjs",
     "test:release": "node --test tests/release.test.mjs",
     "test:content": "node --test tests/content-parity.test.mjs",
-    "deploy:cloudflare": "pnpm run build && npx -y wrangler@4.160.1 deploy"
+    "deploy:cloudflare": "pnpm run build && node scripts/add-app.mjs \"$KAAJ_WEB_BUILD\" && npx -y wrangler@4.160.1 deploy",
+    "test:cloudflare": "node --test tests/cloudflare-worker.test.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

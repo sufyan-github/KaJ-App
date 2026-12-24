@@ -15,6 +15,8 @@ const SOURCE_ONLY_ASSETS = [
   "kaaj-trust.webp",
   "kaaj-logo.png",
   "kaaj-logo-under-1mb.png",
+  ...["hero-640", "hero-960", "hero-1440", "client-480", "client-836", "worker-480", "worker-836", "rajshahi-640", "rajshahi-1200", "logo-192"].map((name) => `img/${name}.webp`),
+  "img/CREDITS.md",
 ];
 
 function omitSourceAssets() {
