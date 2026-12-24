@@ -2417,8 +2417,8 @@ model UserBadge {
 
 /// The worker's own record, also of work outside KAAJ. Shown to nobody else.
 model WorkDiaryEntry {
-  /// Chosen by the phone, so an offline entry sent twice stays one row.
-  id               String   @id @db.Uuid
+  /// The phone chooses it, so an offline entry sent twice stays one row.
+  id               String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
   user_id          String   @db.Uuid
   work_date        DateTime @db.Date
   title            String

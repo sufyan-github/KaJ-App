@@ -4,7 +4,7 @@
 
 -- CreateTable
 CREATE TABLE "work_diary_entries" (
-    "id" UUID NOT NULL,
+    "id" UUID NOT NULL DEFAULT uuid_generate_v7(),
     "user_id" UUID NOT NULL,
     "work_date" DATE NOT NULL,
     "title" TEXT NOT NULL,
