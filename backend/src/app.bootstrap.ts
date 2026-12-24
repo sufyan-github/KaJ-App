@@ -38,6 +38,14 @@ export function configureApp(app: INestApplication): void {
   // production it is off so the Swagger UI at /docs can load.
   app.use(helmet({ contentSecurityPolicy: production ? undefined : false }));
 
+  app.enableCors({
+    origin: browserOrigins(config.get<string>("PUBLIC_SITE_URL"), production),
+    // Sign-in travels in the Authorization header, never in a cookie.
+    credentials: false,
+    exposedHeaders: ["Retry-After", "X-Request-Id"],
+    maxAge: 86_400,
+  });
+
   const proxyWarning = trustProxyWarning(process.env);
   if (proxyWarning) new Logger("Bootstrap").warn(proxyWarning);
   const proxyHops = config.get<number>("TRUST_PROXY_HOPS") ?? 0;
@@ -59,6 +67,21 @@ export function configureApp(app: INestApplication): void {
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup("docs", app, document);
   }
+}
+
+/**
+ * The only web pages that may call the API from a browser: the app on our own
+ * website, plus a local web build during development. The admin console calls
+ * it from its server and the phone app is not a browser, so neither needs it.
+ */
+export function browserOrigins(
+  siteUrl: string | undefined,
+  production: boolean,
+): (string | RegExp)[] {
+  return [
+    ...(siteUrl ? [new URL(siteUrl).origin] : []),
+    ...(production ? [] : [/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]),
+  ];
 }
 
 /**

@@ -71,6 +71,7 @@ import { IdeasModule } from "./modules/ideas/ideas.module";
 import { ExpertsModule } from "./modules/experts/experts.module";
 import { CommunityModule } from "./modules/community/community.module";
 import { AiModule } from "./modules/ai/ai.module";
+import { BrowseModule } from "./modules/browse/browse.module";
 import { WorkCardModule } from "./modules/work-card/work-card.module";
 import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
 
@@ -123,6 +124,7 @@ import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
     TrainingModule,
     JobAlertsModule,
     WorkCardModule,
+    BrowseModule,
     WorkDiaryModule,
     UserRateLimitModule,
   ],

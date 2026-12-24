@@ -18,6 +18,7 @@ export interface AuthRateLimitRequest {
     | "slots-viewer"
     | "work-card-ip"
     | "work-card-view"
+    | "browse-ip"
     // API-3: per-user action limits (common/rate-limit/user-rate-limit.ts).
     | `user-${string}`;
   windowSeconds: number;

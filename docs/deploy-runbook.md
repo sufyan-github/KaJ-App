@@ -89,7 +89,7 @@ Required in production (the API exits at boot if `NODE_ENV` is missing, a secret
 | `ADMIN_TOTP_ENCRYPTION_KEY`                                    | 32-byte key (hex); **changing it breaks every stored admin TOTP** (§5.3) |
 | `OTP_HASH_SECRET`                                              | 32+ random bytes                                                         |
 | `TRUST_PROXY_HOPS`                                             | number of proxies in front of the API — see §4                           |
-| `PUBLIC_SITE_URL`                                              | the website; must forward `/card/*` to the API (docs/api/work-card.md)   |
+| `PUBLIC_SITE_URL`                                              | the website; must forward `/card/*` to the API (docs/api/work-card.md); its browser app may call the API |
 | `RUN_SCHEDULERS`                                               | `true` on exactly one instance, `false` on the others                    |
 | `SOCKET_REDIS_ADAPTER`                                         | `true` as soon as more than one API instance runs                        |
 | `SMS_PROVIDER`, `OPERATOR_PROVIDER`                            | `bdapps`                                                                 |
