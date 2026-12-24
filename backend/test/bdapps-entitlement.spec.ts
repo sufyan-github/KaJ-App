@@ -13,6 +13,10 @@ const DAY = 86_400_000;
 
 function harness() {
   const tx = {
+    subscriptionActivity: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn(),
+    },
     $queryRaw: jest.fn().mockResolvedValue([]),
     auditLog: { create: jest.fn() },
     subscription: {
@@ -44,6 +48,11 @@ function harness() {
       findFirst: jest.fn().mockResolvedValue(null),
       updateMany: jest.fn(),
     },
+    subscriptionActivity: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn(),
+    },
+
     subscriptionAccessRule: {
       findUnique: jest.fn().mockResolvedValue({
         is_active: true,
@@ -387,11 +396,15 @@ describe("carrier-driven entitlement", () => {
       phoneE164: PHONE,
       subscriberId: MASKED,
     });
-    expect(apply).toHaveBeenCalledWith(USER, {
-      operatorCode: "ROBI",
-      source: "cancel",
-      status: "UNREGISTERED",
-    });
+    expect(apply).toHaveBeenCalledWith(
+      USER,
+      {
+        operatorCode: "ROBI",
+        source: "cancel",
+        status: "UNREGISTERED",
+      },
+      undefined,
+    );
     expect(prisma.subscription.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: "CANCELLED" }),

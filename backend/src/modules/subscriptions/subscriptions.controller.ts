@@ -111,6 +111,12 @@ export class SubscriptionsController {
   cancel(@CurrentUser() claims: AccessTokenClaims) {
     return this.subscriptions.cancel(claims.sub);
   }
+
+  @Post("charge-notice/seen")
+  @Policy(Policies.authenticated())
+  chargeNoticeSeen(@CurrentUser() claims: AccessTokenClaims) {
+    return this.subscriptions.chargeNoticeSeen(claims.sub);
+  }
 }
 
 /** null when absent, the string when valid, false when malformed. */

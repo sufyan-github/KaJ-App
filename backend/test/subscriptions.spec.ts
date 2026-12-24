@@ -133,6 +133,10 @@ describe("subscription and operator Version 1", () => {
 
   it("activates a selected plan only after the operator confirms registration", async () => {
     const transaction = {
+      subscriptionActivity: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn(),
+      },
       auditLog: { create: jest.fn() },
       subscription: { create: jest.fn().mockResolvedValue({ id: planId }) },
       subscriptionPayment: { create: jest.fn() },
