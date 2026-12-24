@@ -11,7 +11,10 @@ class AppEnvironment {
   });
 
   factory AppEnvironment.current() {
-    final flavor = switch (appFlavor) {
+    // Android builds carry their flavor; a web build is told with
+    // --dart-define=APP_FLAVOR=prod.
+    const webFlavor = String.fromEnvironment('APP_FLAVOR');
+    final flavor = switch (appFlavor ?? webFlavor) {
       'staging' => AppFlavor.staging,
       'prod' => AppFlavor.prod,
       _ => AppFlavor.dev,

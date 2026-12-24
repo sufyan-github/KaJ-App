@@ -110,11 +110,6 @@ ThemeData buildAppTheme() {
           ),
           bodyLarge: const TextStyle(fontSize: 16, height: 1.45),
           bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
-          bodySmall: const TextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: KColors.textSecondary,
-          ),
           labelLarge: const TextStyle(
             fontSize: 14,
             height: 1.25,
@@ -126,7 +121,20 @@ ThemeData buildAppTheme() {
             fontWeight: FontWeight.w500,
           ),
         )
-        .apply(fontFamily: 'HindSiliguri'),
+        .apply(
+          bodyColor: KColors.textPrimary,
+          displayColor: KColors.textPrimary,
+          fontFamily: 'HindSiliguri',
+        )
+        // apply() recolours every style, so the quiet one comes after it.
+        .copyWith(
+          bodySmall: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: KColors.textSecondary,
+            fontFamily: 'HindSiliguri',
+          ),
+        ),
     appBarTheme: const AppBarTheme(
       backgroundColor: KColors.background,
       foregroundColor: KColors.textPrimary,

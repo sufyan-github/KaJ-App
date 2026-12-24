@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import 'browser_location.dart'
+    if (dart.library.js_interop) 'browser_location_web.dart';
 
 class KLocation {
   const KLocation({
@@ -28,6 +32,7 @@ class LocationGateway {
   static const _channel = MethodChannel('app.kaaj.mobile/location');
 
   Future<KLocation> current() async {
+    if (kIsWeb) return browserLocation();
     final result = await _channel.invokeMapMethod<String, dynamic>(
       'currentLocation',
     );

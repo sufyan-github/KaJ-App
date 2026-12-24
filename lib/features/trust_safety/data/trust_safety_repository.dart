@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/location/location_gateway.dart';
+import '../../../core/media/photo_compressor.dart';
 import '../../../core/network/paged_list.dart';
 import '../domain/trust_models.dart';
 
@@ -110,12 +110,10 @@ class TrustSafetyRepository {
     CancelToken? cancelToken,
   }) async {
     final portfolio = kind == 'PORTFOLIO_IMAGE' || kind == 'PROFILE_PHOTO';
-    final bytes = await FlutterImageCompress.compressWithList(
+    final bytes = await compressPhoto(
       source,
-      minWidth: portfolio ? 1600 : 1800,
-      minHeight: portfolio ? 1600 : 1800,
+      minSide: portfolio ? 1600 : 1800,
       quality: portfolio ? 85 : 82,
-      format: CompressFormat.jpeg,
     );
     final signedResponse = await _dio.post<Map<String, dynamic>>(
       '/uploads/sign',

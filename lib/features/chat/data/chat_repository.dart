@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/error_mapper.dart';
+import '../../../core/media/photo_compressor.dart';
 import '../../../core/network/paged_list.dart';
 import '../domain/chat_models.dart';
 
@@ -102,12 +102,10 @@ class ChatRepository {
     void Function(double progress)? onProgress,
   }) async {
     try {
-      final compressed = await FlutterImageCompress.compressWithList(
+      final compressed = await compressPhoto(
         source,
-        minWidth: 1600,
-        minHeight: 1600,
+        minSide: 1600,
         quality: 78,
-        format: CompressFormat.jpeg,
       );
       final signedResponse = await _dio.post<Map<String, dynamic>>(
         '/uploads/sign',
