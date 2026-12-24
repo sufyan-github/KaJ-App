@@ -92,6 +92,15 @@ class AiStatus {
   final DateTime? quotaResetsAt;
   final Map<String, AiQuota> features;
 
+  /// Off, but with the consent kept so it can still be withdrawn.
+  AiStatus turnedOff() => AiStatus(
+    enabled: false,
+    consentRequired: consentRequired,
+    currentVersion: currentVersion,
+    consentAccepted: consentAccepted,
+    acceptedAt: acceptedAt,
+  );
+
   bool get needsConsent => consentRequired && !consentAccepted;
 
   AiQuota quota(String feature) => features[feature] ?? const AiQuota();

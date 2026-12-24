@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -276,7 +278,7 @@ class _IdeaBodyState extends ConsumerState<_IdeaBody> {
                 style: const TextStyle(color: KColors.textSecondary),
               ),
             for (final role in idea.roles) _RoleCard(idea: idea, role: role),
-            if (!idea.isTeam)
+            if (!idea.isTeam && ref.featureOn(AppFeature.business))
               Padding(
                 padding: const EdgeInsets.only(top: KSpacing.sm),
                 child: OutlinedButton.icon(
@@ -335,8 +337,17 @@ class _IdeaBodyState extends ConsumerState<_IdeaBody> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(IdeaPaths.access(idea.id)),
               ),
-              // Shown only while KAAJ AI is on.
-              if (ref.watch(aiStatusProvider).valueOrNull?.enabled ?? false)
+              // While KAAJ AI is off, only an earlier analysis can be read.
+              if (switch (ref.watch(aiStatusProvider).valueOrNull) {
+                null => false,
+                final status when status.enabled => true,
+                _ =>
+                  !(ref
+                          .watch(storedIdeaAnalysisProvider(idea.id))
+                          .valueOrNull
+                          ?.isEmpty ??
+                      true),
+              })
                 ListTile(
                   key: const ValueKey('idea-tool-ai'),
                   contentPadding: EdgeInsets.zero,
@@ -354,7 +365,7 @@ class _IdeaBodyState extends ConsumerState<_IdeaBody> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(IdeaPaths.views(idea.id)),
               ),
-              if (!idea.isConverted)
+              if (!idea.isConverted && ref.featureOn(AppFeature.business))
                 ListTile(
                   key: const ValueKey('idea-tool-convert'),
                   contentPadding: EdgeInsets.zero,
@@ -449,14 +460,14 @@ class _AccessCard extends StatelessWidget {
   }
 }
 
-class _RoleCard extends StatelessWidget {
+class _RoleCard extends ConsumerWidget {
   const _RoleCard({required this.idea, required this.role});
 
   final Idea idea;
   final IdeaRole role;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final language = Localizations.localeOf(context).languageCode;
     final theme = Theme.of(context);
     return Card(
@@ -538,7 +549,9 @@ class _RoleCard extends StatelessWidget {
                   ),
                 ],
               )
-            else if (!idea.isTeam && role.isOpen)
+            else if (!idea.isTeam &&
+                role.isOpen &&
+                ref.featureOn(AppFeature.business))
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(

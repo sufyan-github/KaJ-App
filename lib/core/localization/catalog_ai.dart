@@ -90,4 +90,6 @@ const aiTranslations = <String, String>{
   "KAAJ-এ যেমন বিশেষজ্ঞ খুঁজবেন": "Experts to look for on KAAJ",
   "যা শিখলে কাজে লাগবে": "What to learn",
   "যেমন অংশীদার খুঁজবেন": "Partners to look for",
+  'এখন বন্ধ আছে · দেওয়া অনুমতি তুলে নিতে পারবেন':
+      'Off right now · you can withdraw your consent',
 };

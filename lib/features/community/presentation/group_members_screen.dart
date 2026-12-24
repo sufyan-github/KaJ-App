@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -120,7 +122,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
       appBar: AppBar(
         title: const KLocalizedText('সদস্য'),
         actions: [
-          if (moderator)
+          if (moderator && ref.featureOn(AppFeature.community))
             IconButton(
               key: const ValueKey('members-invite'),
               tooltip: KaajLocalizations.text(context, 'মানুষকে আমন্ত্রণ'),
@@ -196,7 +198,7 @@ class _GroupMembersScreenState extends ConsumerState<GroupMembersScreen> {
   }
 }
 
-class _MemberTile extends StatelessWidget {
+class _MemberTile extends ConsumerWidget {
   const _MemberTile({
     required this.member,
     required this.isMe,
@@ -216,7 +218,7 @@ class _MemberTile extends StatelessWidget {
   final ValueChanged<String> onRole;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final pending = member.status == 'PENDING';
     return Card(
       key: ValueKey('member-${member.userId}'),
@@ -251,7 +253,7 @@ class _MemberTile extends StatelessWidget {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (member.isRequest)
+                  if (member.isRequest && ref.featureOn(AppFeature.community))
                     IconButton(
                       key: ValueKey('member-approve-${member.userId}'),
                       tooltip: KaajLocalizations.text(context, 'অনুমোদন করুন'),

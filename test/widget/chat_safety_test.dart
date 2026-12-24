@@ -137,6 +137,23 @@ void main() {
     )
     ..on('POST /conversations/conv-1/read', FakeResponse.data({}));
 
+  testWidgets('chat turned off: messages stay, the message box goes', (
+    tester,
+  ) async {
+    final api = directApi()
+      ..on(
+        'GET /auth/session',
+        FakeResponse.data({
+          'user': {'id': 'me'},
+          'flags': {'chat_enabled': false},
+        }),
+      );
+    await pumpThread(tester, api);
+    expect(find.byKey(const ValueKey('chat-off')), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byKey(const ValueKey('chat-menu')), findsOneWidget);
+  });
+
   testWidgets('a message refused for good is not queued or re-sent', (
     tester,
   ) async {

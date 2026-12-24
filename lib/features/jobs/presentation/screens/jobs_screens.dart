@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/errors/failure_copy.dart';
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/location/location_gateway.dart';
@@ -1551,7 +1553,8 @@ class _AssignmentDetailBody extends ConsumerWidget {
         ),
         const SizedBox(height: KSpacing.md),
         Text(detail.description),
-        if (item.jobId != null &&
+        if (ref.featureOn(AppFeature.chat) &&
+            item.jobId != null &&
             item.workerUserId != null &&
             item.posterUserId != null) ...[
           const SizedBox(height: KSpacing.sm),
@@ -1716,13 +1719,14 @@ class _AssignmentDetailBody extends ConsumerWidget {
         ],
         // The server decides when a dispute is allowed; older servers do
         // not say, so the job-status rule stays as the fallback.
-        if (item.canDispute ??
-            {
-              'SUBMITTED',
-              'CUSTOMER_REVIEW',
-              'COMPLETED',
-              'PAYMENT_RECORDED',
-            }.contains(item.jobStatus)) ...[
+        if (ref.featureOn(AppFeature.disputes) &&
+            (item.canDispute ??
+                {
+                  'SUBMITTED',
+                  'CUSTOMER_REVIEW',
+                  'COMPLETED',
+                  'PAYMENT_RECORDED',
+                }.contains(item.jobStatus))) ...[
           const SizedBox(height: KSpacing.sm),
           OutlinedButton.icon(
             onPressed: () async {

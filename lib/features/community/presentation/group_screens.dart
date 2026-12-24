@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -112,12 +114,13 @@ class MyGroupsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const KLocalizedText('আমার দল'),
         actions: [
-          IconButton(
-            key: const ValueKey('group-new'),
-            tooltip: KaajLocalizations.text(context, 'নতুন দল'),
-            icon: const Icon(Icons.group_add_outlined),
-            onPressed: () => context.push(CommunityPaths.newGroup),
-          ),
+          if (ref.featureOn(AppFeature.community))
+            IconButton(
+              key: const ValueKey('group-new'),
+              tooltip: KaajLocalizations.text(context, 'নতুন দল'),
+              icon: const Icon(Icons.group_add_outlined),
+              onPressed: () => context.push(CommunityPaths.newGroup),
+            ),
         ],
       ),
       body: RefreshIndicator(
@@ -142,7 +145,9 @@ class MyGroupsScreen extends ConsumerWidget {
                   message:
                       'খুঁজুন ও জানুন > কমিউনিটি থেকে দল খুঁজে যোগ দিন, অথবা নিজে একটি শুরু করুন।',
                   actionLabel: 'নতুন দল শুরু করুন',
-                  onAction: () => context.push(CommunityPaths.newGroup),
+                  onAction: ref.featureOn(AppFeature.community)
+                      ? () => context.push(CommunityPaths.newGroup)
+                      : null,
                 ),
               for (final group in items)
                 Padding(
@@ -372,7 +377,9 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     GroupMembership? membership,
   ) {
     const gap = SizedBox(height: KSpacing.sm);
+    final communityOn = ref.featureOn(AppFeature.community);
     if (membership == null) {
+      if (!communityOn) return const [FeatureOffText()];
       return [
         FilledButton(
           key: const ValueKey('group-join'),
@@ -386,12 +393,14 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
     if (membership.pending && membership.invited) {
       return [
         const KLocalizedText('এই দলে যোগ দিতে আপনাকে আমন্ত্রণ জানানো হয়েছে।'),
-        gap,
-        FilledButton(
-          key: const ValueKey('group-accept-invite'),
-          onPressed: _busy ? null : () => _join(group),
-          child: const KLocalizedText('আমন্ত্রণ গ্রহণ করুন'),
-        ),
+        if (communityOn) ...[
+          gap,
+          FilledButton(
+            key: const ValueKey('group-accept-invite'),
+            onPressed: _busy ? null : () => _join(group),
+            child: const KLocalizedText('আমন্ত্রণ গ্রহণ করুন'),
+          ),
+        ],
         gap,
         OutlinedButton(
           key: const ValueKey('group-decline-invite'),
@@ -419,13 +428,15 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
       ];
     }
     return [
-      FilledButton.icon(
-        key: const ValueKey('group-chat'),
-        onPressed: _busy ? null : _chat,
-        icon: const Icon(Icons.forum_outlined),
-        label: const KLocalizedText('দলের চ্যাট'),
-      ),
-      gap,
+      if (communityOn) ...[
+        FilledButton.icon(
+          key: const ValueKey('group-chat'),
+          onPressed: _busy ? null : _chat,
+          icon: const Icon(Icons.forum_outlined),
+          label: const KLocalizedText('দলের চ্যাট'),
+        ),
+        gap,
+      ],
       _LinkTile(
         key: const ValueKey('group-announcements'),
         icon: Icons.campaign_outlined,
@@ -827,7 +838,8 @@ class _GroupAnnouncementsScreenState
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(KSpacing.md),
             children: [
-              if (group?.canAnnounce ?? false) ...[
+              if ((group?.canAnnounce ?? false) &&
+                  ref.featureOn(AppFeature.community)) ...[
                 TextField(
                   key: const ValueKey('announcement-body'),
                   controller: _body,
@@ -900,7 +912,8 @@ class GroupSessionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(groupSessionsProvider(groupId));
     final group = ref.watch(groupProvider(groupId)).valueOrNull;
-    final canCreate = group?.canAnnounce ?? false;
+    final canCreate =
+        (group?.canAnnounce ?? false) && ref.featureOn(AppFeature.community);
     return Scaffold(
       appBar: AppBar(title: const KLocalizedText('দলের সেশন')),
       floatingActionButton: canCreate

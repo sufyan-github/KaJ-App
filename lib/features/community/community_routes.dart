@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../core/features/feature_gate.dart';
+import '../../core/features/feature_switches.dart';
 import 'presentation/consultation_booking_screen.dart';
 import 'presentation/group_members_screen.dart';
 import 'presentation/group_screens.dart';
@@ -66,10 +68,13 @@ List<RouteBase> communityRoutes() => [
   ),
   GoRoute(
     path: '/experts/:userId/book',
-    builder: (context, state) => ConsultationBookingScreen(
-      expertUserId: state.pathParameters['userId']!,
-      expertName: state.uri.queryParameters['name'],
-      introductionId: state.uri.queryParameters['introductionId'],
+    builder: (context, state) => FeatureScreen(
+      feature: AppFeature.learn,
+      child: ConsultationBookingScreen(
+        expertUserId: state.pathParameters['userId']!,
+        expertName: state.uri.queryParameters['name'],
+        introductionId: state.uri.queryParameters['introductionId'],
+      ),
     ),
   ),
   GoRoute(
@@ -79,7 +84,10 @@ List<RouteBase> communityRoutes() => [
   // Declared before the detail path so "new" is not read as an id.
   GoRoute(
     path: CommunityPaths.newSession,
-    builder: (context, state) => const SessionFormScreen(),
+    builder: (context, state) => const FeatureScreen(
+      feature: AppFeature.community,
+      child: SessionFormScreen(),
+    ),
   ),
   GoRoute(
     path: '/sessions/:id',
@@ -98,7 +106,10 @@ List<RouteBase> communityRoutes() => [
   // Declared before the detail path so "new" is not read as an id.
   GoRoute(
     path: CommunityPaths.newGroup,
-    builder: (context, state) => const GroupFormScreen(),
+    builder: (context, state) => const FeatureScreen(
+      feature: AppFeature.community,
+      child: GroupFormScreen(),
+    ),
   ),
   GoRoute(
     path: '/community/groups/:id',
@@ -127,7 +138,9 @@ List<RouteBase> communityRoutes() => [
   ),
   GoRoute(
     path: '/community/groups/:id/sessions/new',
-    builder: (context, state) =>
-        SessionFormScreen(groupId: state.pathParameters['id']),
+    builder: (context, state) => FeatureScreen(
+      feature: AppFeature.community,
+      child: SessionFormScreen(groupId: state.pathParameters['id']),
+    ),
   ),
 ];

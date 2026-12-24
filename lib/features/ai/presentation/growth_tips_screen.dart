@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -13,16 +15,24 @@ import 'ai_common.dart';
 import 'ai_providers.dart';
 
 /// The next KAAJ step a tip points to, as (label, route).
-(String, String)? growthTipAction(String? action, String businessId) =>
-    switch (action) {
-      'POST_JOB' => ('কর্মী খুঁজতে কাজ পোস্ট করুন', AppRoutes.createJob),
-      'FIND_EXPERT' => ('বিশেষজ্ঞ খুঁজুন', '/explore?section=people'),
-      'LEARN_SKILL' => ('শেখার সুযোগ দেখুন', AppRoutes.exploreLearn),
-      'JOIN_GROUP' => ('কমিউনিটি গ্রুপ দেখুন', '/explore?section=community'),
-      'LIST_OFFERING' => ('পণ্য বা সেবা যোগ করুন', '/businesses/$businessId'),
-      'FIND_PARTNER' => ('অংশীদার খুঁজুন', '/partners'),
-      _ => null,
-    };
+/// Null when there is none, or the feature it opens is turned off.
+(String, String)? growthTipAction(
+  String? action,
+  String businessId, {
+  FeatureSwitches switches = FeatureSwitches.allOn,
+}) => switch (action) {
+  'FIND_EXPERT' || 'LEARN_SKILL' when !switches.isOn(AppFeature.learn) => null,
+  'JOIN_GROUP' when !switches.isOn(AppFeature.community) => null,
+  'LIST_OFFERING' ||
+  'FIND_PARTNER' when !switches.isOn(AppFeature.business) => null,
+  'POST_JOB' => ('কর্মী খুঁজতে কাজ পোস্ট করুন', AppRoutes.createJob),
+  'FIND_EXPERT' => ('বিশেষজ্ঞ খুঁজুন', '/explore?section=people'),
+  'LEARN_SKILL' => ('শেখার সুযোগ দেখুন', AppRoutes.exploreLearn),
+  'JOIN_GROUP' => ('কমিউনিটি গ্রুপ দেখুন', '/explore?section=community'),
+  'LIST_OFFERING' => ('পণ্য বা সেবা যোগ করুন', '/businesses/$businessId'),
+  'FIND_PARTNER' => ('অংশীদার খুঁজুন', '/partners'),
+  _ => null,
+};
 
 /// AI growth tips for one business (members only). Not stored.
 class GrowthTipsScreen extends ConsumerStatefulWidget {
@@ -112,15 +122,19 @@ class _GrowthTipsScreenState extends ConsumerState<GrowthTipsScreen> {
   }
 }
 
-class _TipCard extends StatelessWidget {
+class _TipCard extends ConsumerWidget {
   const _TipCard({required this.tip, required this.businessId});
 
   final AiGrowthTip tip;
   final String businessId;
 
   @override
-  Widget build(BuildContext context) {
-    final action = growthTipAction(tip.action, businessId);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final action = growthTipAction(
+      tip.action,
+      businessId,
+      switches: ref.watch(featureSwitchesProvider),
+    );
     String taka(int value) => '৳${KFormat.count(context, value)}';
     return Card(
       child: Padding(

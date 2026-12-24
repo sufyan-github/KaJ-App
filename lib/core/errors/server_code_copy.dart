@@ -7,6 +7,14 @@
 
 /// Code to (Bangla, English).
 const serverCodeCopy = <String, ({String bn, String en})>{
+  "FEATURE_DISABLED": (
+    bn: "এই সুবিধাটি এখন বন্ধ আছে।",
+    en: "This feature is turned off right now.",
+  ),
+  "error.feature.disabled": (
+    bn: "এই সুবিধাটি এখন বন্ধ আছে।",
+    en: "This feature is turned off right now.",
+  ),
   "LESSON_LOCKED": (
     bn: "এই পাঠ এখনো বন্ধ। আগের পাঠের প্রশ্নগুলো শেষ করুন।",
     en: "This lesson is still locked. Finish the previous lesson's questions first.",

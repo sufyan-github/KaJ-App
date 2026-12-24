@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/formatting/latin_digits_formatter.dart';
 import '../../../core/localization/kaaj_localizations.dart';
@@ -69,6 +71,8 @@ class MentorScreen extends ConsumerWidget {
                   body:
                       'এখন শেখার সুযোগ প্রকাশ বা শিক্ষার্থী নেওয়া যাবে না। বিস্তারিত জানতে সহায়তা কেন্দ্রে যোগাযোগ করুন।',
                 ),
+                _ when !ref.featureOn(AppFeature.learn) =>
+                  const FeatureOffText(),
                 MentorStatus.none ||
                 MentorStatus.rejected => _ApplicationForm(profile: profile),
               },

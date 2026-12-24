@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -139,12 +141,13 @@ class MyCommunitySection extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: KSpacing.sm),
-          FilledButton.tonalIcon(
-            key: const ValueKey('my-community-new-group'),
-            onPressed: () => context.push(CommunityPaths.newGroup),
-            icon: const Icon(Icons.group_add_outlined),
-            label: const KLocalizedText('নতুন দল শুরু করুন'),
-          ),
+          if (ref.featureOn(AppFeature.community))
+            FilledButton.tonalIcon(
+              key: const ValueKey('my-community-new-group'),
+              onPressed: () => context.push(CommunityPaths.newGroup),
+              icon: const Icon(Icons.group_add_outlined),
+              label: const KLocalizedText('নতুন দল শুরু করুন'),
+            ),
         ],
       ),
     );

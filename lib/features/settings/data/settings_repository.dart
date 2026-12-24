@@ -40,9 +40,13 @@ class SettingsRepository {
 
   Future<AccountSummary> accountSummary() => _guard(() async {
     final response = await _dio.get<Map<String, dynamic>>('/auth/session');
-    final user = _data(response.data)['user'];
+    final session = _data(response.data);
+    final user = session['user'];
     if (user is! Map) throw const FormatException('Missing account data');
-    return AccountSummary.fromJson(Map<String, dynamic>.from(user));
+    return AccountSummary.fromJson(
+      Map<String, dynamic>.from(user),
+      flags: session['flags'],
+    );
   });
 
   /// The person's privacy choices, or null when this server does not offer

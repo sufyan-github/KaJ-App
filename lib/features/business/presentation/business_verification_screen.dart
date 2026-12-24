@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -142,6 +144,7 @@ class _BusinessVerificationScreenState
         KLocalizedText('KAAJ আপনার নথি দেখছে। সিদ্ধান্ত হলে নোটিফিকেশন পাবেন।'),
       ];
     }
+    if (!ref.featureOn(AppFeature.business)) return const [FeatureOffText()];
     final registered =
         business.stage == BusinessStage.registered &&
         (business.tradeLicenceNo?.trim().isNotEmpty ?? false);

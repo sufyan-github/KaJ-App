@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -14,22 +16,23 @@ import 'community_widgets.dart';
 
 /// My sessions: the ones I attend (consultations I booked, invitations,
 /// group sessions) and the ones I host.
-class SessionsScreen extends StatelessWidget {
+class SessionsScreen extends ConsumerWidget {
   const SessionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
+  Widget build(BuildContext context, WidgetRef ref) => DefaultTabController(
     length: 2,
     child: Scaffold(
       appBar: AppBar(
         title: const KLocalizedText('সেশন ও পরামর্শ'),
         actions: [
-          IconButton(
-            key: const ValueKey('session-new'),
-            tooltip: KaajLocalizations.text(context, 'নতুন সেশন'),
-            icon: const Icon(Icons.add),
-            onPressed: () => context.push(CommunityPaths.newSession),
-          ),
+          if (ref.featureOn(AppFeature.community))
+            IconButton(
+              key: const ValueKey('session-new'),
+              tooltip: KaajLocalizations.text(context, 'নতুন সেশন'),
+              icon: const Icon(Icons.add),
+              onPressed: () => context.push(CommunityPaths.newSession),
+            ),
         ],
         bottom: const TabBar(
           tabs: [

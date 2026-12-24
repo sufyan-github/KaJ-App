@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -137,7 +139,9 @@ class _CollaborationBoxState extends ConsumerState<_CollaborationBox> {
                   message:
                       'অংশীদার তালিকা থেকে কোনো ব্যবসায় সহযোগিতার অনুরোধ পাঠাতে পারেন।',
                   actionLabel: 'অংশীদার খুঁজুন',
-                  onAction: () => context.push(BusinessRoutes.partners),
+                  onAction: ref.featureOn(AppFeature.business)
+                      ? () => context.push(BusinessRoutes.partners)
+                      : null,
                 ),
               for (final item in items)
                 _CollaborationCard(
@@ -317,6 +321,12 @@ class _CollaborationBody extends ConsumerWidget {
     final subject = request.subject;
     final other = request.otherSide;
     final agreement = request.agreement;
+    // Declining, withdrawing and ending stay possible while Business is off.
+    final businessOn = ref.featureOn(AppFeature.business);
+    final actions = [
+      for (final action in request.allowedActions)
+        if (businessOn || _isNegative(action)) action,
+    ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(KSpacing.md),
@@ -438,13 +448,13 @@ class _CollaborationBody extends ConsumerWidget {
               ),
             ),
           ),
-        if (request.allowedActions.isNotEmpty) ...[
+        if (actions.isNotEmpty) ...[
           const SizedBox(height: KSpacing.sm),
           Wrap(
             spacing: KSpacing.sm,
             runSpacing: KSpacing.sm,
             children: [
-              for (final action in request.allowedActions)
+              for (final action in actions)
                 _isNegative(action)
                     ? OutlinedButton(
                         key: ValueKey('collaboration-action-${action.wire}'),

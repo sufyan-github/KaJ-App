@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
@@ -55,6 +57,7 @@ class _TrainingOfferGateState extends ConsumerState<TrainingOfferGate> {
       final isWorker = await ref.read(serverRoleIsWorkerProvider.future);
       final ownerId = await ref.read(trainingOwnerIdProvider.future);
       if (!isWorker || ownerId == null || !mounted) return;
+      if (!ref.read(featureSwitchesProvider).isOn(AppFeature.learn)) return;
       final store = ref.read(trainingOfferStoreProvider);
       final now = ref.read(trainingClockProvider)();
       final record = store.read(ownerId);

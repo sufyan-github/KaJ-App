@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
@@ -74,12 +76,18 @@ class _ProfileCompletenessCardState
       return const SizedBox.shrink();
     }
     final completeness = profile.completeness;
+    // The training step cannot be done while Learn is off.
+    final learnOn = ref.featureOn(AppFeature.learn);
+    final missing = [
+      for (final item in completeness.missing)
+        if (learnOn || completenessAction(item).route != AppRoutes.training)
+          item,
+    ];
+    if (missing.isEmpty) return const SizedBox.shrink();
     final percent = KFormat.count(context, completeness.percent);
     final english = KaajLocalizations.isEnglish(context);
     final collapsed = widget.compact && !_showAll;
-    final shown = collapsed
-        ? completeness.missing.take(1)
-        : completeness.missing;
+    final shown = collapsed ? missing.take(1) : missing;
     return KCard(
       key: const ValueKey('profile-completeness'),
       margin: widget.compact
@@ -132,7 +140,7 @@ class _ProfileCompletenessCardState
                 );
               },
             ),
-          if (widget.compact && completeness.missing.length > 1)
+          if (widget.compact && missing.length > 1)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(

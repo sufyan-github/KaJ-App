@@ -128,7 +128,11 @@ void main() {
     testWidgets('settings and business AI tiles follow the switch '
         '(enabled: $enabled)', (tester) async {
       final api = FakeApi()
-        ..on('GET /ai/status', FakeResponse.data(_status(enabled: enabled)));
+        // A given consent keeps the settings tile (feature_switches_test).
+        ..on(
+          'GET /ai/status',
+          FakeResponse.data(_status(enabled: enabled, accepted: enabled)),
+        );
       await pumpRouted(
         tester,
         api: api,

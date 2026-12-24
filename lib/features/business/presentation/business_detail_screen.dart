@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -106,7 +108,9 @@ class _BusinessDetailScreenState extends ConsumerState<BusinessDetailScreen> {
       appBar: AppBar(
         title: Text(loaded?.name ?? KaajLocalizations.text(context, 'ব্যবসা')),
         actions: [
-          if (loaded != null && loaded.canEdit)
+          if (loaded != null &&
+              loaded.canEdit &&
+              ref.featureOn(AppFeature.business))
             IconButton(
               key: const ValueKey('business-edit'),
               tooltip: KaajLocalizations.text(context, 'তথ্য বদলান'),
@@ -156,7 +160,8 @@ class _BusinessDetailScreenState extends ConsumerState<BusinessDetailScreen> {
                 )
               else
                 _VisitorActions(business: business),
-              _OfferingsPreview(business: business),
+              if (ref.featureOn(AppFeature.business))
+                _OfferingsPreview(business: business),
               _JobsSection(business: business),
             ],
           ),
@@ -409,7 +414,7 @@ class _MemberInfo extends StatelessWidget {
   }
 }
 
-class _MemberActions extends StatelessWidget {
+class _MemberActions extends ConsumerWidget {
   const _MemberActions({
     required this.business,
     required this.busy,
@@ -423,10 +428,10 @@ class _MemberActions extends StatelessWidget {
   final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     child: Column(
       children: [
-        if (business.canEdit)
+        if (business.canEdit && ref.featureOn(AppFeature.business))
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: const KLocalizedText('তথ্য বদলান'),
@@ -440,13 +445,14 @@ class _MemberActions extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(BusinessRoutes.members(business.id)),
         ),
-        ListTile(
-          key: const ValueKey('business-offerings'),
-          leading: const Icon(Icons.inventory_2_outlined),
-          title: const KLocalizedText('পণ্য ও সেবা'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(BusinessRoutes.offerings(business.id)),
-        ),
+        if (ref.featureOn(AppFeature.business))
+          ListTile(
+            key: const ValueKey('business-offerings'),
+            leading: const Icon(Icons.inventory_2_outlined),
+            title: const KLocalizedText('পণ্য ও সেবা'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(BusinessRoutes.offerings(business.id)),
+          ),
         if (business.isOwner)
           ListTile(
             key: const ValueKey('business-verification'),
@@ -481,18 +487,19 @@ String _verificationLabel(String? status) => switch (status) {
   _ => 'জমা দেওয়া হয়নি',
 };
 
-class _VisitorActions extends StatelessWidget {
+class _VisitorActions extends ConsumerWidget {
   const _VisitorActions({required this.business});
 
   final Business business;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
     padding: const EdgeInsets.symmetric(vertical: KSpacing.sm),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (business.seekingPartners || business.isPublic)
+        if ((business.seekingPartners || business.isPublic) &&
+            ref.featureOn(AppFeature.business))
           FilledButton.icon(
             key: const ValueKey('business-collaborate'),
             onPressed: () =>

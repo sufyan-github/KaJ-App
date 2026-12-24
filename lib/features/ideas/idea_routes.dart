@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../core/features/feature_gate.dart';
+import '../../core/features/feature_switches.dart';
 import 'presentation/idea_access_screens.dart';
 import 'presentation/idea_detail_screen.dart';
 import 'presentation/idea_editor_screen.dart';
@@ -79,8 +81,10 @@ List<RouteBase> ideaRoutes() => [
       ),
       GoRoute(
         path: 'convert',
-        builder: (_, state) =>
-            IdeaConvertScreen(ideaId: state.pathParameters['id']!),
+        builder: (_, state) => FeatureScreen(
+          feature: AppFeature.business,
+          child: IdeaConvertScreen(ideaId: state.pathParameters['id']!),
+        ),
       ),
     ],
   ),

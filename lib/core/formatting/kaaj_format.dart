@@ -72,6 +72,16 @@ abstract final class KFormat {
         '${DateFormat.jm(locale).format(local)}';
   }
 
+  /// "Until 31 December" / "৩১ ডিসেম্বর পর্যন্ত".
+  static String until(BuildContext context, DateTime value) {
+    final language = _language(context);
+    final day = DateFormat(
+      'd MMMM',
+      _intlLocale(language),
+    ).format(value.toLocal());
+    return language == 'bn' ? '$day পর্যন্ত' : 'Until $day';
+  }
+
   /// "3 hours ago" / "৩ ঘণ্টা আগে", pluralised properly in both languages.
   static String relativePast(BuildContext context, DateTime value) {
     final isBangla = _language(context) == 'bn';
