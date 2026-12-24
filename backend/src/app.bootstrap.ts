@@ -16,6 +16,8 @@ export function configureApp(app: INestApplication): void {
     exclude: [
       { path: "health", method: RequestMethod.GET },
       { path: "ready", method: RequestMethod.GET },
+      // A web page people reach by scanning a QR code.
+      { path: "card/:code", method: RequestMethod.GET },
     ],
   });
   app.useGlobalPipes(

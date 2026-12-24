@@ -641,6 +641,7 @@ model User {
   badges                            UserBadge[]
   saved_searches                    SavedSearch[]
   work_diary_entries                WorkDiaryEntry[]
+  work_card                         WorkCard?
   favorites                         Favorite[]                  @relation("FavoriteOwner")
   favorited_by                      Favorite[]                  @relation("FavoriteTarget")
   users_blocked                     UserBlock[]                 @relation("Blocker")
@@ -2434,6 +2435,23 @@ model WorkDiaryEntry {
 
   @@index([user_id, work_date])
   @@map("work_diary_entries")
+}
+
+/// The public card a verified worker shows with a QR code. Exists once the
+/// worker has turned it on; the code is null while it is off.
+model WorkCard {
+  id          String    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  user_id     String    @unique @db.Uuid
+  code        String?   @unique
+  show_photo  Boolean   @default(true)
+  /// Views in the Dhaka month that starts on views_month.
+  views_month DateTime? @db.Date
+  views       Int       @default(0)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  user        User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("work_cards")
 }
 
 model SavedSearch {

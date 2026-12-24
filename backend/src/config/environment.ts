@@ -103,6 +103,10 @@ const environmentSchema = z
     // Number of reverse proxies in front of the API (Render: confirm the hop
     // count). 0 keeps Express's default and uses the socket address.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    // The website people know, e.g. https://example.com. Work card QR codes
+    // point to <this>/card/<code>, so it must forward /card/ to the API. When
+    // unset they point to the API itself.
+    PUBLIC_SITE_URL: z.url({ protocol: /^https?$/ }).optional(),
     // "false" on every instance except one when the API runs on several.
     RUN_SCHEDULERS: z.enum(["true", "false"]).default("true"),
     REDIS_URL: z.string().min(1).default("redis://localhost:6379"),

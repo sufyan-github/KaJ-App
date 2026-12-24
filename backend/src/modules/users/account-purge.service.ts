@@ -76,6 +76,7 @@ export class AccountPurgeService {
       this.prisma.userDevice.deleteMany({ where: { user_id: userId } }),
       this.prisma.refreshToken.deleteMany({ where: { user_id: userId } }),
       this.prisma.workDiaryEntry.deleteMany({ where: { user_id: userId } }),
+      this.prisma.workCard.deleteMany({ where: { user_id: userId } }),
       this.prisma.profile.updateMany({
         where: { user_id: userId },
         data: {

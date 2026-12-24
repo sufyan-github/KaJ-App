@@ -32,6 +32,8 @@ export const USER_RATE_LIMITS = {
   "consultation-hold": { limit: 10, windowSeconds: 24 * 60 * 60 },
   /** Diary writes; a phone back online sends a stack of them at once. */
   "work-diary-write": { limit: 300, windowSeconds: 60 * 60 },
+  /** Turning the public work card on and off. */
+  "work-card-change": { limit: 30, windowSeconds: 60 * 60 },
   /** Invitations to sessions, groups and businesses. */
   invite: { limit: 30, windowSeconds: 60 * 60 },
 } as const;

@@ -16,6 +16,8 @@ export interface AuthRateLimitRequest {
     | "admin-login-email"
     | "admin-login-ip"
     | "slots-viewer"
+    | "work-card-ip"
+    | "work-card-view"
     // API-3: per-user action limits (common/rate-limit/user-rate-limit.ts).
     | `user-${string}`;
   windowSeconds: number;

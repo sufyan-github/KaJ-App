@@ -68,6 +68,7 @@ import { IdeasModule } from "./modules/ideas/ideas.module";
 import { ExpertsModule } from "./modules/experts/experts.module";
 import { CommunityModule } from "./modules/community/community.module";
 import { AiModule } from "./modules/ai/ai.module";
+import { WorkCardModule } from "./modules/work-card/work-card.module";
 import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
 
 @Module({
@@ -116,6 +117,7 @@ import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
     UploadsModule,
     TrainingModule,
     JobAlertsModule,
+    WorkCardModule,
     WorkDiaryModule,
     UserRateLimitModule,
   ],
