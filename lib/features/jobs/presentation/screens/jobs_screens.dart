@@ -1588,12 +1588,12 @@ class _AssignmentDetailBody extends ConsumerWidget {
             ),
           ),
         ],
-        if (item.status == 'CONFIRMED' ||
-            {
-              'UPCOMING',
-              'CHECKED_IN',
-              'IN_PROGRESS',
-            }.contains(item.jobStatus)) ...[
+        // With check-in off the server takes none: work is then finished with
+        // the button below. A visit already checked in can still be seen.
+        if (item.jobStatus == 'CHECKED_IN' ||
+            (ref.featureOn(AppFeature.checkin) &&
+                (item.status == 'CONFIRMED' ||
+                    {'UPCOMING', 'IN_PROGRESS'}.contains(item.jobStatus)))) ...[
           const SizedBox(height: KSpacing.sm),
           OutlinedButton.icon(
             onPressed: () async {
@@ -1679,7 +1679,11 @@ class _AssignmentDetailBody extends ConsumerWidget {
             ),
           ),
         ],
-        if (item.isWorker && item.jobStatus == 'IN_PROGRESS')
+        // With check-in on, checking out is what finishes the work. While
+        // that is unknown both ways stay, and the server decides.
+        if (item.isWorker &&
+            item.jobStatus == 'IN_PROGRESS' &&
+            !ref.watch(featureSwitchesProvider).isSaidOn(AppFeature.checkin))
           KPrimaryButton(
             label: 'কাজ শেষ—গ্রাহকের কাছে পাঠান',
             onPressed: () => _run(

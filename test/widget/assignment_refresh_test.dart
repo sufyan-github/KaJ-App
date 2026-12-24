@@ -160,4 +160,44 @@ void main() {
       expect(find.text(openDispute), findsOneWidget);
     });
   });
+
+  for (final (on, seen, gone) in [
+    (true, 'চেক-ইন / চেক-আউট', 'কাজ শেষ—গ্রাহকের কাছে পাঠান'),
+    (false, 'কাজ শেষ—গ্রাহকের কাছে পাঠান', 'চেক-ইন / চেক-আউট'),
+  ]) {
+    testWidgets(
+      'check-in ${on ? 'on' : 'off'}: only the working way to finish',
+      (tester) async {
+        final api = FakeApi()
+          ..on(
+            'GET /assignments/asg-1',
+            FakeResponse.data(
+              _assignment(jobStatus: 'IN_PROGRESS', worker: true),
+            ),
+          )
+          ..on(
+            'GET /auth/session',
+            FakeResponse.data({
+              'user': {
+                'id': 'worker-1',
+                'phoneE164': '+8801700000301',
+                'activeRole': 'WORKER',
+                'roles': ['WORKER'],
+              },
+              'flags': {'checkin_enabled': on},
+            }),
+          );
+        await pumpRouted(
+          tester,
+          api: api,
+          home: const AssignmentDetailScreen(assignmentId: 'asg-1'),
+          locale: const Locale('bn'),
+          size: const Size(400, 2400),
+        );
+        await _settle(tester);
+        expect(find.text(seen), findsOneWidget);
+        expect(find.text(gone), findsNothing);
+      },
+    );
+  }
 }
