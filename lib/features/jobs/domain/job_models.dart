@@ -197,6 +197,8 @@ class AssignmentSummary {
     this.posterUserId,
     this.jobId,
     this.canDispute,
+    this.agreedPrice,
+    this.isRepeatCustomer = false,
   });
 
   factory AssignmentSummary.fromJson(Map<String, dynamic> json) =>
@@ -222,11 +224,18 @@ class AssignmentSummary {
         canDispute: json['canDispute'] is bool
             ? json['canDispute'] as bool
             : null,
+        agreedPrice: Money.tryParse(json['agreedPricePoisha']),
+        isRepeatCustomer: json['isRepeatCustomer'] == true,
       );
 
   /// From the server when it says whether a dispute can be opened; null on
   /// older servers, which fall back to the job-status rule.
   final bool? canDispute;
+  final Money? agreedPrice;
+
+  /// For the worker, while a request waits for their answer: it comes from
+  /// somebody they have finished a job for.
+  final bool isRepeatCustomer;
   final DateTime? endsAt;
   final DateTime? completionDueAt;
   final DateTime? confirmationDeadlineAt;

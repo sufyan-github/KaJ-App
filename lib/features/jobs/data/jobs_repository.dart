@@ -5,6 +5,7 @@ import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/network/paged_list.dart';
 import '../domain/job_models.dart';
+import '../domain/past_worker.dart';
 
 class JobsRepository {
   const JobsRepository(this._dio);
@@ -251,6 +252,7 @@ class JobsRepository {
     required String locationId,
     required WorkerSlot slot,
     required int offeredPricePoisha,
+    String? repeatOfAssignmentId,
   }) async {
     try {
       await _dio.post<Map<String, dynamic>>(
@@ -264,8 +266,19 @@ class JobsRepository {
           'startsAt': slot.startsAt.toUtc().toIso8601String(),
           'endsAt': slot.endsAt.toUtc().toIso8601String(),
           'offeredPricePoisha': offeredPricePoisha.toString(),
+          'repeatOfAssignmentId': ?repeatOfAssignmentId,
         },
       );
+    } on Object catch (error) {
+      throw ErrorMapper.from(error);
+    }
+  }
+
+  /// Workers who finished a job for this customer, latest first.
+  Future<List<PastWorker>> getPastWorkers() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/me/past-workers');
+      return _items(response.data).map(PastWorker.fromJson).toList();
     } on Object catch (error) {
       throw ErrorMapper.from(error);
     }

@@ -1097,7 +1097,8 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
     final slots = ref.watch(workerSlotsProvider(widget.workerId));
     final favorites = ref.watch(favoriteWorkersProvider);
     final isFavorite =
-        favorites.value?.any((item) => item.userId == widget.workerId) ?? false;
+        favorites.valueOrNull?.any((item) => item.userId == widget.workerId) ??
+        false;
     // The server books only workers with an approved identity check.
     final trust = profile.valueOrNull?.trustLevel;
     final unverified = trust == 'NONE' || trust == 'PHONE';
@@ -1156,7 +1157,7 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
               ),
             ),
           ),
-          ...switch (profile.value?.skills) {
+          ...switch (profile.valueOrNull?.skills) {
             final skills? when skills.length > 1 => [
               const SizedBox(height: KSpacing.md),
               KLocalizedText(
@@ -1235,7 +1236,7 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
   Future<void> _book() async {
     final profile = ref
         .read(publicWorkerProfileProvider(widget.workerId))
-        .value;
+        .valueOrNull;
     final areaId = await _serverAreaId(ref);
     if (!mounted) return;
     if (areaId == null) {
@@ -1460,6 +1461,8 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
                             children: [
                               if (item.startsAt != null)
                                 Text(KFormat.dateTime(context, item.startsAt!)),
+                              if (item.isRepeatCustomer)
+                                const _RepeatCustomer(text: 'আগের গ্রাহক'),
                               KLocalizedText(_statusBn(item.displayStatus)),
                             ],
                           ),
@@ -1551,6 +1554,15 @@ class _AssignmentDetailBody extends ConsumerWidget {
             ),
           ].join(' · '),
         ),
+        if (item.isRepeatCustomer) ...[
+          const SizedBox(height: KSpacing.md),
+          const _RepeatCustomer(text: 'আগের গ্রাহক আপনাকে আবার চান'),
+          if (item.agreedPrice case final price?)
+            Text(
+              KFormat.money(context, price),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+        ],
         const SizedBox(height: KSpacing.md),
         Text(detail.description),
         if (ref.featureOn(AppFeature.chat) &&
@@ -1650,7 +1662,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
         const SizedBox(height: KSpacing.lg),
         if (item.isWorker && item.status == 'PENDING_CONFIRMATION') ...[
           KPrimaryButton(
-            label: 'কাজটি নিশ্চিত করুন',
+            label: item.isRepeatCustomer ? 'কাজটা নেব' : 'কাজটি নিশ্চিত করুন',
             onPressed: () => _run(
               context,
               () => ref.read(jobsRepositoryProvider).confirmAssignment(item.id),
@@ -1662,7 +1674,9 @@ class _AssignmentDetailBody extends ConsumerWidget {
               context,
               () => ref.read(jobsRepositoryProvider).declineAssignment(item.id),
             ),
-            child: const KLocalizedText('অনুরোধটি গ্রহণ করব না'),
+            child: KLocalizedText(
+              item.isRepeatCustomer ? 'এবার পারব না' : 'অনুরোধটি গ্রহণ করব না',
+            ),
           ),
         ],
         if (item.isWorker && item.jobStatus == 'IN_PROGRESS')
@@ -1703,9 +1717,9 @@ class _AssignmentDetailBody extends ConsumerWidget {
             const SizedBox(height: KSpacing.sm),
             OutlinedButton.icon(
               onPressed: () =>
-                  context.push(AppRoutes.workerBooking(item.workerUserId!)),
+                  context.push(AppRoutes.bookAgain(item.workerUserId!)),
               icon: const Icon(Icons.replay_rounded),
-              label: const KLocalizedText('এই কর্মীকে আবার বুক করুন'),
+              label: const KLocalizedText('আবার ডাকুন'),
             ),
           ],
         ],
@@ -2081,6 +2095,29 @@ class ReceivedReviewsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _RepeatCustomer extends StatelessWidget {
+  const _RepeatCustomer({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(Icons.replay_rounded, size: 18, color: KColors.primary),
+      const SizedBox(width: KSpacing.xs),
+      Expanded(
+        child: KLocalizedText(
+          text,
+          style: const TextStyle(
+            color: KColors.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class FavoriteWorkersScreen extends ConsumerStatefulWidget {

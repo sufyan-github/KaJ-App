@@ -20,6 +20,7 @@ import '../../features/explore/explore_screen.dart';
 import '../../features/help/presentation/help_centre_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/ideas/idea_routes.dart';
+import '../../features/jobs/presentation/screens/book_again_screen.dart';
 import '../../features/jobs/presentation/screens/job_alerts_screen.dart';
 import '../../features/jobs/presentation/screens/job_detail_screen.dart';
 import '../../features/jobs/presentation/screens/jobs_screens.dart';
@@ -87,6 +88,7 @@ abstract final class AppRoutes {
   static const conversations = '/conversations';
   static const chatThreadPath = '/conversations/:id';
   static const workerBookingPath = '/workers/:id/book';
+  static const bookAgainPath = '/workers/:id/again';
   static const verification = '/verification';
   static const verificationCapturePath = '/verification/:kind/capture';
   static const attendancePath = '/assignments/:id/attendance';
@@ -124,6 +126,7 @@ abstract final class AppRoutes {
   static String jobDetail(String id) => '/jobs/$id';
 
   static String workerBooking(String id) => '/workers/$id/book';
+  static String bookAgain(String id) => '/workers/$id/again';
   static String workerProfile(String id) => '/workers/$id/profile';
 
   /// Open jobs in the person's own area.
@@ -367,6 +370,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.workerProfilePath,
         builder: (context, state) =>
             PublicWorkerProfileScreen(workerId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.bookAgainPath,
+        builder: (context, state) =>
+            BookAgainScreen(workerId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.workerBookingPath,

@@ -22,6 +22,7 @@ import '../../../profile/presentation/widgets/profile_completeness_card.dart';
 import '../../../training/presentation/widgets/my_training_card.dart';
 import '../../../training/presentation/widgets/training_offer_gate.dart';
 import '../today_jobs_provider.dart';
+import '../widgets/home_book_again.dart';
 import '../widgets/home_hub_widgets.dart';
 import '../widgets/home_notice_card.dart';
 import '../widgets/home_today.dart';
@@ -118,6 +119,7 @@ class HomeScreen extends ConsumerWidget {
                 ..invalidate(myProfileProvider)
                 ..invalidate(sessionsProvider('attending'))
                 ..invalidate(todayJobsProvider)
+                ..invalidate(pastWorkersProvider)
                 ..invalidate(diaryMonthProvider);
               try {
                 ref.invalidate(assignmentsProvider);
@@ -164,6 +166,7 @@ class HomeScreen extends ConsumerWidget {
                         _PostJobCard(
                           onTap: () => context.push(AppRoutes.createJob),
                         ),
+                        const HomeBookAgain(),
                       ],
                       const SizedBox(height: 12),
                       HomeStatsRow(

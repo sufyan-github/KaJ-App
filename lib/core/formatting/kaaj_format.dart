@@ -91,6 +91,14 @@ abstract final class KFormat {
       '${NumberFormat('0.#', _intlLocale(_language(context))).format(value)} '
       '${_language(context) == 'bn' ? 'কিমি' : 'km'}';
 
+  /// `2 hours` / `২ ঘণ্টা`
+  static String hours(BuildContext context, int value) =>
+      _unit(context, value, 'hour', 'hours', 'ঘণ্টা');
+
+  /// `Sat, 26 Dec` / `শনি, ২৬ ডিসে`
+  static String weekdayAndDay(BuildContext context, DateTime value) =>
+      DateFormat('EEE, d MMM', _intlLocale(_language(context))).format(value);
+
   static String weekdayShort(BuildContext context, DateTime value) =>
       DateFormat.E(_intlLocale(_language(context))).format(value);
 

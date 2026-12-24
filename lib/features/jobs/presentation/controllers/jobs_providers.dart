@@ -4,6 +4,7 @@ import '../../../../core/session/user_session.dart';
 import '../../../auth/presentation/controllers/auth_providers.dart';
 import '../../data/jobs_repository.dart';
 import '../../domain/job_models.dart';
+import '../../domain/past_worker.dart';
 
 final jobsRepositoryProvider = Provider<JobsRepository>((ref) {
   ref.watch(sessionEpochProvider);
@@ -96,7 +97,10 @@ final assignmentDetailProvider = FutureProvider.autoDispose
 
 /// Re-reads one assignment (or all of them) from the server.
 void refreshAssignments(WidgetRef ref, [String? id]) {
-  ref.invalidate(assignmentsProvider);
+  ref
+    ..invalidate(assignmentsProvider)
+    // A job that just finished adds somebody to call again.
+    ..invalidate(pastWorkersProvider);
   if (id == null) {
     ref
       ..invalidate(assignmentDetailProvider)
@@ -120,6 +124,19 @@ final receivedReviewsProvider = FutureProvider<List<AssignmentReview>>(
 final favoriteWorkersProvider = FutureProvider<List<FavoriteWorker>>(
   (ref) => ref.watch(jobsRepositoryProvider).getFavorites(),
 );
+
+/// Workers this customer can call again.
+final pastWorkersProvider = FutureProvider<List<PastWorker>>((ref) {
+  ref.watch(sessionEpochProvider);
+  return ref.watch(jobsRepositoryProvider).getPastWorkers();
+});
+
+/// Read anew each time a repeat booking opens: free time goes stale quickly.
+final bookingSlotsProvider = FutureProvider.autoDispose
+    .family<List<WorkerSlot>, String>(
+      (ref, workerId) =>
+          ref.watch(jobsRepositoryProvider).getWorkerSlots(workerId),
+    );
 
 final workerSlotsProvider = FutureProvider.family<List<WorkerSlot>, String>(
   (ref, workerId) => ref.watch(jobsRepositoryProvider).getWorkerSlots(workerId),
