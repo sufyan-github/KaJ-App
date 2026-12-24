@@ -11,6 +11,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_error_state.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../ai/presentation/ai_suggestions.dart';
+import '../../../billing/presentation/billing_providers.dart';
+import '../../../billing/presentation/charge_notice_card.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../community/presentation/community_providers.dart';
 import '../../../diary/presentation/diary_providers.dart';
@@ -116,6 +118,7 @@ class HomeScreen extends ConsumerWidget {
               ref
                 ..invalidate(appNoticeProvider)
                 ..invalidate(notificationsProvider)
+                ..invalidate(subscriptionOverviewProvider)
                 ..invalidate(myProfileProvider)
                 ..invalidate(sessionsProvider('attending'))
                 ..invalidate(todayJobsProvider)
@@ -143,6 +146,7 @@ class HomeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const HomeNoticeCard(),
+                      const HomeChargeNotice(),
                       if (isWorker) ...[
                         HomeGreeting(name: me.displayName),
                         const SizedBox(height: 12),

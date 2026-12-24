@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/billing/presentation/billing_providers.dart';
 import 'package:kaaj/features/billing/presentation/billing_screens.dart';
+import 'package:kaaj/features/billing/presentation/charge_notice_card.dart';
 
 import '../support/fake_api.dart';
 import '../support/pump_app.dart';
@@ -274,6 +275,134 @@ void main() {
     expect(find.text('Subscribed with your operator'), findsOneWidget);
   });
 
+  group('charge nobody used', () {
+    Future<void> pumpHomeNotice(WidgetTester tester, {String locale = 'bn'}) =>
+        pumpRouted(
+          tester,
+          api: api,
+          locale: Locale(locale),
+          home: const Scaffold(body: HomeChargeNotice()),
+          overrides: [
+            authControllerProvider.overrideWith((ref) => signedInAuth()),
+          ],
+        );
+
+    testWidgets('says how long, the price, and offers both ways out', (
+      tester,
+    ) async {
+      api.on(
+        'GET /subscriptions/me',
+        FakeResponse.data(_overview(daysAway: 9)),
+      );
+      await pumpHomeNotice(tester);
+
+      expect(find.text('৯ দিন অ্যাপ খোলেননি'), findsOneWidget);
+      expect(find.text('৳২.৭৮/দিন'), findsOneWidget);
+      expect(find.text('৩০ দিন না খুললে নিজেই বন্ধ হবে'), findsOneWidget);
+      expect(find.text('সাবস্ক্রিপশন অন রাখুন'), findsOneWidget);
+      expect(find.text('চার্জ বন্ধ করুন'), findsOneWidget);
+    });
+
+    testWidgets('keeping it on answers the notice and changes no charge', (
+      tester,
+    ) async {
+      api
+        ..on('GET /subscriptions/me', FakeResponse.data(_overview(daysAway: 9)))
+        ..onRequest('POST /subscriptions/charge-notice/seen', (_) {
+          api.on('GET /subscriptions/me', FakeResponse.data(_overview()));
+          return FakeResponse.data({});
+        });
+      await pumpHomeNotice(tester, locale: 'en');
+      expect(find.text('9 days since you opened the app'), findsOneWidget);
+      await tester.tap(find.text('Keep subscription on'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('charge-notice')), findsNothing);
+      expect(api.called('POST /subscriptions/cancel'), isEmpty);
+    });
+
+    testWidgets('one tap on home stops the charge, though the card goes away', (
+      tester,
+    ) async {
+      final off = _overview(
+        status: 'CANCELLED',
+        carrier: 'UNREGISTERED',
+        access: false,
+      );
+      api
+        ..on('GET /subscriptions/me', FakeResponse.data(_overview(daysAway: 9)))
+        ..onRequest('POST /subscriptions/cancel', (_) {
+          api.on('GET /subscriptions/me', FakeResponse.data(off));
+          return FakeResponse.data(off);
+        });
+      await pumpHomeNotice(tester, locale: 'en');
+      await tester.tap(find.text('Stop the charge'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Charge stopped'), findsOneWidget);
+      expect(find.byKey(const ValueKey('charge-notice')), findsNothing);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a carrier failure on home still offers the SMS way', (
+      tester,
+    ) async {
+      api
+        ..on('GET /subscriptions/me', FakeResponse.data(_overview(daysAway: 9)))
+        ..on(
+          'POST /subscriptions/cancel',
+          FakeResponse.error(503, 'OPERATOR_UNSUBSCRIBE_FAILED'),
+        );
+      await pumpHomeNotice(tester, locale: 'en');
+      await tester.tap(find.text('Stop the charge'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancel by SMS'), findsOneWidget);
+      expect(find.text('Charge stopped'), findsNothing);
+    });
+
+    testWidgets('says that KAAJ stopped the charge itself', (tester) async {
+      api.on(
+        'GET /subscriptions/me',
+        FakeResponse.data(
+          _overview(
+            status: 'CANCELLED',
+            carrier: 'UNREGISTERED',
+            access: false,
+            stoppedAfter: 31,
+          ),
+        ),
+      );
+      await pumpScreen(tester, locale: 'bn');
+      expect(find.text('৩১ দিন অ্যাপ খোলেননি'), findsOneWidget);
+      expect(find.text('তাই চার্জ বন্ধ করে দিয়েছি'), findsOneWidget);
+      expect(find.text('চার্জ বন্ধ করুন'), findsNothing);
+    });
+
+    testWidgets('the subscription page has one stop button, not two', (
+      tester,
+    ) async {
+      api.on(
+        'GET /subscriptions/me',
+        FakeResponse.data(_overview(daysAway: 9)),
+      );
+      await pumpScreen(tester);
+      expect(find.text('Stop the charge', skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('home shows nothing without a notice, or when loading fails', (
+      tester,
+    ) async {
+      await pumpHomeNotice(tester);
+      expect(find.byKey(const ValueKey('charge-notice')), findsNothing);
+      api.on('GET /subscriptions/me', FakeResponse.error(500, 'INTERNAL'));
+      await pumpHomeNotice(tester);
+      expect(find.byKey(const ValueKey('charge-notice')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   for (final (locale, message) in [
     ('en', 'The subscription plan is being set up. Contact support.'),
     (
@@ -318,7 +447,15 @@ Map<String, dynamic> _overview({
   bool access = true,
   bool planMissing = false,
   Map<String, dynamic>? instructions,
+  int? daysAway,
+  int? stoppedAfter,
 }) => {
+  'awayNotice': daysAway == null
+      ? null
+      : {'daysAway': daysAway, 'autoStopDays': 30},
+  'autoStopped': stoppedAfter == null
+      ? null
+      : {'at': '2026-12-20T09:00:00.000Z', 'daysAway': stoppedAfter},
   'accessActive': access,
   'gateEnabled': true,
   'onlinePaymentsEnabled': false,

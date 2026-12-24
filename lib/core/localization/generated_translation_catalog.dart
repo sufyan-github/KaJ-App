@@ -1016,6 +1016,11 @@ const generatedEnglishTranslations = <String, String>{
   "চার্জ বন্ধ করুন": "Stop the charge",
   "চার্জ বন্ধ হয়েছে": "Charge stopped",
   "আর টাকা কাটবে না": "No more charges",
+  "দিন অ্যাপ খোলেননি": "days since you opened the app",
+  "চার্জ চালু আছে": "The charge is on",
+  "দিন না খুললে নিজেই বন্ধ হবে": "days unopened, then it stops by itself",
+  "সাবস্ক্রিপশন অন রাখুন": "Keep subscription on",
+  "তাই চার্জ বন্ধ করে দিয়েছি": "So we stopped the charge",
   "আবার চালু করা যাবে": "Turn on again any time",
   "SMS অ্যাপ খুলুন": "Open SMS app",
   "SMS অ্যাপ খোলা যায়নি। বার্তাটি কপি করে নিজে পাঠান।":

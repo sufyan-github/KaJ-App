@@ -194,6 +194,23 @@ enum CarrierStatus {
   };
 }
 
+/// The app was not opened for a week or more while the charge went on.
+class AwayNotice {
+  const AwayNotice({required this.daysAway, required this.autoStopDays});
+
+  static AwayNotice? parse(Object? json) {
+    if (json is! Map) return null;
+    final days = json['daysAway'];
+    final stop = json['autoStopDays'];
+    return days is int && stop is int
+        ? AwayNotice(daysAway: days, autoStopDays: stop)
+        : null;
+  }
+
+  final int autoStopDays;
+  final int daysAway;
+}
+
 class SubscriptionOverview {
   const SubscriptionOverview({
     required this.accessActive,
@@ -209,6 +226,8 @@ class SubscriptionOverview {
     this.cancelInstructions = const CancelInstructions(),
     this.operatorPlanMissing = false,
     this.freeModules = const {},
+    this.awayNotice,
+    this.autoStoppedDays,
   });
 
   factory SubscriptionOverview.fromJson(
@@ -216,6 +235,11 @@ class SubscriptionOverview {
   ) => SubscriptionOverview(
     accessActive: json['accessActive'] == true,
     freeModules: _parseFreeModules(json),
+    awayNotice: AwayNotice.parse(json['awayNotice']),
+    autoStoppedDays: switch (json['autoStopped']) {
+      {'daysAway': final int days} => days,
+      _ => null,
+    },
     gateEnabled: json['gateEnabled'] == true,
     onlinePaymentsEnabled: json['onlinePaymentsEnabled'] == true,
     operatorStatusRefreshFailed: json['operatorStatusRefreshFailed'] == true,
@@ -259,6 +283,11 @@ class SubscriptionOverview {
   );
 
   final bool accessActive;
+
+  /// Days without use after which KAAJ stopped the charge itself; null when it
+  /// did not, or the person has seen it.
+  final int? autoStoppedDays;
+  final AwayNotice? awayNotice;
 
   /// See [_parseFreeModules]. LEARN here means courses and learning
   /// opportunities stay open without a subscription.

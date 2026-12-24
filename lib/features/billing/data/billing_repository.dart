@@ -51,6 +51,17 @@ class BillingRepository {
     }
   }
 
+  /// Answers the "you were away" or "we stopped the charge" notice.
+  Future<void> chargeNoticeSeen() async {
+    try {
+      await _dio.post<Map<String, dynamic>>(
+        '/subscriptions/charge-notice/seen',
+      );
+    } on Object catch (error) {
+      throw ErrorMapper.from(error);
+    }
+  }
+
   Future<List<JobPaymentRecord>> getJobPayments() async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
