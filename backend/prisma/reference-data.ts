@@ -122,30 +122,30 @@ export const pilotAreas: Record<
 /**
  * W1: an approximate centre and radius for each pilot area, so check-in at a
  * job or session without its own map pin can use the area as the geofence
- * (attendance.service jobLocation). The centres are approximate (landmark
- * level, about 1 km); the radius allows for that. Admins can correct them in
- * the console; the loader fills only areas with no centre and never moves
+ * (attendance.service jobLocation). Checked against OpenStreetMap landmarks on
+ * 2026-12-24, except RUET, Motihar and Rajpara, which have no clear point
+ * there and stay approximate. Admins can correct them in the console; the loader fills only areas with no centre and never moves
  * one that is set.
  */
 export const areaCentres: Record<
   string,
   { lat: number; lng: number; radiusKm: number }
 > = {
-  "Shaheb Bazar": { lat: 24.3655, lng: 88.5985, radiusKm: 1.5 },
-  "Hetem Khan": { lat: 24.3705, lng: 88.596, radiusKm: 1.5 },
-  "Padma R/A": { lat: 24.3745, lng: 88.6135, radiusKm: 1.5 },
+  "Shaheb Bazar": { lat: 24.3648, lng: 88.6001, radiusKm: 1.5 },
+  "Hetem Khan": { lat: 24.372, lng: 88.5924, radiusKm: 1.5 },
+  "Padma R/A": { lat: 24.3785, lng: 88.6226, radiusKm: 1.5 },
   RUET: { lat: 24.3635, lng: 88.628, radiusKm: 1.5 },
-  "University of Rajshahi": { lat: 24.3695, lng: 88.6385, radiusKm: 2 },
-  Talaimari: { lat: 24.3605, lng: 88.6235, radiusKm: 1.5 },
-  Kazla: { lat: 24.364, lng: 88.634, radiusKm: 1.5 },
-  Binodpur: { lat: 24.3745, lng: 88.643, radiusKm: 1.5 },
+  "University of Rajshahi": { lat: 24.3713, lng: 88.6422, radiusKm: 2 },
+  Talaimari: { lat: 24.3617, lng: 88.6269, radiusKm: 1.5 },
+  Kazla: { lat: 24.3644, lng: 88.6328, radiusKm: 1.5 },
+  Binodpur: { lat: 24.3677, lng: 88.6447, radiusKm: 1.5 },
   Motihar: { lat: 24.368, lng: 88.645, radiusKm: 2 },
-  Laxmipur: { lat: 24.372, lng: 88.587, radiusKm: 1.5 },
-  Court: { lat: 24.377, lng: 88.568, radiusKm: 1.5 },
+  Laxmipur: { lat: 24.3739, lng: 88.5821, radiusKm: 1.5 },
+  Court: { lat: 24.3733, lng: 88.5626, radiusKm: 1.5 },
   Rajpara: { lat: 24.379, lng: 88.581, radiusKm: 1.5 },
-  "Shah Makhdum": { lat: 24.405, lng: 88.612, radiusKm: 2.5 },
-  Uposhohor: { lat: 24.3845, lng: 88.613, radiusKm: 1.5 },
-  Novotheatre: { lat: 24.392, lng: 88.62, radiusKm: 1.5 },
+  "Shah Makhdum": { lat: 24.3936, lng: 88.6077, radiusKm: 2.5 },
+  Uposhohor: { lat: 24.3805, lng: 88.5985, radiusKm: 1.5 },
+  Novotheatre: { lat: 24.3689, lng: 88.5715, radiusKm: 1.5 },
 };
 
 /**
