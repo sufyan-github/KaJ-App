@@ -1,3 +1,5 @@
+import '../../../core/features/feature_switches.dart';
+
 class NotificationPreference {
   const NotificationPreference({
     required this.channel,
@@ -29,21 +31,30 @@ class AccountSummary {
     required this.phone,
     required this.activeRole,
     required this.roles,
+    this.switches = FeatureSwitches.allOn,
   });
 
-  factory AccountSummary.fromJson(Map<String, dynamic> json) => AccountSummary(
-    id: json['id'] as String? ?? '',
-    phone: json['phoneE164'] as String? ?? '',
-    activeRole: json['activeRole'] as String? ?? 'CUSTOMER',
-    roles:
-        (json['roles'] as List?)?.whereType<String>().toList(growable: false) ??
-        const [],
-  );
+  /// [flags] is the part of the session next to the user.
+  factory AccountSummary.fromJson(Map<String, dynamic> json, {Object? flags}) =>
+      AccountSummary(
+        switches: FeatureSwitches.fromJson(flags),
+        id: json['id'] as String? ?? '',
+        phone: json['phoneE164'] as String? ?? '',
+        activeRole: json['activeRole'] as String? ?? 'CUSTOMER',
+        roles:
+            (json['roles'] as List?)?.whereType<String>().toList(
+              growable: false,
+            ) ??
+            const [],
+      );
 
   final String id;
   final String phone;
   final String activeRole;
   final List<String> roles;
+
+  /// What the administrator has turned on for this person.
+  final FeatureSwitches switches;
 
   String get maskedPhone {
     if (phone.length < 7) return phone;

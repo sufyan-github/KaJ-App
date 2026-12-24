@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../../core/permissions/permission_gateway.dart';
@@ -131,15 +133,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               // Mentor is a capability next to the home mode: approval
               // adds it, it never replaces client or worker.
-              _SettingsTile(
-                key: const ValueKey('settings-mentor'),
-                icon: Icons.school_outlined,
-                title: isMentor ? 'মেন্টর প্রোফাইল' : 'মেন্টর হোন',
-                subtitle: isMentor
-                    ? 'শিক্ষার্থী নেওয়া চালু বা বন্ধ করুন'
-                    : 'আপনার দক্ষতা অন্যদের শেখান',
-                onTap: () => context.push(AppRoutes.mentor),
-              ),
+              if (isMentor || ref.featureOn(AppFeature.learn))
+                _SettingsTile(
+                  key: const ValueKey('settings-mentor'),
+                  icon: Icons.school_outlined,
+                  title: isMentor ? 'মেন্টর প্রোফাইল' : 'মেন্টর হোন',
+                  subtitle: isMentor
+                      ? 'শিক্ষার্থী নেওয়া চালু বা বন্ধ করুন'
+                      : 'আপনার দক্ষতা অন্যদের শেখান',
+                  onTap: () => context.push(AppRoutes.mentor),
+                ),
               _SettingsTile(
                 key: const ValueKey('settings-business'),
                 icon: Icons.storefront_outlined,
@@ -175,12 +178,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: 'মিলে যাওয়া নতুন কাজের খবর পান',
                   onTap: () => context.push(AppRoutes.jobAlerts),
                 ),
-                _SettingsTile(
-                  icon: Icons.school_outlined,
-                  title: 'প্রশিক্ষণ ও সার্টিফিকেট',
-                  subtitle: 'ঐচ্ছিক কোর্স ও জ্ঞান পরীক্ষা',
-                  onTap: () => context.push(AppRoutes.training),
-                ),
+                if (ref.featureOn(AppFeature.learn))
+                  _SettingsTile(
+                    icon: Icons.school_outlined,
+                    title: 'প্রশিক্ষণ ও সার্টিফিকেট',
+                    subtitle: 'ঐচ্ছিক কোর্স ও জ্ঞান পরীক্ষা',
+                    onTap: () => context.push(AppRoutes.training),
+                  ),
               ],
             ],
           ),

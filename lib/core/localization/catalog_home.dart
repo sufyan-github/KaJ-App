@@ -16,4 +16,5 @@ const homeTranslations = <String, String>{
   "কার্যক্রম": "Activity",
   "সব ধাপ দেখুন": "Show all steps",
   "কম দেখান": "Show less",
+  "এই সুবিধাটি এখন বন্ধ আছে।": "This feature is turned off right now.",
 };

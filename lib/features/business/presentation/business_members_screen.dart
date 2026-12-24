@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_empty_state.dart';
@@ -117,7 +119,10 @@ class _BusinessMembersScreenState extends ConsumerState<BusinessMembersScreen> {
     final myId = ref.watch(meProvider).valueOrNull?.userId;
     return Scaffold(
       appBar: AppBar(title: const KLocalizedText('সদস্য')),
-      floatingActionButton: isOwner && !(business?.isSuspended ?? false)
+      floatingActionButton:
+          isOwner &&
+              !(business?.isSuspended ?? false) &&
+              ref.featureOn(AppFeature.business)
           ? FloatingActionButton.extended(
               key: const ValueKey('member-invite'),
               onPressed: () => _invite(members.valueOrNull ?? const []),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -203,6 +205,8 @@ class _Body extends ConsumerWidget {
                 : 'এই সুযোগে এখন আবেদন নেওয়া হচ্ছে না।',
             style: const TextStyle(color: KColors.textSecondary),
           )
+        else if (!ref.featureOn(AppFeature.learn))
+          const FeatureOffText()
         else
           KPrimaryButton(
             key: const ValueKey('learning-apply'),

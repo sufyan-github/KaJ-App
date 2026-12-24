@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/formatting/latin_digits_formatter.dart';
 import '../../../core/localization/kaaj_localizations.dart';
@@ -405,14 +407,15 @@ class MyLearningOpportunities extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            FilledButton.icon(
-              key: const ValueKey('learning-new'),
-              // The theme makes buttons full width; not inside a Row.
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: () => context.push(AppRoutes.publishLearning),
-              icon: const Icon(Icons.add),
-              label: const KLocalizedText('নতুন'),
-            ),
+            if (ref.featureOn(AppFeature.learn))
+              FilledButton.icon(
+                key: const ValueKey('learning-new'),
+                // The theme makes buttons full width; not inside a Row.
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => context.push(AppRoutes.publishLearning),
+                icon: const Icon(Icons.add),
+                label: const KLocalizedText('নতুন'),
+              ),
           ],
         ),
         const SizedBox(height: KSpacing.sm),
@@ -430,7 +433,9 @@ class MyLearningOpportunities extends ConsumerWidget {
                     for (final item in items)
                       LearningOpportunityCard(
                         opportunity: item,
-                        trailing: item.status == 'DRAFT'
+                        trailing:
+                            item.status == 'DRAFT' &&
+                                ref.featureOn(AppFeature.learn)
                             ? OutlinedButton(
                                 onPressed: () async {
                                   try {

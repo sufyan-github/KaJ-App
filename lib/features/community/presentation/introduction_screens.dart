@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -657,7 +659,9 @@ class _IntroductionDetailScreenState
           ),
           const SizedBox(height: KSpacing.sm),
         ],
-        if (!item.iAmExpert && item.status == 'ACCEPTED')
+        if (!item.iAmExpert &&
+            item.status == 'ACCEPTED' &&
+            ref.featureOn(AppFeature.learn))
           OutlinedButton.icon(
             key: const ValueKey('intro-book'),
             onPressed: () => context.push(

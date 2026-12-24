@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_empty_state.dart';
 import '../../../core/widgets/k_localized_text.dart';
@@ -12,18 +14,20 @@ import 'business_providers.dart';
 import 'business_widgets.dart';
 
 /// The businesses the person owns or works in, and invitations to join.
-class MyBusinessesScreen extends StatelessWidget {
+class MyBusinessesScreen extends ConsumerWidget {
   const MyBusinessesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: const KLocalizedText('আমার ব্যবসা')),
-    floatingActionButton: FloatingActionButton.extended(
-      key: const ValueKey('business-create'),
-      onPressed: () => context.push(BusinessRoutes.create),
-      icon: const Icon(Icons.add_business_outlined),
-      label: const KLocalizedText('ব্যবসা তৈরি করুন'),
-    ),
+    floatingActionButton: !ref.featureOn(AppFeature.business)
+        ? null
+        : FloatingActionButton.extended(
+            key: const ValueKey('business-create'),
+            onPressed: () => context.push(BusinessRoutes.create),
+            icon: const Icon(Icons.add_business_outlined),
+            label: const KLocalizedText('ব্যবসা তৈরি করুন'),
+          ),
     body: const MyBusinessesBody(),
   );
 }
@@ -137,7 +141,9 @@ class _MyBusinessesBodyState extends ConsumerState<MyBusinessesBody> {
                   message:
                       'আপনার ব্যবসা যোগ করুন, অংশীদার খুঁজুন এবং কর্মী নিয়োগ দিন। ব্যবসা অংশ বিনামূল্যে।',
                   actionLabel: 'ব্যবসা তৈরি করুন',
-                  onAction: () => context.push(BusinessRoutes.create),
+                  onAction: ref.featureOn(AppFeature.business)
+                      ? () => context.push(BusinessRoutes.create)
+                      : null,
                 )
               else if (data.items.isNotEmpty) ...[
                 const BusinessSectionTitle('আমার ব্যবসাগুলো'),
@@ -158,7 +164,7 @@ class _MyBusinessesBodyState extends ConsumerState<MyBusinessesBody> {
   }
 }
 
-class _InvitationCard extends StatelessWidget {
+class _InvitationCard extends ConsumerWidget {
   const _InvitationCard({
     required this.invitation,
     required this.busy,
@@ -172,7 +178,7 @@ class _InvitationCard extends StatelessWidget {
   final VoidCallback onDecline;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     key: ValueKey('invitation-${invitation.business.id}'),
     child: Padding(
       padding: const EdgeInsets.all(KSpacing.md),
@@ -206,20 +212,26 @@ class _InvitationCard extends StatelessWidget {
                   child: const KLocalizedText('ফিরিয়ে দিন'),
                 ),
               ),
-              const SizedBox(width: KSpacing.sm),
-              Expanded(
-                child: FilledButton(
-                  key: ValueKey('invitation-accept-${invitation.business.id}'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  onPressed: busy ? null : onAccept,
-                  child: busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const KLocalizedText('গ্রহণ করুন'),
+              if (ref.featureOn(AppFeature.business)) ...[
+                const SizedBox(width: KSpacing.sm),
+                Expanded(
+                  child: FilledButton(
+                    key: ValueKey(
+                      'invitation-accept-${invitation.business.id}',
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                    ),
+                    onPressed: busy ? null : onAccept,
+                    child: busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const KLocalizedText('গ্রহণ করুন'),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_empty_state.dart';
 import '../../../core/widgets/k_localized_text.dart';
@@ -120,14 +122,17 @@ class _CommunityExploreBodyState extends ConsumerState<CommunityExploreBody> {
                 icon: const Icon(Icons.group_add_outlined),
                 label: const KLocalizedText('নতুন দল'),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('community-experts'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                // Replaces Explore rather than stacking a second one.
-                onPressed: () => context.go('/explore?section=people'),
-                icon: const Icon(Icons.school_outlined),
-                label: const KLocalizedText('বিশেষজ্ঞ খুঁজুন'),
-              ),
+              if (ref.featureOn(AppFeature.learn))
+                OutlinedButton.icon(
+                  key: const ValueKey('community-experts'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                  ),
+                  // Replaces Explore rather than stacking a second one.
+                  onPressed: () => context.go('/explore?section=people'),
+                  icon: const Icon(Icons.school_outlined),
+                  label: const KLocalizedText('বিশেষজ্ঞ খুঁজুন'),
+                ),
             ],
           ),
         ),

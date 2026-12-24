@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/formatting/latin_digits_formatter.dart';
 import '../../../core/formatting/money.dart';
@@ -316,7 +318,9 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     final price = Money.tryParse(s.pricePoisha);
     final mine = s.myStatus;
     final isParticipant = s.myRole == 'PARTICIPANT';
+    final communityOn = ref.featureOn(AppFeature.community);
     final canRsvp =
+        communityOn &&
         s.groupId != null &&
         s.status == 'SCHEDULED' &&
         !s.isHost &&
@@ -504,12 +508,14 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
           ),
           const SizedBox(height: KSpacing.sm),
         ] else if (invited) ...[
-          FilledButton(
-            key: const ValueKey('session-accept'),
-            onPressed: _busy ? null : () => _respond(true, s),
-            child: const KLocalizedText('যোগ দেব'),
-          ),
-          const SizedBox(height: KSpacing.sm),
+          if (communityOn || s.isConsultation) ...[
+            FilledButton(
+              key: const ValueKey('session-accept'),
+              onPressed: _busy ? null : () => _respond(true, s),
+              child: const KLocalizedText('যোগ দেব'),
+            ),
+            const SizedBox(height: KSpacing.sm),
+          ],
           OutlinedButton(
             key: const ValueKey('session-decline'),
             onPressed: _busy ? null : () => _respond(false, s),
@@ -569,7 +575,10 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         ],
 
         // ---- host actions ----
-        if (s.isHost && s.status == 'DRAFT' && !s.isConsultation) ...[
+        if (communityOn &&
+            s.isHost &&
+            s.status == 'DRAFT' &&
+            !s.isConsultation) ...[
           FilledButton(
             key: const ValueKey('session-publish'),
             onPressed: _busy
@@ -597,13 +606,16 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
                 icon: const Icon(Icons.edit_outlined),
                 label: const KLocalizedText('সম্পাদনা'),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('session-invite'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: _busy ? null : () => _invite(s),
-                icon: const Icon(Icons.person_add_alt),
-                label: const KLocalizedText('মানুষকে আমন্ত্রণ'),
-              ),
+              if (communityOn)
+                OutlinedButton.icon(
+                  key: const ValueKey('session-invite'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                  ),
+                  onPressed: _busy ? null : () => _invite(s),
+                  icon: const Icon(Icons.person_add_alt),
+                  label: const KLocalizedText('মানুষকে আমন্ত্রণ'),
+                ),
             ],
           ),
         if (s.isHost && s.status == 'SCHEDULED' && s.hasStarted) ...[

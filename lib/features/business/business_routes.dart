@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../core/features/feature_gate.dart';
+import '../../core/features/feature_switches.dart';
 import '../jobs/presentation/screens/jobs_screens.dart';
 import 'presentation/business_detail_screen.dart';
 import 'presentation/business_explore.dart';
@@ -37,7 +39,10 @@ List<RouteBase> businessRoutes() => [
   // Before `/businesses/:id`, so "new" is not read as an id.
   GoRoute(
     path: BusinessRoutes.create,
-    builder: (_, _) => const BusinessFormScreen(),
+    builder: (_, _) => const FeatureScreen(
+      feature: AppFeature.business,
+      child: BusinessFormScreen(),
+    ),
   ),
   GoRoute(
     path: '/businesses/:id',
@@ -46,8 +51,10 @@ List<RouteBase> businessRoutes() => [
   ),
   GoRoute(
     path: '/businesses/:id/edit',
-    builder: (_, state) =>
-        BusinessFormScreen(businessId: state.pathParameters['id']),
+    builder: (_, state) => FeatureScreen(
+      feature: AppFeature.business,
+      child: BusinessFormScreen(businessId: state.pathParameters['id']),
+    ),
   ),
   GoRoute(
     path: '/businesses/:id/jobs/new',
@@ -61,8 +68,10 @@ List<RouteBase> businessRoutes() => [
   ),
   GoRoute(
     path: '/businesses/:id/offerings',
-    builder: (_, state) =>
-        BusinessOfferingsScreen(businessId: state.pathParameters['id']!),
+    builder: (_, state) => FeatureScreen(
+      feature: AppFeature.business,
+      child: BusinessOfferingsScreen(businessId: state.pathParameters['id']!),
+    ),
   ),
   GoRoute(
     path: '/businesses/:id/verification',
@@ -71,13 +80,19 @@ List<RouteBase> businessRoutes() => [
   ),
   GoRoute(
     path: BusinessRoutes.partners,
-    builder: (_, _) => const PartnersScreen(),
+    builder: (_, _) => const FeatureScreen(
+      feature: AppFeature.business,
+      child: PartnersScreen(),
+    ),
   ),
   GoRoute(
     path: '/businesses/:id/collaborate',
-    builder: (_, state) => CollaborationRequestFormScreen(
-      subjectType: 'BUSINESS',
-      subjectId: state.pathParameters['id']!,
+    builder: (_, state) => FeatureScreen(
+      feature: AppFeature.business,
+      child: CollaborationRequestFormScreen(
+        subjectType: 'BUSINESS',
+        subjectId: state.pathParameters['id']!,
+      ),
     ),
   ),
   GoRoute(

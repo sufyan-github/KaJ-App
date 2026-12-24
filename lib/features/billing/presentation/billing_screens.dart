@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
@@ -107,7 +109,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               ],
               // Learning never needs a subscription.
               if (!auth.subscriptionAccess &&
-                  auth.freeModules.contains('LEARN')) ...[
+                  auth.freeModules.contains('LEARN') &&
+                  ref.featureOn(AppFeature.learn)) ...[
                 Card(
                   key: const ValueKey('free-learning'),
                   child: ListTile(

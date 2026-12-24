@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/features/feature_gate.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/k_localized_text.dart';
 import '../../../community/community_routes.dart';
 import '../../../community/domain/community_models.dart';
 import '../../../community/presentation/community_providers.dart';
+import '../../../explore/explore_screen.dart';
 import '../../../jobs/domain/job_models.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../../training/presentation/training_providers.dart';
@@ -212,7 +214,7 @@ class _StatTile extends StatelessWidget {
 
 /// The six parts of KAAJ, each opening its own section of Explore. The
 /// labels and icons are the same as the Explore chips.
-class HomePillarGrid extends StatelessWidget {
+class HomePillarGrid extends ConsumerWidget {
   const HomePillarGrid({super.key});
 
   static const _pillars = <({String section, IconData icon, String label})>[
@@ -229,19 +231,21 @@ class HomePillarGrid extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => _TileGrid(
+  Widget build(BuildContext context, WidgetRef ref) => _TileGrid(
     minTileWidth: 104,
     maxColumns: 3,
     children: [
       for (final pillar in _pillars)
-        _IconTile(
-          key: ValueKey('home-pillar-${pillar.section}'),
-          icon: pillar.icon,
-          label: pillar.label,
-          filled: true,
-          onTap: () =>
-              context.push('${AppRoutes.explore}?section=${pillar.section}'),
-        ),
+        if (ExploreSection.parse(pillar.section).feature == null ||
+            ref.featureOn(ExploreSection.parse(pillar.section).feature!))
+          _IconTile(
+            key: ValueKey('home-pillar-${pillar.section}'),
+            icon: pillar.icon,
+            label: pillar.label,
+            filled: true,
+            onTap: () =>
+                context.push('${AppRoutes.explore}?section=${pillar.section}'),
+          ),
     ],
   );
 }

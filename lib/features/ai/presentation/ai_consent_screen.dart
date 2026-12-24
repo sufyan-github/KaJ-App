@@ -40,7 +40,7 @@ class _AiConsentScreenState extends ConsumerState<AiConsentScreen> {
           onRetry: () => ref.invalidate(aiStatusProvider),
         ),
         data: (status) {
-          if (!status.enabled) {
+          if (!status.enabled && !status.consentAccepted) {
             return const KEmptyState(
               icon: Icons.auto_awesome_outlined,
               title: 'AI সুবিধা এখন বন্ধ',

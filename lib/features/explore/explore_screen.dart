@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/features/feature_gate.dart';
+import '../../core/features/feature_switches.dart';
 import '../../core/localization/kaaj_localizations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/k_localized_text.dart';
@@ -22,6 +24,15 @@ enum ExploreSection {
   business,
   ideas,
   community;
+
+  /// The switch this section belongs to. People lists mentors, so it goes
+  /// with Learn.
+  AppFeature? get feature => switch (this) {
+    learn || people => AppFeature.learn,
+    business => AppFeature.business,
+    community => AppFeature.community,
+    work || ideas => null,
+  };
 
   static ExploreSection parse(String? value) => ExploreSection.values
       .firstWhere((item) => item.name == value, orElse: () => work);
@@ -52,6 +63,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final isWorker = ref.watch(meRoleProvider) == KaajRole.worker;
+    bool open(ExploreSection section) =>
+        section.feature == null || ref.featureOn(section.feature!);
+    // An old link to a section that is off lands on Work.
+    final current = open(_section) ? _section : ExploreSection.work;
     return Scaffold(
       appBar: AppBar(
         title: const KLocalizedText('খুঁজুন ও জানুন'),
@@ -116,26 +131,28 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   key: const ValueKey('explore-work'),
                   icon: Icons.work_outline,
                   label: 'কাজের সুযোগ',
-                  selected: _section == ExploreSection.work,
+                  selected: current == ExploreSection.work,
                   onSelected: () =>
                       setState(() => _section = ExploreSection.work),
                 ),
-                _SectionChip(
-                  key: const ValueKey('explore-people'),
-                  icon: Icons.groups_outlined,
-                  label: 'মানুষ',
-                  selected: _section == ExploreSection.people,
-                  onSelected: () =>
-                      setState(() => _section = ExploreSection.people),
-                ),
-                _SectionChip(
-                  key: const ValueKey('explore-learn'),
-                  icon: Icons.school_outlined,
-                  label: 'শেখা',
-                  selected: _section == ExploreSection.learn,
-                  onSelected: () =>
-                      setState(() => _section = ExploreSection.learn),
-                ),
+                if (open(ExploreSection.people))
+                  _SectionChip(
+                    key: const ValueKey('explore-people'),
+                    icon: Icons.groups_outlined,
+                    label: 'মানুষ',
+                    selected: current == ExploreSection.people,
+                    onSelected: () =>
+                        setState(() => _section = ExploreSection.people),
+                  ),
+                if (open(ExploreSection.learn))
+                  _SectionChip(
+                    key: const ValueKey('explore-learn'),
+                    icon: Icons.school_outlined,
+                    label: 'শেখা',
+                    selected: current == ExploreSection.learn,
+                    onSelected: () =>
+                        setState(() => _section = ExploreSection.learn),
+                  ),
                 for (final (section, icon, label) in const [
                   (
                     ExploreSection.business,
@@ -149,18 +166,19 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     'কমিউনিটি',
                   ),
                 ])
-                  _SectionChip(
-                    key: ValueKey('explore-${section.name}'),
-                    icon: icon,
-                    label: label,
-                    selected: _section == section,
-                    onSelected: () => setState(() => _section = section),
-                  ),
+                  if (open(section))
+                    _SectionChip(
+                      key: ValueKey('explore-${section.name}'),
+                      icon: icon,
+                      label: label,
+                      selected: current == section,
+                      onSelected: () => setState(() => _section = section),
+                    ),
               ],
             ),
           ),
           Expanded(
-            child: switch (_section) {
+            child: switch (current) {
               // Work is what the old Search tab showed: open jobs for a worker,
               // workers to book for a client.
               ExploreSection.work =>

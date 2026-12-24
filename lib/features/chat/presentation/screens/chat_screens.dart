@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/errors/failure_copy.dart';
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
@@ -395,50 +397,61 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   KSpacing.sm,
                   KSpacing.sm,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      tooltip: KaajLocalizations.text(context, 'ছবি পাঠান'),
-                      onPressed: state.sendingImage ? null : _pickImage,
-                      icon: state.sendingImage
-                          ? const SizedBox.square(
-                              dimension: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.image_outlined),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: input,
-                        minLines: 1,
-                        maxLines: 4,
-                        maxLength: 4000,
-                        buildCounter:
-                            (
-                              _, {
-                              required currentLength,
-                              required isFocused,
-                              maxLength,
-                            }) => null,
-                        decoration: InputDecoration(
-                          hintText: KaajLocalizations.text(
-                            context,
-                            'বার্তা লিখুন',
+                child: !ref.featureOn(AppFeature.chat)
+                    ? const Padding(
+                        key: ValueKey('chat-off'),
+                        padding: EdgeInsets.all(KSpacing.sm),
+                        child: FeatureOffText(),
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: KaajLocalizations.text(
+                              context,
+                              'ছবি পাঠান',
+                            ),
+                            onPressed: state.sendingImage ? null : _pickImage,
+                            icon: state.sendingImage
+                                ? const SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.image_outlined),
                           ),
-                          border: OutlineInputBorder(),
-                        ),
-                        onSubmitted: (_) => _send(),
+                          Expanded(
+                            child: TextField(
+                              controller: input,
+                              minLines: 1,
+                              maxLines: 4,
+                              maxLength: 4000,
+                              buildCounter:
+                                  (
+                                    _, {
+                                    required currentLength,
+                                    required isFocused,
+                                    maxLength,
+                                  }) => null,
+                              decoration: InputDecoration(
+                                hintText: KaajLocalizations.text(
+                                  context,
+                                  'বার্তা লিখুন',
+                                ),
+                                border: OutlineInputBorder(),
+                              ),
+                              onSubmitted: (_) => _send(),
+                            ),
+                          ),
+                          const SizedBox(width: KSpacing.xs),
+                          IconButton.filled(
+                            tooltip: KaajLocalizations.text(context, 'পাঠান'),
+                            onPressed: _send,
+                            icon: const Icon(Icons.send_rounded),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: KSpacing.xs),
-                    IconButton.filled(
-                      tooltip: KaajLocalizations.text(context, 'পাঠান'),
-                      onPressed: _send,
-                      icon: const Icon(Icons.send_rounded),
-                    ),
-                  ],
-                ),
               ),
             ),
           ],

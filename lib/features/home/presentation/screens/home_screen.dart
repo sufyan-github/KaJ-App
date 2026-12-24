@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/error_mapper.dart';
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -19,6 +21,7 @@ import '../../../profile/presentation/widgets/profile_completeness_card.dart';
 import '../../../training/presentation/widgets/my_training_card.dart';
 import '../../../training/presentation/widgets/training_offer_gate.dart';
 import '../widgets/home_hub_widgets.dart';
+import '../widgets/home_notice_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -107,6 +110,7 @@ class HomeScreen extends ConsumerWidget {
             onRefresh: () async {
               refreshMe(ref);
               ref
+                ..invalidate(appNoticeProvider)
                 ..invalidate(notificationsProvider)
                 ..invalidate(myProfileProvider)
                 ..invalidate(sessionsProvider('attending'))
@@ -132,6 +136,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const HomeNoticeCard(),
                       if (!isWorker) ...[
                         KLocalizedText(
                           'কী কাজ করাতে চান?',
@@ -166,8 +171,10 @@ class HomeScreen extends ConsumerWidget {
                         HomeJobsForYou(nearYouRoute: nearYou),
                         // Hidden unless KAAJ AI is on.
                         const AiSuggestionsCard(),
-                        const SizedBox(height: KSpacing.sm),
-                        const MyTrainingCard(),
+                        if (ref.featureOn(AppFeature.learn)) ...[
+                          const SizedBox(height: KSpacing.sm),
+                          const MyTrainingCard(),
+                        ],
                       ] else ...[
                         // Hidden unless KAAJ AI is on.
                         const AiSuggestionsCard(),

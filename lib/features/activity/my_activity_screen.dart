@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/errors/failure_copy.dart';
+import '../../core/features/feature_gate.dart';
+import '../../core/features/feature_switches.dart';
 import '../../core/routing/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/k_empty_state.dart';
@@ -103,13 +105,19 @@ class MyLearningSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final courses = ref.watch(trainingCoursesProvider(CourseScope.mine));
+    // The server refuses the course list while Learn is off; certificates
+    // and learning with a mentor stay readable.
+    final learnOn = ref.featureOn(AppFeature.learn);
+    final courses = learnOn
+        ? ref.watch(trainingCoursesProvider(CourseScope.mine))
+        : null;
     Future<void> refresh() async {
       ref
         ..invalidate(trainingCoursesProvider(CourseScope.mine))
         ..invalidate(myCertificatesProvider)
         ..invalidate(learningEnrolmentsProvider)
         ..invalidate(myLearningApplicationsProvider);
+      if (!learnOn) return;
       await ref
           .read(trainingCoursesProvider(CourseScope.mine).future)
           .then<void>((_) {}, onError: (_) {});
@@ -131,19 +139,20 @@ class MyLearningSection extends ConsumerWidget {
                 icon: const Icon(Icons.workspace_premium_outlined),
                 label: const KLocalizedText('আমার সার্টিফিকেট'),
               ),
-              OutlinedButton.icon(
-                key: const ValueKey('activity-explore-learn'),
-                onPressed: () => context.push(AppRoutes.exploreLearn),
-                icon: const Icon(Icons.travel_explore),
-                label: const KLocalizedText('শেখার সুযোগ খুঁজুন'),
-              ),
+              if (ref.featureOn(AppFeature.learn))
+                OutlinedButton.icon(
+                  key: const ValueKey('activity-explore-learn'),
+                  onPressed: () => context.push(AppRoutes.exploreLearn),
+                  icon: const Icon(Icons.travel_explore),
+                  label: const KLocalizedText('শেখার সুযোগ খুঁজুন'),
+                ),
             ],
           ),
           const SizedBox(height: KSpacing.md),
           // Learning with a mentor, as learner or mentor.
           const MyLearningApplicationsSection(),
           const MyEnrolmentsSection(),
-          ...courses.when(
+          ...?courses?.when(
             loading: () => const [
               Padding(
                 padding: EdgeInsets.all(KSpacing.xl),

@@ -42,6 +42,8 @@ import '../../features/trust_safety/presentation/attendance_screen.dart';
 import '../../features/trust_safety/presentation/dispute_screens.dart';
 import '../../features/trust_safety/presentation/safety_screens.dart';
 import '../../features/trust_safety/presentation/verification_screens.dart';
+import '../features/feature_gate.dart';
+import '../features/feature_switches.dart';
 import '../security/secure_screen.dart';
 import 'route_arguments.dart';
 import 'route_not_found.dart';
@@ -403,8 +405,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.openDisputePath,
-        builder: (context, state) =>
-            OpenDisputeScreen(assignmentId: state.pathParameters['id']!),
+        builder: (context, state) => FeatureScreen(
+          feature: AppFeature.disputes,
+          child: OpenDisputeScreen(assignmentId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.blockedUsers,
@@ -423,7 +427,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.training,
-        builder: (context, state) => const TrainingCatalogScreen(),
+        builder: (context, state) => const FeatureScreen(
+          feature: AppFeature.learn,
+          child: TrainingCatalogScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.trainingCertificates,
@@ -431,20 +438,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.trainingCoursePath,
-        builder: (context, state) =>
-            CourseScreen(courseId: state.pathParameters['id']!),
+        builder: (context, state) => FeatureScreen(
+          feature: AppFeature.learn,
+          child: CourseScreen(courseId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.trainingLessonPath,
-        builder: (context, state) => LessonScreen(
-          courseId: state.pathParameters['id']!,
-          lessonId: state.pathParameters['lessonId']!,
+        builder: (context, state) => FeatureScreen(
+          feature: AppFeature.learn,
+          child: LessonScreen(
+            courseId: state.pathParameters['id']!,
+            lessonId: state.pathParameters['lessonId']!,
+          ),
         ),
       ),
       GoRoute(
         path: AppRoutes.trainingTestPath,
-        builder: (context, state) =>
-            TrainingTestScreen(courseId: state.pathParameters['id']!),
+        builder: (context, state) => FeatureScreen(
+          feature: AppFeature.learn,
+          child: TrainingTestScreen(courseId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.editProfile,
@@ -463,7 +477,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Declared before the detail path so "new" is not read as an id.
       GoRoute(
         path: AppRoutes.publishLearning,
-        builder: (context, state) => const PublishLearningScreen(),
+        builder: (context, state) => const FeatureScreen(
+          feature: AppFeature.learn,
+          child: PublishLearningScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.learningOpportunityPath,

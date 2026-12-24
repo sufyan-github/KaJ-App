@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/error_mapper.dart';
+import '../../../../core/features/feature_gate.dart';
+import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
@@ -40,7 +42,9 @@ class CertificatesScreen extends ConsumerWidget {
                   message:
                       'কোর্সের পরীক্ষায় পাস করলে সার্টিফিকেট এখানে দেখা যাবে।',
                   actionLabel: 'কোর্স দেখুন',
-                  onAction: () => context.push(AppRoutes.training),
+                  onAction: ref.featureOn(AppFeature.learn)
+                      ? () => context.push(AppRoutes.training)
+                      : null,
                 ),
               )
             : ListView(

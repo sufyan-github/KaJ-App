@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_copy.dart';
+import '../../../core/features/feature_gate.dart';
+import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/formatting/latin_digits_formatter.dart';
 import '../../../core/localization/kaaj_localizations.dart';
@@ -215,7 +217,9 @@ class _EnrolmentBody extends ConsumerWidget {
           const SizedBox(height: KSpacing.md),
           _LearningReviewPanel(enrolmentId: item.id),
         ],
-        if (item.isActive && item.otherUserId != null) ...[
+        if (ref.featureOn(AppFeature.chat) &&
+            item.isActive &&
+            item.otherUserId != null) ...[
           const SizedBox(height: KSpacing.md),
           OutlinedButton.icon(
             key: const ValueKey('learning-message'),
@@ -807,14 +811,15 @@ class MentorApplicationsPanel extends ConsumerWidget {
                                 Wrap(
                                   spacing: KSpacing.sm,
                                   children: [
-                                    FilledButton(
-                                      key: ValueKey('accept-${item.id}'),
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(0, 40),
+                                    if (ref.featureOn(AppFeature.learn))
+                                      FilledButton(
+                                        key: ValueKey('accept-${item.id}'),
+                                        style: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 40),
+                                        ),
+                                        onPressed: () => decide(item, true),
+                                        child: const KLocalizedText('গ্রহণ'),
                                       ),
-                                      onPressed: () => decide(item, true),
-                                      child: const KLocalizedText('গ্রহণ'),
-                                    ),
                                     OutlinedButton(
                                       key: ValueKey('decline-${item.id}'),
                                       style: OutlinedButton.styleFrom(
