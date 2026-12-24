@@ -60,6 +60,19 @@ Map<String, dynamic> _notice({String? endsAt}) => {
   },
 };
 
+void _comeBack(WidgetTester tester) {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+}
+
 void main() {
   test('only an explicit false turns a feature off', () {
     for (final flags in [
@@ -76,6 +89,25 @@ void main() {
   });
 
   group('home', () {
+    testWidgets('a switch changed meanwhile shows on coming back', (
+      tester,
+    ) async {
+      final api = _without({});
+      await _open(tester, api, const HomeScreen());
+      expect(api.called('GET /auth/session'), hasLength(1));
+
+      _comeBack(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(api.called('GET /auth/session'), hasLength(2));
+
+      // Flicking between two apps does not ask every time.
+      _comeBack(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(api.called('GET /auth/session'), hasLength(2));
+    });
+
     testWidgets('an older server without flags keeps every part', (
       tester,
     ) async {
