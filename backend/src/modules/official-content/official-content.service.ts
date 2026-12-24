@@ -132,12 +132,24 @@ export class OfficialContentService {
   }
 
   async createSession(
-    { reason, ...input }: OfficialSessionDto,
+    { reason, groupId, ...input }: OfficialSessionDto,
     actor: AdminActor,
     context: AdminRequestContext,
   ) {
     const owner = await this.account();
-    const draft = await this.sessions.create(owner, input);
+    // Outside a group only the host and the invited would ever see it.
+    const group = await this.prisma.communityGroup.findFirst({
+      where: {
+        id: groupId,
+        created_by_user_id: owner,
+        deleted_at: null,
+        hidden_at: null,
+      },
+      select: { id: true },
+    });
+    if (!group)
+      throw new ConflictException("Choose an open group of the KAAJ team.");
+    const draft = await this.sessions.createForGroup(owner, group.id, input);
     try {
       await this.sessions.publish(owner, draft.id);
     } catch (error) {

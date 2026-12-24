@@ -170,6 +170,7 @@ databaseDescribe("official content (real HTTP)", () => {
     });
     expect(group.status).toBe(201);
     const session = await api.post("admin/sessions", admin, {
+      groupId: group.body.data.id,
       kind: "EVENT",
       title: "KAAJ open day",
       mode: "IN_PERSON",

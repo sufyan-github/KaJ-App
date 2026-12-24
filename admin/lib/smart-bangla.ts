@@ -424,6 +424,9 @@ export const smartBangla: Record<string, string> = {
   "Add a community group": "নতুন কমিউনিটি গ্রুপ",
   "Add event": "নতুন ইভেন্ট",
   "Add an event or workshop": "নতুন ইভেন্ট বা ওয়ার্কশপ",
+  "KAAJ team group": "KAAJ টিমের গ্রুপ",
+  "Add a KAAJ team group first: people see events inside a group.":
+    "আগে KAAJ টিমের একটা গ্রুপ খুলুন, ইভেন্ট গ্রুপের ভেতরেই দেখা যায়।",
   "It goes live in the app at once, in the name of KAAJ team. Applications come to this admin.":
     "পাবলিশ করলে সঙ্গে সঙ্গে KAAJ টিমের নামে অ্যাপে লাইভ হবে। অ্যাপ্লিকেশন এলে এই অ্যাডমিনেই পাবেন।",
   "Only applications to KAAJ team's own posts can be approved here. For other jobs the customer chooses.":

@@ -21,6 +21,7 @@ import {
   AdminGroupRoleDto,
   AdminSessionQueryDto,
 } from "./dto/community-admin.dto";
+import { OFFICIAL_ACCOUNT_EMAIL } from "../official-content/official-account";
 import { GroupsService } from "./groups.service";
 
 const OPEN_REPORTS = [ReportStatus.OPEN, ReportStatus.UNDER_REVIEW];
@@ -57,6 +58,9 @@ export class CommunityAdminService {
             ? { hidden_at: null }
             : {}),
         ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
+        ...(query.official
+          ? { created_by: { is: { email: OFFICIAL_ACCOUNT_EMAIL } } }
+          : {}),
       },
       include: {
         created_by: {

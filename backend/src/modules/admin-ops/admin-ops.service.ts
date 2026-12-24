@@ -186,7 +186,11 @@ export class AdminOpsService {
     context: AdminRequestContext,
   ) {
     const where: Prisma.UserWhereInput = {
-      deleted_at: null,
+      // Someone who asked to delete their account has deleted_at set until the
+      // purge; that filter is the one place where staff look for them.
+      ...(query.status === UserStatus.PENDING_DELETION
+        ? { deleted_at: { not: null }, purged_at: null }
+        : { deleted_at: null }),
       ...(query.status ? { status: query.status } : {}),
       ...(query.search
         ? {

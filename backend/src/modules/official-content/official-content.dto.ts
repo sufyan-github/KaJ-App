@@ -1,4 +1,4 @@
-import { IsString, MaxLength, MinLength } from "class-validator";
+import { IsString, IsUUID, MaxLength, MinLength } from "class-validator";
 
 import { CreateBusinessDto } from "../business/dto/business.dto";
 import { CreateGroupDto } from "../community/dto/community.dto";
@@ -37,6 +37,10 @@ export class OfficialGroupDto extends CreateGroupDto {
 }
 
 export class OfficialSessionDto extends CreateSessionDto {
+  /** A group of the KAAJ team: the app shows events inside their group. */
+  @IsUUID()
+  groupId!: string;
+
   @IsString()
   @MinLength(8)
   @MaxLength(500)

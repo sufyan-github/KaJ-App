@@ -20,6 +20,11 @@ export class AdminGroupQueryDto extends CursorQueryDto {
   @MinLength(2)
   @MaxLength(60)
   q?: string;
+
+  /** Only the KAAJ team's own groups: those the console can add events to. */
+  @IsOptional()
+  @IsIn(["true"])
+  official?: "true";
 }
 
 export class AdminSessionQueryDto extends CursorQueryDto {

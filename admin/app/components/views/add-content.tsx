@@ -8,6 +8,8 @@ import { Can, Dialog, ReasonField, State, humanize, useData } from "../ui";
 type Named = { id: string; nameEn: string; nameBn: string; type?: string };
 type Lists = {
   categories: Named[];
+  /** The KAAJ team's own groups. */
+  groups: Named[];
   locations: Named[];
   sectors: Named[];
   skills: Array<Named & { categoryId: string }>;
@@ -232,8 +234,10 @@ const KINDS = {
     route: "POST sessions",
     button: "Add event",
     title: "Add an event or workshop",
-    needs: ["locations"],
+    needs: ["groups", "locations"],
     fields: [
+      // People see an event inside its group.
+      { name: "groupId", label: "KAAJ team group", options: "groups" },
       {
         name: "kind",
         label: "Type",
@@ -276,6 +280,7 @@ const KINDS = {
       },
     ],
     body: (value) => ({
+      groupId: value("groupId"),
       kind: value("kind"),
       title: value("title"),
       description: value("description") || undefined,
@@ -354,6 +359,7 @@ function AddDialog(props: DialogProps) {
 
 const LIST_PATHS: Record<keyof Lists, string> = {
   categories: "categories",
+  groups: "community/groups?official=true&status=ACTIVE&limit=100",
   locations: "locations",
   sectors: "business-categories",
   skills: "skills",
@@ -367,11 +373,21 @@ function LoadList({
   onLoaded: (items: Named[]) => void;
 }) {
   const { data, error } = useData<{
-    items: Array<Named & { isActive?: boolean }>;
+    items: Array<Named & { isActive?: boolean; name?: string }>;
   }>(LIST_PATHS[name]);
   useEffect(() => {
     // Only what the app still offers can be chosen.
-    if (data) onLoaded(data.items.filter((item) => item.isActive !== false));
+    if (data)
+      onLoaded(
+        data.items
+          .filter((item) => item.isActive !== false)
+          // A group has one name, as its founder wrote it.
+          .map((item) =>
+            item.name === undefined
+              ? item
+              : { ...item, nameEn: item.name, nameBn: item.name },
+          ),
+      );
     // Once per loaded list; `onLoaded` is new on every render.
   }, [data]);
   return (
@@ -419,6 +435,11 @@ function AddForm({ spec, lists, onDone }: DialogProps & { lists: Lists }) {
           "It goes live in the app at once, in the name of KAAJ team. Applications come to this admin.",
         )}
       </p>
+      {spec.needs.includes("groups") && lists.groups.length === 0 && (
+        <p className="error" role="alert">
+          {tr("Add a KAAJ team group first: people see events inside a group.")}
+        </p>
+      )}
       <div className="form-grid">
         {spec.fields
           .filter(
