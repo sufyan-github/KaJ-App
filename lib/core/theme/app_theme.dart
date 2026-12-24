@@ -78,51 +78,55 @@ ThemeData buildAppTheme() {
     splashColor: KColors.primary.withValues(alpha: .10),
     highlightColor: KColors.primary.withValues(alpha: .06),
     focusColor: KColors.primary.withValues(alpha: .12),
-    textTheme: textTheme.copyWith(
-      displayLarge: const TextStyle(
-        fontSize: 30,
-        height: 1.18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -.3,
-      ),
-      headlineSmall: const TextStyle(
-        fontSize: 22,
-        height: 1.24,
-        fontWeight: FontWeight.w600,
-      ),
-      titleLarge: const TextStyle(
-        fontSize: 21,
-        height: 1.3,
-        fontWeight: FontWeight.w600,
-      ),
-      titleMedium: const TextStyle(
-        fontSize: 17,
-        height: 1.35,
-        fontWeight: FontWeight.w600,
-      ),
-      titleSmall: const TextStyle(
-        fontSize: 14,
-        height: 1.35,
-        fontWeight: FontWeight.w600,
-      ),
-      bodyLarge: const TextStyle(fontSize: 16, height: 1.45),
-      bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
-      bodySmall: const TextStyle(
-        fontSize: 12,
-        height: 1.4,
-        color: KColors.textSecondary,
-      ),
-      labelLarge: const TextStyle(
-        fontSize: 14,
-        height: 1.25,
-        fontWeight: FontWeight.w600,
-      ),
-      labelMedium: const TextStyle(
-        fontSize: 12,
-        height: 1.25,
-        fontWeight: FontWeight.w500,
-      ),
-    ),
+    // The styles below name no font, so without apply() the phone would pick
+    // its own for nearly all text.
+    textTheme: textTheme
+        .copyWith(
+          displayLarge: const TextStyle(
+            fontSize: 30,
+            height: 1.18,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -.3,
+          ),
+          headlineSmall: const TextStyle(
+            fontSize: 22,
+            height: 1.24,
+            fontWeight: FontWeight.w600,
+          ),
+          titleLarge: const TextStyle(
+            fontSize: 21,
+            height: 1.3,
+            fontWeight: FontWeight.w600,
+          ),
+          titleMedium: const TextStyle(
+            fontSize: 17,
+            height: 1.35,
+            fontWeight: FontWeight.w600,
+          ),
+          titleSmall: const TextStyle(
+            fontSize: 14,
+            height: 1.35,
+            fontWeight: FontWeight.w600,
+          ),
+          bodyLarge: const TextStyle(fontSize: 16, height: 1.45),
+          bodyMedium: const TextStyle(fontSize: 14, height: 1.45),
+          bodySmall: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: KColors.textSecondary,
+          ),
+          labelLarge: const TextStyle(
+            fontSize: 14,
+            height: 1.25,
+            fontWeight: FontWeight.w600,
+          ),
+          labelMedium: const TextStyle(
+            fontSize: 12,
+            height: 1.25,
+            fontWeight: FontWeight.w500,
+          ),
+        )
+        .apply(fontFamily: 'HindSiliguri'),
     appBarTheme: const AppBarTheme(
       backgroundColor: KColors.background,
       foregroundColor: KColors.textPrimary,
@@ -286,8 +290,14 @@ ThemeData buildAppTheme() {
       selectedColor: KColors.primary,
       secondarySelectedColor: KColors.primary,
       disabledColor: KColors.border,
-      labelStyle: const TextStyle(color: KColors.textPrimary),
-      secondaryLabelStyle: const TextStyle(color: KColors.onPrimary),
+      labelStyle: const TextStyle(
+        fontFamily: 'HindSiliguri',
+        color: KColors.textPrimary,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontFamily: 'HindSiliguri',
+        color: KColors.onPrimary,
+      ),
       side: const BorderSide(color: KColors.border),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

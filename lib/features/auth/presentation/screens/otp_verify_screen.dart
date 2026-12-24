@@ -13,6 +13,7 @@ import '../../../../core/widgets/k_error_message.dart';
 import '../../../../core/widgets/k_primary_button.dart';
 import '../../../../core/widgets/k_trust_banner.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../billing/presentation/charge_facts.dart';
 import '../../domain/entities/otp_challenge.dart';
 import '../../domain/usecases/auth_validators.dart';
 import '../controllers/auth_controller.dart';
@@ -210,6 +211,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
                       warning: true,
                     ),
                     const SizedBox(height: KSpacing.md),
+                    const DailyChargeSummary(),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,

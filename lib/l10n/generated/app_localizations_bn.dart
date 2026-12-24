@@ -99,7 +99,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get subscriptionInactiveLogin =>
-      'আপনার সাবস্ক্রিপশন সক্রিয় নেই। প্ল্যাটফর্ম ব্যবহার চালিয়ে যেতে সাবস্ক্রাইব করুন।';
+      'ব্যবহার চালিয়ে যেতে সাবস্ক্রিপশন অন করুন।';
 
   @override
   String get passwordBackToLogin => 'লগইনে ফিরে যান';
@@ -143,8 +143,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get phoneTitle => 'আপনার ফোন নম্বর দিন';
 
   @override
-  String get phoneSubtitle =>
-      'রবি (০১৮) অথবা সার্কেল (০১৬) নম্বর দিন। আমরা ৬ সংখ্যার যাচাই কোড পাঠাব।';
+  String get phoneSubtitle => 'রবি (০১৮) বা সার্কেল (০১৬)';
 
   @override
   String get phoneLabel => 'মোবাইল নম্বর';
@@ -156,10 +155,10 @@ class AppLocalizationsBn extends AppLocalizations {
   String get phoneConsent => 'আমি সেবার শর্ত ও গোপনীয়তা নীতিতে সম্মত।';
 
   @override
-  String get phoneSafety => 'আপনার ফোন নম্বর নিরাপদ থাকবে।';
+  String get otpStartsCharge => 'OTP দিলেই দৈনিক চার্জ চালু হবে।';
 
   @override
-  String get sendCode => 'যাচাই কোড পাঠান';
+  String get sendCode => 'OTP পাঠান';
 
   @override
   String get otpTitle => 'নম্বর যাচাই করুন';
@@ -174,7 +173,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get otpSubscriptionConsent =>
-      'আমি কাজ-এর দৈনিক ২.৭৮ টাকার সাবস্ক্রিপশনে সম্মত। মোবাইল ব্যালেন্স থেকে টাকা কাটা হবে এবং বন্ধ না করা পর্যন্ত প্রতিদিন নবায়ন হবে। এই কোড যাচাই করলে সাবস্ক্রিপশন চালু হবে।';
+      'আমি দৈনিক ২.৭৮ টাকার (ভ্যাটসহ) সাবস্ক্রিপশনে সম্মত। বন্ধ না করা পর্যন্ত রোজ ব্যালেন্স থেকে কাটবে। এই কোড দিলেই চালু হবে।';
 
   @override
   String get verifyCode => 'যাচাই করে এগিয়ে যান';

@@ -12,6 +12,7 @@ import '../../../../core/widgets/k_error_message.dart';
 import '../../../../core/widgets/k_primary_button.dart';
 import '../../../../core/widgets/k_trust_banner.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../billing/presentation/charge_facts.dart';
 import '../../domain/usecases/auth_validators.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/auth_providers.dart';
@@ -148,9 +149,11 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: KSpacing.sm),
+                    const DailyChargeSummary(),
+                    const SizedBox(height: KSpacing.sm),
                     KTrustBanner(
-                      message: l10n.phoneSafety,
-                      icon: Icons.shield_outlined,
+                      message: l10n.otpStartsCharge,
+                      icon: Icons.info_outline_rounded,
                     ),
                     const SizedBox(height: KSpacing.md),
                     Card(
@@ -187,6 +190,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                     ],
                     const SizedBox(height: KSpacing.sm),
                     KPrimaryButton(
+                      icon: Icons.sms_outlined,
                       label: l10n.sendCode,
                       isLoading: isLoading,
                       onPressed: _submit,

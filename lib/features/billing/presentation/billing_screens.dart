@@ -14,6 +14,7 @@ import '../../../core/widgets/k_card.dart';
 import '../../../core/widgets/k_empty_state.dart';
 import '../../../core/widgets/k_error_message.dart';
 import '../../../core/widgets/k_error_state.dart';
+import '../../../core/widgets/k_icon_facts.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../../core/widgets/k_primary_button.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -21,6 +22,7 @@ import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../auth/presentation/controllers/auth_providers.dart';
 import '../domain/billing_models.dart';
 import 'billing_providers.dart';
+import 'charge_facts.dart';
 
 class SubscriptionScreen extends ConsumerStatefulWidget {
   const SubscriptionScreen({super.key});
@@ -147,12 +149,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ),
                 const SizedBox(height: KSpacing.md),
               ],
-              _AccessCard(overview: data),
-              const SizedBox(height: KSpacing.md),
-              _OperatorCard(
-                identity: data.operatorIdentity,
-                carrierStatus: data.carrierStatus,
-              ),
+              _StatusHero(overview: data),
               if (data.operatorStatusRefreshFailed) ...[
                 const SizedBox(height: KSpacing.sm),
                 const _WarningBanner(
@@ -161,16 +158,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       'অপারেটরের সর্বশেষ অবস্থা এখন যাচাই করা যায়নি। আগের নিরাপদ অবস্থা দেখানো হচ্ছে; কিছুক্ষণ পর আবার রিফ্রেশ করুন।',
                 ),
               ],
-              const SizedBox(height: KSpacing.lg),
-              KLocalizedText(
-                'প্ল্যানসমূহ',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: KSpacing.xs),
-              const KLocalizedText(
-                'মূল্য, মেয়াদ ও সুবিধা দেখে আপনার জন্য উপযুক্ত প্ল্যান বাছুন।',
-                style: TextStyle(color: KColors.textSecondary),
-              ),
               if (data.plans.isEmpty)
                 const KEmptyState(
                   icon: Icons.event_note_outlined,
@@ -178,25 +165,21 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   message:
                       'অ্যাডমিন প্ল্যান ও অপারেটর বিলিং প্রস্তুত করলে এখানে দেখা যাবে।',
                 )
-              else
+              // With a subscription on, its price is already in the hero.
+              else if (!{'ACTIVE', 'PENDING'}.contains(data.current?.status))
                 ...data.plans.map(
                   (plan) => _PlanCard(
                     plan: plan,
                     busy: _saving,
-                    disabled:
-                        data.current?.status == 'ACTIVE' ||
-                        data.current?.status == 'PENDING',
                     onChoose: () => _request(data, plan),
                   ),
                 ),
-              const SizedBox(height: KSpacing.lg),
-              const _ComingSoonCard(),
               if ({'ACTIVE', 'PENDING'}.contains(data.current?.status)) ...[
                 const SizedBox(height: KSpacing.lg),
                 OutlinedButton.icon(
                   onPressed: _saving ? null : () => _cancel(data),
-                  icon: const Icon(Icons.cancel_outlined),
-                  label: const KLocalizedText('সাবস্ক্রিপশন বাতিল করুন'),
+                  icon: const Icon(Icons.power_settings_new_rounded),
+                  label: const KLocalizedText('চার্জ বন্ধ করুন'),
                 ),
               ],
             ],
@@ -316,27 +299,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     );
   }
 
+  /// Stops at once: a paid service must be as easy to leave as to join. The
+  /// button names what it does and the sheet afterwards says what happened.
   Future<void> _cancel(SubscriptionOverview overview) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const KLocalizedText('সাবস্ক্রিপশন বাতিল করবেন?'),
-        content: const KLocalizedText(
-          'বাতিল করলে অপারেটরের দৈনিক চার্জ বন্ধ হবে এবং KAAJ সাবস্ক্রিপশনের সুবিধা এখনই শেষ হবে।',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const KLocalizedText('না, চালু রাখুন'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const KLocalizedText('হ্যাঁ, বাতিল করুন'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
     setState(() => _saving = true);
     try {
       final updated = await ref
@@ -344,7 +309,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           .cancelSubscription();
       _refresh();
       if (!mounted) return;
-      _snack('সাবস্ক্রিপশন বাতিল হয়েছে।');
+      // Without the spinner first, it would keep turning behind the sheet.
+      setState(() => _saving = false);
+      await _showStopped();
+      if (!mounted) return;
       final auth = ref.read(authControllerProvider);
       if (updated != null &&
           !updated.accessActive &&
@@ -370,6 +338,57 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  Future<void> _showStopped() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          KSpacing.lg,
+          0,
+          KSpacing.lg,
+          KSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              size: 64,
+              color: KColors.success,
+            ),
+            const SizedBox(height: KSpacing.sm),
+            Semantics(
+              liveRegion: true,
+              child: KLocalizedText(
+                'চার্জ বন্ধ হয়েছে',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: KSpacing.lg),
+            const KIconFacts(
+              facts: [
+                (
+                  icon: Icons.account_balance_wallet_outlined,
+                  label: 'আর টাকা কাটবে না',
+                ),
+                (icon: Icons.restart_alt_rounded, label: 'আবার চালু করা যাবে'),
+              ],
+            ),
+            const SizedBox(height: KSpacing.lg),
+            KPrimaryButton(
+              label: 'ঠিক আছে',
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Future<void> _showSmsFallback(CancelInstructions instructions) =>
       showModalBottomSheet<void>(
@@ -631,8 +650,10 @@ class JobPaymentHistoryScreen extends ConsumerWidget {
   }
 }
 
-class _AccessCard extends StatelessWidget {
-  const _AccessCard({required this.overview});
+/// Everything about the current subscription at a glance: state, price, the
+/// three facts and the operator.
+class _StatusHero extends StatelessWidget {
+  const _StatusHero({required this.overview});
 
   final SubscriptionOverview overview;
 
@@ -640,193 +661,157 @@ class _AccessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = overview.current;
     final status = current?.status ?? 'INACTIVE';
+    final color = _statusColor(status);
+    final textTheme = Theme.of(context).textTheme;
+    final language = Localizations.localeOf(context).languageCode;
+    final (icon, title) = switch (status) {
+      'ACTIVE' => (Icons.check_rounded, 'সাবস্ক্রিপশন অন'),
+      'PENDING' => (Icons.hourglass_top_rounded, 'অপেক্ষায় আছে'),
+      _ => (Icons.power_settings_new_rounded, 'সাবস্ক্রিপশন অফ'),
+    };
+    final live = status == 'ACTIVE' || status == 'PENDING';
     return KCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: _statusColor(status).withValues(alpha: .12),
-                child: Icon(
-                  Icons.workspace_premium_outlined,
-                  color: _statusColor(status),
-                ),
-              ),
-              const SizedBox(width: KSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const KLocalizedText('বর্তমান সাবস্ক্রিপশন'),
-                    KLocalizedText(
-                      _subscriptionStatus(status),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: _statusColor(status),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: KSpacing.sm),
+          Center(
+            child: CircleAvatar(
+              radius: 38,
+              backgroundColor: color.withValues(alpha: .16),
+              child: Icon(icon, size: 42, color: color),
+            ),
           ),
-          if (current != null) ...[
-            const SizedBox(height: KSpacing.md),
+          const SizedBox(height: KSpacing.sm),
+          KLocalizedText(
+            title,
+            textAlign: TextAlign.center,
+            style: textTheme.titleLarge,
+          ),
+          if (current != null && live) ...[
             Text(
-              current.plan.nameFor(
-                Localizations.localeOf(context).languageCode,
+              _priceWording(context, current.plan),
+              textAlign: TextAlign.center,
+              style: textTheme.headlineSmall?.copyWith(
+                color: KColors.primary,
+                fontWeight: FontWeight.w700,
               ),
-              style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text(_priceWording(context, current.plan)),
-            if (current.expiresAt != null)
-              KLocalizedText(
-                'মেয়াদ শেষ: ${KFormat.dateTime(context, current.expiresAt!)}',
-              ),
-            if (current.paymentStatus != null)
-              KLocalizedText(
-                'সাবস্ক্রিপশন পেমেন্ট: ${_subscriptionStatus(current.paymentStatus!)}',
-              ),
-          ],
-          if (!overview.gateEnabled) ...[
             const SizedBox(height: KSpacing.md),
-            const KLocalizedText(
-              'সাবস্ক্রিপশন এখন পরীক্ষামূলক পর্যায়ে আছে। বর্তমান কাজের সুবিধাগুলো বন্ধ করা হয়নি।',
-              style: TextStyle(color: KColors.textSecondary),
-            ),
+            if (current.plan.durationDays == 1)
+              const KIconFacts(facts: chargeFacts),
           ],
+          const Divider(height: KSpacing.xl),
+          _InfoLine(
+            icon: Icons.sim_card_outlined,
+            text:
+                overview.operatorIdentity?.operator?.nameFor(language) ??
+                KaajLocalizations.text(
+                  context,
+                  'সমর্থিত অপারেটর পাওয়া যায়নি',
+                ),
+          ),
+          if (overview.carrierStatus case final carrier?)
+            _InfoLine(
+              icon: carrier == CarrierStatus.registered
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.error_outline_rounded,
+              color: carrier == CarrierStatus.registered
+                  ? KColors.success
+                  : KColors.warning,
+              text: _carrierStatusLabel(carrier),
+            ),
+          if (live && current?.expiresAt != null)
+            _InfoLine(
+              icon: Icons.schedule_rounded,
+              text:
+                  'মেয়াদ শেষ: ${KFormat.dateTime(context, current!.expiresAt!)}',
+            ),
+          if (!overview.gateEnabled)
+            const _InfoLine(
+              icon: Icons.science_outlined,
+              text:
+                  'সাবস্ক্রিপশন এখন পরীক্ষামূলক পর্যায়ে আছে। বর্তমান কাজের সুবিধাগুলো বন্ধ করা হয়নি।',
+            ),
         ],
       ),
     );
   }
 }
 
-class _OperatorCard extends StatelessWidget {
-  const _OperatorCard({required this.identity, this.carrierStatus});
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({
+    required this.icon,
+    required this.text,
+    this.color = KColors.textSecondary,
+  });
 
-  final CarrierStatus? carrierStatus;
-  final OperatorIdentity? identity;
+  final Color color;
+  final IconData icon;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final operator = identity?.operator;
-    return KCard(
-      child: Row(
-        children: [
-          const Icon(Icons.sim_card_outlined, color: KColors.primary),
-          const SizedBox(width: KSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const KLocalizedText('অপারেটর সংযোগ'),
-                Text(
-                  operator?.nameFor(
-                        Localizations.localeOf(context).languageCode,
-                      ) ??
-                      KaajLocalizations.text(
-                        context,
-                        'সমর্থিত অপারেটর পাওয়া যায়নি',
-                      ),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                KLocalizedText(
-                  identity?.status == 'VERIFIED'
-                      ? 'অপারেটর যাচাই সম্পন্ন'
-                      : 'অপারেটর যাচাই অপেক্ষমাণ',
-                  style: const TextStyle(color: KColors.textSecondary),
-                ),
-                if (carrierStatus case final status?)
-                  KLocalizedText(
-                    _carrierStatusLabel(status),
-                    style: TextStyle(
-                      color: status == CarrierStatus.registered
-                          ? KColors.success
-                          : KColors.warning,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: KSpacing.xs),
+    child: Row(
+      children: [
+        Icon(icon, size: 22, color: color),
+        const SizedBox(width: KSpacing.sm),
+        Expanded(child: KLocalizedText(text)),
+      ],
+    ),
+  );
 }
 
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
     required this.busy,
-    required this.disabled,
     required this.onChoose,
   });
 
   final bool busy;
-  final bool disabled;
   final VoidCallback onChoose;
   final SubscriptionPlan plan;
 
   @override
-  Widget build(BuildContext context) => KCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          plan.nameFor(Localizations.localeOf(context).languageCode),
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: KSpacing.xs),
-        Text(
-          _priceWording(context, plan),
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: KColors.primary),
-        ),
-        if (plan.descriptionFor(Localizations.localeOf(context).languageCode)
-            case final description?) ...[
-          const SizedBox(height: KSpacing.sm),
-          Text(description),
-        ],
-        const SizedBox(height: KSpacing.md),
-        KPrimaryButton(
-          label: 'প্ল্যানের অনুরোধ পাঠান',
-          isLoading: busy,
-          onPressed: disabled ? null : onChoose,
-        ),
-      ],
-    ),
-  );
-}
-
-class _ComingSoonCard extends StatelessWidget {
-  const _ComingSoonCard();
-
-  @override
-  Widget build(BuildContext context) => const KCard(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.schedule_outlined, color: KColors.secondary),
-        SizedBox(width: KSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              KLocalizedText(
-                'শিগগির আসছে',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              KLocalizedText(
-                'অনলাইন পেমেন্ট, মোবাইল ব্যাংকিং ও কর্মীর টাকা উত্তোলন এখনো চালু নয়।',
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final language = Localizations.localeOf(context).languageCode;
+    final daily = plan.durationDays == 1;
+    return KCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            plan.nameFor(language),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        ),
-      ],
-    ),
-  );
+          Text(
+            _priceWording(context, plan),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              color: KColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: KSpacing.md),
+          // A daily plan is explained by its facts; others need their text.
+          if (daily)
+            const KIconFacts(facts: chargeFacts)
+          else if (plan.descriptionFor(language) case final description?)
+            Text(description),
+          const SizedBox(height: KSpacing.md),
+          KPrimaryButton(
+            icon: Icons.power_settings_new_rounded,
+            label: 'সাবস্ক্রিপশন অন করুন',
+            isLoading: busy,
+            onPressed: onChoose,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _CashExplanationCard extends StatelessWidget {
@@ -923,12 +908,11 @@ Failure _failure(Object error) => error is Failure
         message: 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।',
       );
 
-/// Daily carrier plans read as `৳২.৭৮/দিন + ভ্যাট, প্রতিদিন নবায়ন`.
+/// Daily carrier plans read as `৳২.৭৮/দিন`; the price includes VAT.
 String _priceWording(BuildContext context, SubscriptionPlan plan) {
   final price = KFormat.money(context, plan.pricePoisha);
-  const daily = '/দিন + ভ্যাট, প্রতিদিন নবায়ন';
   if (plan.durationDays == 1) {
-    return price + KaajLocalizations.text(context, daily);
+    return price + KaajLocalizations.text(context, '/দিন');
   }
   final period = KaajLocalizations.text(
     context,
@@ -942,16 +926,6 @@ String _carrierStatusLabel(CarrierStatus status) => switch (status) {
   CarrierStatus.unregistered => 'অপারেটরে সাবস্ক্রিপশন বন্ধ',
   CarrierStatus.chargePending =>
     'অপারেটরের চার্জ অপেক্ষমাণ; মেয়াদ শেষ হওয়া পর্যন্ত সুবিধা চালু থাকবে',
-};
-
-String _subscriptionStatus(String status) => switch (status) {
-  'ACTIVE' => 'সক্রিয়',
-  'PENDING' => 'অপেক্ষমাণ',
-  'PAID' => 'পরিশোধিত',
-  'EXPIRED' => 'মেয়াদ শেষ',
-  'CANCELLED' => 'বাতিল',
-  'FAILED' => 'ব্যর্থ',
-  _ => 'নিষ্ক্রিয়',
 };
 
 String _paymentStatus(String status) => switch (status) {

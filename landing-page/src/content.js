@@ -63,7 +63,7 @@ export const copy = {
     pricingBody: 'KAAJ একটি দৈনিক সাবস্ক্রিপশন সেবা, যা BDApps-এর মাধ্যমে চলে। সব শর্ত নিচে পরিষ্কারভাবে দেওয়া হলো।',
     planName: 'KAAJ দৈনিক',
     price: '২.৭৮ টাকা', perDay: '/দিন',
-    priceExtra: '+ ভ্যাট, সম্পূরক শুল্ক (SD) ও সার্ভিস চার্জ',
+    priceExtra: 'ভ্যাটসহ মোট দাম',
     operators: 'শুধু রবি ও সার্কেল',
     pricingPoints: [
       'বাতিল না করা পর্যন্ত প্রতিদিন স্বয়ংক্রিয়ভাবে নবায়ন হয়',
@@ -172,7 +172,7 @@ export const copy = {
     pricingBody: 'KAAJ is offered as a daily subscription through BDApps. Here are the exact terms.',
     planName: 'KAAJ Daily',
     price: 'Tk 2.78', perDay: '/day',
-    priceExtra: '+ VAT, supplementary duty (SD) and service charge',
+    priceExtra: 'VAT included',
     operators: 'Robi and Cirkle only',
     pricingPoints: [
       'Renews automatically every day until you cancel',
@@ -306,7 +306,7 @@ export const safetyPoints = [
 export const faqs = {
   bn: [
     ['KAAJ কোথায় ব্যবহার করা যায়?', 'KAAJ এখন রাজশাহীতে পাইলট হিসেবে চালু আছে। ক্লায়েন্ট ও কর্মী দুজনেই একই Android অ্যাপ ব্যবহার করেন।'],
-    ['সাবস্ক্রিপশনের খরচ কত?', 'প্রতিদিন ২.৭৮ টাকা + ভ্যাট, সম্পূরক শুল্ক ও সার্ভিস চার্জ। বাতিল না করা পর্যন্ত প্রতিদিন স্বয়ংক্রিয়ভাবে নবায়ন হয়। বর্তমানে শুধু রবি ও সার্কেল নম্বরে প্রযোজ্য।'],
+    ['সাবস্ক্রিপশনের খরচ কত?', 'প্রতিদিন ২.৭৮ টাকা, ভ্যাটসহ। বাতিল না করা পর্যন্ত প্রতিদিন স্বয়ংক্রিয়ভাবে নবায়ন হয়। বর্তমানে শুধু রবি ও সার্কেল নম্বরে প্রযোজ্য।'],
     ['আমি কীভাবে আনসাবস্ক্রাইব করব?', 'যেকোনো সময় STOP kaaj লিখে 21213 নম্বরে SMS পাঠান। অ্যাপের প্রোফাইল → সাবস্ক্রিপশন থেকেও বাতিল করা যায়। মনে রাখবেন, শুধু অ্যাপ আনইনস্টল করলে চার্জ বন্ধ হয় না।'],
     ['KAAJ কি কাজের টাকা থেকে কমিশন নেয়?', 'না। কাজের পেমেন্ট থেকে KAAJ কোনো কমিশন নেয় না। ভার্সন ১-এ ক্লায়েন্ট সরাসরি কর্মীকে নগদে পরিশোধ করেন।'],
     ['কর্মীদের কেন পরিচয় যাচাই করতে হয়?', 'ক্লায়েন্টদের নিরাপত্তার জন্য কোনো কাজে আবেদনের আগে কর্মীদের ফোন নম্বর, NID ও সেলফি দিয়ে পরিচয় যাচাই করতে হয়।'],
@@ -318,7 +318,7 @@ export const faqs = {
   ],
   en: [
     ['Where can I use KAAJ?', 'KAAJ is currently running as a pilot in Rajshahi. Clients and workers use the same Android app.'],
-    ['How much does the subscription cost?', 'Tk 2.78 per day plus VAT, supplementary duty and service charge. It renews automatically every day until you cancel. It is currently available on Robi and Cirkle numbers only.'],
+    ['How much does the subscription cost?', 'Tk 2.78 per day, VAT included. It renews automatically every day until you cancel. It is currently available on Robi and Cirkle numbers only.'],
     ['How do I unsubscribe?', 'Send STOP kaaj to 21213 by SMS at any time. You can also cancel in the app under Profile → Subscription. Note that uninstalling the app does not stop billing.'],
     ['Does KAAJ take a commission on jobs?', 'No. KAAJ takes no commission on job payments. In version 1, clients pay workers directly in cash.'],
     ['Why do workers verify their identity?', 'To protect clients, workers must verify their phone number, NID and a selfie before they can apply to any job.'],
@@ -333,7 +333,7 @@ export const faqs = {
 export const legal = {
   bn: {
     terms: [
-      ['সাবস্ক্রিপশন ও বিলিং', 'KAAJ-এ সাবস্ক্রাইব করলে প্রতিদিন আপনার রবি বা সার্কেল মোবাইল ব্যালেন্স থেকে ২.৭৮ টাকা + ভ্যাট, সম্পূরক শুল্ক ও সার্ভিস চার্জ স্বয়ংক্রিয়ভাবে কাটা হবে, যতক্ষণ না আপনি আনসাবস্ক্রাইব করছেন।'],
+      ['সাবস্ক্রিপশন ও বিলিং', 'KAAJ-এ সাবস্ক্রাইব করলে প্রতিদিন আপনার রবি বা সার্কেল মোবাইল ব্যালেন্স থেকে ২.৭৮ টাকা (ভ্যাটসহ) স্বয়ংক্রিয়ভাবে কাটা হবে, যতক্ষণ না আপনি আনসাবস্ক্রাইব করছেন।'],
       ['যেভাবে আনসাবস্ক্রাইব করবেন', 'যেকোনো সময় STOP kaaj লিখে 21213 নম্বরে SMS পাঠান। অ্যাপের প্রোফাইল → সাবস্ক্রিপশন থেকেও বাতিল করা যায়। শুধু অ্যাপ আনইনস্টল করলে চার্জ বন্ধ হয় না।'],
       ['কাজের পেমেন্ট', 'কাজের পেমেন্ট থেকে KAAJ কোনো কমিশন নেয় না। ভার্সন ১-এ ক্লায়েন্ট ও কর্মীর মধ্যে পেমেন্ট নগদে হয়।'],
     ],
@@ -345,7 +345,7 @@ export const legal = {
   },
   en: {
     terms: [
-      ['Subscription and billing', 'A KAAJ subscription renews automatically every day at Tk 2.78 plus VAT, supplementary duty and service charge, charged to your Robi or Cirkle mobile balance until you unsubscribe.'],
+      ['Subscription and billing', 'A KAAJ subscription renews automatically every day at Tk 2.78, VAT included, charged to your Robi or Cirkle mobile balance until you unsubscribe.'],
       ['How to unsubscribe', 'Send STOP kaaj to 21213 by SMS at any time. You can also cancel in the app under Profile → Subscription. Uninstalling the app does not stop billing.'],
       ['Job payments', 'KAAJ takes no commission on job payments. In version 1, payments between clients and workers are made in cash.'],
     ],

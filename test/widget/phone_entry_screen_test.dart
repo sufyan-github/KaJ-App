@@ -39,7 +39,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter your phone number'), findsOneWidget);
-    expect(find.text('Send verification code'), findsOneWidget);
+    expect(find.text('Send OTP'), findsOneWidget);
+    expect(find.text('৳2.78/day'), findsOneWidget);
+    expect(
+      find.text('The daily charge starts when you enter the OTP.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -68,7 +73,8 @@ void main() {
     await tester.tap(
       find.text('I agree to the Terms of Service and Privacy Policy.'),
     );
-    await tester.tap(find.text('Send verification code'));
+    await tester.ensureVisible(find.text('Send OTP'));
+    await tester.tap(find.text('Send OTP'));
     await tester.pump();
 
     expect(

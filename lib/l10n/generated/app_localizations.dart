@@ -257,7 +257,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionInactiveLogin.
   ///
   /// In en, this message translates to:
-  /// **'Your subscription is inactive. Please subscribe to continue accessing the platform.'**
+  /// **'Turn on your subscription to continue.'**
   String get subscriptionInactiveLogin;
 
   /// No description provided for @passwordBackToLogin.
@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use a Robi (018) or Cirkle (016) number. We will send a 6-digit verification code.'**
+  /// **'Robi (018) or Cirkle (016)'**
   String get phoneSubtitle;
 
   /// No description provided for @phoneLabel.
@@ -362,16 +362,16 @@ abstract class AppLocalizations {
   /// **'I agree to the Terms of Service and Privacy Policy.'**
   String get phoneConsent;
 
-  /// No description provided for @phoneSafety.
+  /// No description provided for @otpStartsCharge.
   ///
   /// In en, this message translates to:
-  /// **'Your phone number will remain secure.'**
-  String get phoneSafety;
+  /// **'The daily charge starts when you enter the OTP.'**
+  String get otpStartsCharge;
 
   /// No description provided for @sendCode.
   ///
   /// In en, this message translates to:
-  /// **'Send verification code'**
+  /// **'Send OTP'**
   String get sendCode;
 
   /// No description provided for @otpTitle.
@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @otpSubscriptionConsent.
   ///
   /// In en, this message translates to:
-  /// **'I agree to the KAAJ subscription at BDT 2.78 per day, charged to my mobile balance and renewed daily until I unsubscribe. Verifying this code activates the subscription.'**
+  /// **'I agree to the KAAJ subscription at BDT 2.78 per day, VAT included. It is taken from my balance every day until I stop it. This code turns it on.'**
   String get otpSubscriptionConsent;
 
   /// No description provided for @verifyCode.

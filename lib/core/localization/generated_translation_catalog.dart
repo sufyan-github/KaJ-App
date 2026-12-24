@@ -455,7 +455,7 @@ const generatedEnglishTranslations = <String, String>{
   "টাকা ও প্রতারণা থেকে সুরক্ষা": "Protection from money and fraud",
   "ট্রেড লাইসেন্স বা প্রতিষ্ঠানের নথি":
       "Trade license or organization document",
-  "ঠিক আছে": "ok",
+  "ঠিক আছে": "OK",
   "ডিফল্ট কাজের সময়": "Default working hours",
   "ডিভাইস থেকে সাইন আউট বা অ্যাকাউন্ট মুছুন":
       "Sign out of the device or delete the account",
@@ -1005,7 +1005,18 @@ const generatedEnglishTranslations = <String, String>{
   "মিলে যাওয়া নতুন কাজের খবর পান": "Get told about matching new jobs",
   "সাধারণ প্রশ্নের উত্তর": "Answers to common questions",
   "নাম, ছবি, নিজের সম্পর্কে ও এলাকা": "Name, photo, bio and area",
-  "/দিন + ভ্যাট, প্রতিদিন নবায়ন": "/day + VAT, renews daily",
+  "/দিন": "/day",
+  "রোজ কাটে": "Taken daily",
+  "ভ্যাটসহ দাম": "VAT included",
+  "এক চাপে বন্ধ": "Stop in one tap",
+  "সাবস্ক্রিপশন অন": "Subscription on",
+  "সাবস্ক্রিপশন অফ": "Subscription off",
+  "অপেক্ষায় আছে": "Waiting",
+  "সাবস্ক্রিপশন অন করুন": "Turn on subscription",
+  "চার্জ বন্ধ করুন": "Stop the charge",
+  "চার্জ বন্ধ হয়েছে": "Charge stopped",
+  "আর টাকা কাটবে না": "No more charges",
+  "আবার চালু করা যাবে": "Turn on again any time",
   "SMS অ্যাপ খুলুন": "Open SMS app",
   "SMS অ্যাপ খোলা যায়নি। বার্তাটি কপি করে নিজে পাঠান।":
       "The SMS app could not be opened. Copy the message and send it yourself.",

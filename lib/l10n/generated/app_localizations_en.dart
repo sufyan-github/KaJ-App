@@ -98,7 +98,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionInactiveLogin =>
-      'Your subscription is inactive. Please subscribe to continue accessing the platform.';
+      'Turn on your subscription to continue.';
 
   @override
   String get passwordBackToLogin => 'Back to sign in';
@@ -143,8 +143,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneTitle => 'Enter your phone number';
 
   @override
-  String get phoneSubtitle =>
-      'Use a Robi (018) or Cirkle (016) number. We will send a 6-digit verification code.';
+  String get phoneSubtitle => 'Robi (018) or Cirkle (016)';
 
   @override
   String get phoneLabel => 'Mobile number';
@@ -157,10 +156,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'I agree to the Terms of Service and Privacy Policy.';
 
   @override
-  String get phoneSafety => 'Your phone number will remain secure.';
+  String get otpStartsCharge =>
+      'The daily charge starts when you enter the OTP.';
 
   @override
-  String get sendCode => 'Send verification code';
+  String get sendCode => 'Send OTP';
 
   @override
   String get otpTitle => 'Verify your number';
@@ -175,7 +175,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get otpSubscriptionConsent =>
-      'I agree to the KAAJ subscription at BDT 2.78 per day, charged to my mobile balance and renewed daily until I unsubscribe. Verifying this code activates the subscription.';
+      'I agree to the KAAJ subscription at BDT 2.78 per day, VAT included. It is taken from my balance every day until I stop it. This code turns it on.';
 
   @override
   String get verifyCode => 'Verify and continue';

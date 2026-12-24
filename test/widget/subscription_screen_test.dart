@@ -36,19 +36,13 @@ void main() {
         ],
       );
 
-  Future<void> confirmCancel(WidgetTester tester) async {
-    final cancel = find.text('Cancel subscription');
-    await tester.scrollUntilVisible(cancel, 200);
-    await tester.tap(cancel);
-    await tester.pumpAndSettle();
-    expect(find.text('Cancel your subscription?'), findsOneWidget);
-    expect(
-      find.text(
-        'Cancelling stops the daily operator charge and your KAAJ subscription access ends now.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Yes, cancel'));
+  Future<void> stopCharge(
+    WidgetTester tester, {
+    String label = 'Stop the charge',
+  }) async {
+    final stop = find.text(label);
+    await tester.scrollUntilVisible(stop, 200);
+    await tester.tap(stop);
     await tester.pumpAndSettle();
   }
 
@@ -58,7 +52,7 @@ void main() {
     await pumpScreen(tester);
 
     expect(find.text('Subscribed with your operator'), findsOneWidget);
-    expect(find.text('৳2.78/day + VAT, renews daily'), findsNWidgets(2));
+    expect(find.text('৳2.78/day'), findsOneWidget);
     expect(find.textContaining('Expires:'), findsOneWidget);
     expect(
       find.text('The subscription plan is being set up. Contact support.'),
@@ -69,27 +63,42 @@ void main() {
   testWidgets('shows the daily price wording in Bangla', (tester) async {
     await pumpScreen(tester, locale: 'bn');
 
-    expect(find.text('৳২.৭৮/দিন + ভ্যাট, প্রতিদিন নবায়ন'), findsNWidgets(2));
+    expect(find.text('৳২.৭৮/দিন'), findsOneWidget);
+    expect(find.text('রোজ কাটে'), findsOneWidget);
     expect(find.text('অপারেটরে সাবস্ক্রিপশন চালু'), findsOneWidget);
   });
 
-  testWidgets('declining the confirmation keeps the subscription', (
-    tester,
-  ) async {
-    await pumpScreen(tester);
-    final cancel = find.text('Cancel subscription');
-    await tester.scrollUntilVisible(cancel, 200);
-    await tester.tap(cancel);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('No, keep it'));
-    await tester.pumpAndSettle();
-
-    expect(api.called('POST /subscriptions/cancel'), isEmpty);
+  testWidgets('no price text says that VAT comes on top', (tester) async {
+    for (final locale in ['en', 'bn']) {
+      await pumpScreen(tester, locale: locale);
+      expect(find.textContaining('+ VAT'), findsNothing);
+      expect(find.textContaining('+ ভ্যাট'), findsNothing);
+      expect(
+        find.text(locale == 'en' ? 'VAT included' : 'ভ্যাটসহ দাম'),
+        findsOneWidget,
+      );
+    }
   });
 
-  testWidgets('confirmed cancel calls the API and reports success', (
+  testWidgets('without a subscription the price stands beside the button', (
     tester,
   ) async {
+    api.on(
+      'GET /subscriptions/me',
+      FakeResponse.data(
+        _overview(status: 'CANCELLED', carrier: 'UNREGISTERED', access: false),
+      ),
+    );
+    await pumpScreen(tester);
+
+    expect(find.text('Subscription off'), findsOneWidget);
+    expect(find.text('Stop the charge'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Turn on subscription'), 200);
+    expect(find.text('৳2.78/day'), findsOneWidget);
+    expect(find.text('Taken daily'), findsOneWidget);
+  });
+
+  testWidgets('one tap stops the charge and says so', (tester) async {
     api.on(
       'POST /subscriptions/cancel',
       FakeResponse.data(
@@ -99,10 +108,11 @@ void main() {
     await pumpScreen(tester);
     final loadsBefore = api.called('GET /subscriptions/me').length;
 
-    await confirmCancel(tester);
+    await stopCharge(tester);
 
     expect(api.called('POST /subscriptions/cancel'), hasLength(1));
-    expect(find.text('Subscription cancelled.'), findsOneWidget);
+    expect(find.text('Charge stopped'), findsOneWidget);
+    expect(find.text('No more charges'), findsOneWidget);
     expect(
       api.called('GET /subscriptions/me').length,
       greaterThan(loadsBefore),
@@ -141,12 +151,12 @@ void main() {
       );
       await pumpScreen(tester);
 
-      await confirmCancel(tester);
+      await stopCharge(tester);
 
       expect(find.text('Cancel by SMS'), findsOneWidget);
       expect(find.text('STOP kaaj'), findsOneWidget);
       expect(find.text('21213'), findsOneWidget);
-      expect(find.text('Subscription cancelled.'), findsNothing);
+      expect(find.text('Charge stopped'), findsNothing);
 
       await tester.tap(find.text('Open SMS app'));
       await tester.pumpAndSettle();
@@ -178,7 +188,7 @@ void main() {
         );
       await pumpScreen(tester);
 
-      await confirmCancel(tester);
+      await stopCharge(tester);
       expect(find.text('16000'), findsOneWidget);
       await tester.tap(find.text('Open SMS app'));
       await tester.pumpAndSettle();
@@ -201,13 +211,9 @@ void main() {
       FakeResponse.error(409, 'SUBSCRIPTION_NOT_ACTIVE'),
     );
     await pumpScreen(tester, locale: 'bn');
-    final cancel = find.text('সাবস্ক্রিপশন বাতিল করুন');
-    await tester.scrollUntilVisible(cancel, 200);
-    await tester.tap(cancel);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('হ্যাঁ, বাতিল করুন'));
-    await tester.pumpAndSettle();
+    await stopCharge(tester, label: 'চার্জ বন্ধ করুন');
 
+    expect(find.text('চার্জ বন্ধ হয়েছে'), findsNothing);
     expect(find.text('SMS দিয়ে বাতিল করুন'), findsNothing);
     expect(find.text('Request refused'), findsNothing);
     expect(find.byType(SnackBar), findsOneWidget);

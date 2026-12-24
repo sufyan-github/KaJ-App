@@ -10,6 +10,24 @@ import 'package:kaaj/core/widgets/k_primary_button.dart';
 import 'package:kaaj/core/widgets/k_text_field.dart';
 
 void main() {
+  test('every text style uses the bundled Bangla font', () {
+    final text = buildAppTheme().textTheme;
+    for (final style in [
+      text.displayLarge,
+      text.headlineMedium,
+      text.headlineSmall,
+      text.titleLarge,
+      text.titleMedium,
+      text.bodyLarge,
+      text.bodyMedium,
+      text.bodySmall,
+      text.labelLarge,
+      text.labelMedium,
+    ]) {
+      expect(style?.fontFamily, 'HindSiliguri');
+    }
+  });
+
   for (final scale in [1.0, 1.5, 2.0]) {
     testWidgets('shared components render at ${scale}x text on 320dp', (
       tester,

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../localization/kaaj_localizations.dart';
+import '../theme/app_theme.dart';
 import 'k_localized_text.dart';
 
 class KPrimaryButton extends StatelessWidget {
   const KPrimaryButton({
     required this.label,
     required this.onPressed,
+    this.icon,
     this.isLoading = false,
     super.key,
   });
 
+  final IconData? icon;
   final String label;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -32,6 +35,9 @@ class KPrimaryButton extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
               const SizedBox(width: 10),
+            ] else if (icon != null) ...[
+              Icon(icon, size: 20),
+              const SizedBox(width: KSpacing.sm),
             ],
             Flexible(child: KLocalizedText(label)),
           ],
