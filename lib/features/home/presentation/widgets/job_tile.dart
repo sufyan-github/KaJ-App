@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/formatting/kaaj_format.dart';
+import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/widgets/k_fact_tile.dart';
+import '../../../catalog/presentation/category_icon.dart';
+import '../../../diary/domain/diary_models.dart';
+import '../../../diary/presentation/diary_providers.dart';
+import '../../domain/today_jobs.dart';
+
+/// One open job: what, where, when and how much.
+class JobTile extends ConsumerWidget {
+  const JobTile({required this.item, required this.onTap, super.key});
+
+  final TodayJob item;
+  final VoidCallback onTap;
+
+  /// "Today, 4:00 PM" is quicker to read than a date.
+  String _start(BuildContext context, DateTime startsAt, DateTime now) {
+    final local = startsAt.toLocal();
+    final label = switch (dayKey(local)) {
+      final key when key == dayKey(now) => 'আজ',
+      final key
+          when key == dayKey(DateTime(now.year, now.month, now.day + 1)) =>
+        'আগামীকাল',
+      _ => null,
+    };
+    return label == null
+        ? KFormat.dayAndTime(context, startsAt)
+        : '${KaajLocalizations.text(context, label)}, ${KFormat.time(context, startsAt)}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final job = item.job;
+    final language = Localizations.localeOf(context).languageCode;
+    final distance = item.distanceKm;
+    final place = job.locationNameFor(language).trim();
+    return KFactTile(
+      key: ValueKey('home-job-${job.id}'),
+      icon: categoryIcon(item.categoryIcon),
+      // Written by the poster, so it is shown as written.
+      title: job.title,
+      trailing: KFormat.moneyRange(
+        context,
+        job.budgetMinPoisha,
+        job.budgetMaxPoisha,
+      ),
+      facts: [
+        if (place.isNotEmpty || (distance ?? 0) > 0)
+          (
+            icon: Icons.place_outlined,
+            text: [
+              if (place.isNotEmpty) place,
+              if (distance != null && distance > 0)
+                KFormat.kilometres(context, distance),
+            ].join(', '),
+          ),
+        if (job.startsAt case final startsAt?)
+          (
+            icon: Icons.schedule_rounded,
+            text: _start(context, startsAt, ref.watch(diaryClockProvider)()),
+          ),
+      ],
+      checks: [
+        if (item.fitsSkill) 'দক্ষতা মেলে',
+        if (item.fitsTime ?? false) 'সময় মেলে',
+      ],
+      onTap: onTap,
+    );
+  }
+}

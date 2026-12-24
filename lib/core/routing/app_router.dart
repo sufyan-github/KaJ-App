@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +12,7 @@ import '../../features/auth/presentation/screens/password_screens.dart';
 import '../../features/auth/presentation/screens/phone_entry_screen.dart';
 import '../../features/billing/presentation/billing_screens.dart';
 import '../../features/bootstrap/presentation/screens/splash_screen.dart';
+import '../../features/browse/browse_screen.dart';
 import '../../features/business/business_routes.dart';
 import '../../features/chat/presentation/screens/chat_screens.dart';
 import '../../features/community/community_routes.dart';
@@ -48,6 +49,7 @@ import '../../features/work_card/presentation/work_card_screen.dart';
 import '../features/feature_gate.dart';
 import '../features/feature_switches.dart';
 import '../security/secure_screen.dart';
+import 'return_to.dart';
 import 'route_arguments.dart';
 import 'route_not_found.dart';
 
@@ -59,6 +61,7 @@ abstract final class AppRoutes {
   static const splash = '/';
   static const phone = '/auth/phone';
   static const otp = '/auth/otp';
+  static const browse = '/browse';
   static const home = '/home';
   static const onboardingProfile = '/onboarding/profile';
   static const onboardingRole = '/onboarding/role';
@@ -175,20 +178,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       (_, _) => refresh.notify(),
     )
     ..onDispose(refresh.dispose);
-  return GoRouter(
+  late final GoRouter router;
+  router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
     errorBuilder: (context, state) => const RouteNotFoundScreen(),
-    redirect: (context, state) => authRedirect(
-      ref.read(authControllerProvider),
-      state.matchedLocation,
-      onboarding: ref.read(onboardingControllerProvider),
-    ),
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final location = state.matchedLocation;
+      final target = authRedirect(
+        auth,
+        location,
+        onboarding: ref.read(onboardingControllerProvider),
+      );
+      final returnTo = ref.read(returnToProvider);
+      if (auth.status == AuthStatus.initial && isReturnable(location)) {
+        returnTo.remember(state.uri.toString());
+      } else if (auth.status == AuthStatus.authenticated &&
+          target == null &&
+          location == AppRoutes.home) {
+        // Signed in and set up: open it on top of home, so back works.
+        final destination = returnTo.take();
+        if (destination != null) {
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => router.push(destination),
+          );
+        }
+      }
+      return target;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
+      GoRoute(path: AppRoutes.browse, builder: (_, _) => const BrowseScreen()),
       GoRoute(
         path: AppRoutes.phone,
         builder: (context, state) => const PasswordLoginScreen(),
@@ -534,6 +558,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...aiRoutes(),
     ],
   );
+  return router;
 });
 
 String? authRedirect(
@@ -553,15 +578,22 @@ String? authRedirect(
     return isSplash ? null : AppRoutes.splash;
   }
   if (auth.status == AuthStatus.unauthenticated) {
-    return {
-          AppRoutes.phone,
-          AppRoutes.register,
-          AppRoutes.passwordRecovery,
-        }.contains(location)
-        ? null
-        : AppRoutes.phone;
+    if ({
+      AppRoutes.browse,
+      AppRoutes.phone,
+      AppRoutes.register,
+      AppRoutes.passwordRecovery,
+    }.contains(location)) {
+      return null;
+    }
+    // The sign-in screen explains an expired session; a lost code starts over.
+    return auth.sessionExpired || location == AppRoutes.otp
+        ? AppRoutes.phone
+        : AppRoutes.browse;
   }
-  if (auth.status == AuthStatus.codeSent && !isAuthRoute) {
+  if (auth.status == AuthStatus.codeSent &&
+      !isAuthRoute &&
+      location != AppRoutes.browse) {
     return AppRoutes.phone;
   }
   if (auth.status == AuthStatus.authenticated) {
@@ -597,6 +629,7 @@ String? authRedirect(
     }
     return isSplash ||
             isAuthRoute ||
+            location == AppRoutes.browse ||
             location == AppRoutes.accessCheck ||
             location.startsWith('/onboarding/')
         ? AppRoutes.home
@@ -607,6 +640,13 @@ String? authRedirect(
   }
   return null;
 }
+
+/// Whether a page asked for before the session was known is worth returning
+/// to. Sign-in, set-up and the first screens are not.
+bool isReturnable(String location) =>
+    !{AppRoutes.splash, AppRoutes.home, AppRoutes.browse}.contains(location) &&
+    !location.startsWith('/auth') &&
+    !location.startsWith('/onboarding');
 
 bool _under(String location, String root) =>
     location == root || location.startsWith('$root/');

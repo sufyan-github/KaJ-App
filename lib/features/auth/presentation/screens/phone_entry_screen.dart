@@ -54,7 +54,6 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final isLoading = state.status == AuthStatus.loading;
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
         actions: [
           PopupMenuButton<String>(
             tooltip: KaajLocalizations.text(context, 'অ্যাপের ভাষা'),

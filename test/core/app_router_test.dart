@@ -66,9 +66,44 @@ void main() {
   test('unauthenticated sessions cannot open protected routes', () {
     const auth = AuthState(status: AuthStatus.unauthenticated);
 
-    expect(authRedirect(auth, AppRoutes.home), AppRoutes.phone);
+    expect(authRedirect(auth, AppRoutes.home), AppRoutes.browse);
+    expect(authRedirect(auth, AppRoutes.jobDetail('j1')), AppRoutes.browse);
     expect(authRedirect(auth, AppRoutes.otp), AppRoutes.phone);
     expect(authRedirect(auth, AppRoutes.phone), isNull);
+    expect(authRedirect(auth, AppRoutes.browse), isNull);
+  });
+
+  test('an expired session is explained on the sign-in screen', () {
+    const auth = AuthState(
+      status: AuthStatus.unauthenticated,
+      sessionExpired: true,
+    );
+    expect(authRedirect(auth, AppRoutes.home), AppRoutes.phone);
+  });
+
+  test('guests can go back to browsing while a code is on its way', () {
+    const auth = AuthState(status: AuthStatus.codeSent);
+    expect(authRedirect(auth, AppRoutes.browse), isNull);
+    expect(authRedirect(auth, AppRoutes.jobDetail('j1')), AppRoutes.phone);
+  });
+
+  test('signed-in people leave the guest page', () {
+    const auth = AuthState(status: AuthStatus.authenticated);
+    expect(authRedirect(auth, AppRoutes.browse), AppRoutes.home);
+  });
+
+  test('only real pages are worth returning to after signing in', () {
+    expect(isReturnable(AppRoutes.jobDetail('j1')), isTrue);
+    for (final location in [
+      AppRoutes.splash,
+      AppRoutes.home,
+      AppRoutes.browse,
+      AppRoutes.phone,
+      AppRoutes.accessCheck,
+      AppRoutes.onboardingRole,
+    ]) {
+      expect(isReturnable(location), isFalse, reason: location);
+    }
   });
 
   test('OTP route recovers its challenge after an auth-state refresh', () {

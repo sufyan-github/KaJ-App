@@ -8,12 +8,12 @@ import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/k_fact_tile.dart';
 import '../../../../core/widgets/k_localized_text.dart';
-import '../../../catalog/presentation/category_icon.dart';
-import '../../../diary/domain/diary_models.dart';
 import '../../../diary/presentation/diary_providers.dart';
 import '../../domain/today_jobs.dart';
 import '../today_jobs_provider.dart';
+import 'job_tile.dart';
 
 /// "Good morning, Rahim" and the date.
 class HomeGreeting extends ConsumerWidget {
@@ -63,7 +63,7 @@ class HomeToday extends ConsumerWidget {
       children: [
         ...today.when(
           skipLoadingOnRefresh: true,
-          loading: () => [const _Placeholder()],
+          loading: () => [const KTilePlaceholder()],
           error: (_, _) => [
             _Headline(
               icon: Icons.cloud_off_rounded,
@@ -114,7 +114,11 @@ class HomeToday extends ConsumerWidget {
           isGood: true,
           onTap: () => context.push(AppRoutes.jobs),
         ),
-        for (final item in data.near) _JobTile(item: item),
+        for (final item in data.near)
+          JobTile(
+            item: item,
+            onTap: () => context.push(AppRoutes.jobDetail(item.job.id)),
+          ),
       ];
     }
     return [
@@ -130,9 +134,13 @@ class HomeToday extends ConsumerWidget {
           action: 'এলাকা দিন',
           onTap: () => context.push(AppRoutes.editProfile),
         ),
-      for (final item in data.farther) _JobTile(item: item),
+      for (final item in data.farther)
+        JobTile(
+          item: item,
+          onTap: () => context.push(AppRoutes.jobDetail(item.job.id)),
+        ),
       if (ref.featureOn(AppFeature.learn))
-        _Tile(
+        KFactTile(
           key: const ValueKey('home-lesson'),
           icon: Icons.school_outlined,
           title: KaajLocalizations.text(context, '৫ মিনিটের পাঠ'),
@@ -228,67 +236,6 @@ class _Headline extends StatelessWidget {
   }
 }
 
-class _JobTile extends ConsumerWidget {
-  const _JobTile({required this.item});
-
-  final TodayJob item;
-
-  /// "Today, 4:00 PM" is quicker to read than a date.
-  String _start(BuildContext context, DateTime startsAt, DateTime now) {
-    final local = startsAt.toLocal();
-    final label = switch (dayKey(local)) {
-      final key when key == dayKey(now) => 'আজ',
-      final key
-          when key == dayKey(DateTime(now.year, now.month, now.day + 1)) =>
-        'আগামীকাল',
-      _ => null,
-    };
-    return label == null
-        ? KFormat.dayAndTime(context, startsAt)
-        : '${KaajLocalizations.text(context, label)}, ${KFormat.time(context, startsAt)}';
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final job = item.job;
-    final language = Localizations.localeOf(context).languageCode;
-    final distance = item.distanceKm;
-    final place = job.locationNameFor(language).trim();
-    return _Tile(
-      key: ValueKey('home-job-${job.id}'),
-      icon: categoryIcon(item.categoryIcon),
-      // Written by the poster, so it is shown as written.
-      title: job.title,
-      trailing: KFormat.moneyRange(
-        context,
-        job.budgetMinPoisha,
-        job.budgetMaxPoisha,
-      ),
-      facts: [
-        if (place.isNotEmpty || (distance ?? 0) > 0)
-          (
-            icon: Icons.place_outlined,
-            text: [
-              if (place.isNotEmpty) place,
-              if (distance != null && distance > 0)
-                KFormat.kilometres(context, distance),
-            ].join(', '),
-          ),
-        if (job.startsAt case final startsAt?)
-          (
-            icon: Icons.schedule_rounded,
-            text: _start(context, startsAt, ref.watch(diaryClockProvider)()),
-          ),
-      ],
-      checks: [
-        if (item.fitsSkill) 'দক্ষতা মেলে',
-        if (item.fitsTime ?? false) 'সময় মেলে',
-      ],
-      onTap: () => context.push(AppRoutes.jobDetail(job.id)),
-    );
-  }
-}
-
 class _DiaryTile extends ConsumerWidget {
   const _DiaryTile();
 
@@ -298,7 +245,7 @@ class _DiaryTile extends ConsumerWidget {
     final month = ref
         .watch(diaryMonthProvider(DateTime(now.year, now.month)))
         .valueOrNull;
-    return _Tile(
+    return KFactTile(
       key: const ValueKey('home-diary'),
       icon: Icons.menu_book_rounded,
       title: KaajLocalizations.text(context, 'কাজের খাতা'),
@@ -306,136 +253,4 @@ class _DiaryTile extends ConsumerWidget {
       onTap: () => context.push(AppRoutes.workDiary),
     );
   }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.trailing,
-    this.facts = const [],
-    this.checks = const [],
-    super.key,
-  });
-
-  final List<String> checks;
-  final List<({IconData icon, String text})> facts;
-  final IconData icon;
-  final VoidCallback onTap;
-  final String title;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme;
-    // Beside large text there is no room for a price; it goes below.
-    final isLarge = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
-    final price = trailing == null
-        ? null
-        : Text(
-            trailing!,
-            textAlign: isLarge ? TextAlign.start : TextAlign.end,
-            style: style.titleMedium?.copyWith(color: KColors.primary),
-          );
-    Widget fact(IconData icon, Widget text, Color color) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: KSpacing.xs),
-        Flexible(child: text),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: KSpacing.sm),
-      child: Material(
-        color: KColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(KRadius.md),
-          side: const BorderSide(color: KColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: KColors.surfaceAlt,
-                  foregroundColor: KColors.primary,
-                  child: Icon(icon),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: style.titleMedium,
-                      ),
-                      if (price != null && isLarge) price,
-                      if (facts.isNotEmpty || checks.isNotEmpty)
-                        Wrap(
-                          spacing: 12,
-                          children: [
-                            for (final item in facts)
-                              fact(
-                                item.icon,
-                                Text(item.text, style: style.bodySmall),
-                                KColors.textSecondary,
-                              ),
-                            for (final label in checks)
-                              fact(
-                                Icons.check_rounded,
-                                KLocalizedText(
-                                  label,
-                                  style: style.bodySmall?.copyWith(
-                                    color: KColors.primary,
-                                  ),
-                                ),
-                                KColors.primary,
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                if (price != null && !isLarge) ...[
-                  const SizedBox(width: KSpacing.sm),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * .32,
-                    ),
-                    child: price,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A still box while the answer loads: nothing spins or jumps far.
-class _Placeholder extends StatelessWidget {
-  const _Placeholder();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      height: 88,
-      decoration: BoxDecoration(
-        color: KColors.surface,
-        borderRadius: BorderRadius.circular(KRadius.lg),
-        border: Border.all(color: KColors.border),
-      ),
-    ),
-  );
 }

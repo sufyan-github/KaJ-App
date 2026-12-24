@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/core/localization/catalog_ai.dart';
+import 'package:kaaj/core/localization/catalog_browse.dart';
 import 'package:kaaj/core/localization/catalog_business.dart';
 import 'package:kaaj/core/localization/catalog_community.dart';
 import 'package:kaaj/core/localization/catalog_diary.dart';
@@ -47,6 +48,7 @@ void main() {
       ...aiTranslations,
       ...homeTranslations,
       ...workCardTranslations,
+      ...browseTranslations,
       ...diaryTranslations,
     }.entries) {
       expect(

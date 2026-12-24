@@ -28,7 +28,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         .restoreSession();
     if (!mounted) return;
     if (ref.read(authControllerProvider).failure != null) return;
-    context.go(restored ? AppRoutes.home : AppRoutes.phone);
+    context.go(restored ? AppRoutes.home : AppRoutes.browse);
   }
 
   @override

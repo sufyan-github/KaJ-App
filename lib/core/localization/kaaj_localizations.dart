@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'catalog_ai.dart';
+import 'catalog_browse.dart';
 import 'catalog_business.dart';
 import 'catalog_community.dart';
 import 'catalog_diary.dart';
@@ -28,7 +29,8 @@ abstract final class KaajLocalizations {
         aiTranslations[value] ??
         homeTranslations[value] ??
         diaryTranslations[value] ??
-        workCardTranslations[value];
+        workCardTranslations[value] ??
+        browseTranslations[value];
     if (translated != null) return _latinDigits(translated);
     final dynamicTranslation = _dynamicEnglish(value);
     return dynamicTranslation == value
