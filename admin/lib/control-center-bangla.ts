@@ -140,9 +140,9 @@ export const controlCenterBangla: Record<string, string> = {
   Rating: "রেটিং",
   Reliability: "নির্ভরযোগ্যতা",
 
-  "The app needs an update first": "আগে অ্যাপের নতুন ভার্সন লাগবে",
-  "Today's app does not read this notice. It appears once a version that does is released.":
-    "এখনকার অ্যাপ এই নোটিশ পড়ে না। নোটিশ পড়তে পারে এমন ভার্সন এলে দেখা যাবে।",
+  "Seen in the new app": "নতুন অ্যাপে দেখা যায়",
+  "People on version 1.0.4 or newer, or in the browser, see this notice. Older versions do not show it.":
+    "যাদের অ্যাপ 1.0.4 বা তার পরের, আর যারা ব্রাউজারে চালায়, তারা এই নোটিশ দেখবে। পুরোনো ভার্সনে আসবে না।",
   "The server does not support this yet.": "সার্ভারে এই সুবিধা এখনো নেই।",
   "Show the notice on the home screen": "হোমে নোটিশ দেখান",
   "Title (Bangla)": "শিরোনাম (বাংলা)",

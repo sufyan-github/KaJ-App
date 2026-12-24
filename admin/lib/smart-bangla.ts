@@ -336,9 +336,9 @@ export const smartBangla: Record<string, string> = {
   Reliability: "ভরসার স্কোর",
 
   // Notice
-  "The app needs an update first": "আগে অ্যাপ আপডেট লাগবে",
-  "Today's app does not read this notice. It appears once a version that does is released.":
-    "এখনকার অ্যাপে এই নোটিশ দেখা যাবে না। নতুন ভার্সন রিলিজ হলে দেখাবে।",
+  "Seen in the new app": "নতুন অ্যাপে দেখা যায়",
+  "People on version 1.0.4 or newer, or in the browser, see this notice. Older versions do not show it.":
+    "যাদের অ্যাপ 1.0.4 বা তার পরের, আর যারা ব্রাউজারে চালায়, তারা এই নোটিশ দেখবে। পুরোনো ভার্সনে আসবে না।",
   "Show the notice on the home screen": "হোম স্ক্রিনে নোটিশ দেখান",
   "Title (Bangla)": "টাইটেল (বাংলা)",
   "Title (English, optional)": "টাইটেল (ইংরেজি, অপশনাল)",

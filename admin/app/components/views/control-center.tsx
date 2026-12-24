@@ -757,9 +757,9 @@ export function AppNotice() {
     >
       <div className="stack">
         <Banner
-          title={tr("The app needs an update first")}
+          title={tr("Seen in the new app")}
           description={tr(
-            "Today's app does not read this notice. It appears once a version that does is released.",
+            "People on version 1.0.4 or newer, or in the browser, see this notice. Older versions do not show it.",
           )}
         />
         {stored && (
