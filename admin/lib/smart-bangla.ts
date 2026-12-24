@@ -521,15 +521,19 @@ export const smartBangla: Record<string, string> = {
   Activate: "চালু করুন",
 
   // Sign-in
-  "KAAJ · OPERATIONS": "KAAJ · অ্যাডমিন",
-  "Keep local work moving.": "KAAJ চলুক স্মার্টলি।",
-  "Secure tools for the people supporting Rajshahi's workers and customers.":
-    "রাজশাহীর কর্মী আর কাস্টমারদের সাপোর্ট দেওয়ার সব টুল এক জায়গায়।",
+  "All of KAAJ, run from one place.": "KAAJ-এর সবকিছু, এক জায়গা থেকে।",
+  "Jobs, users, safety and payments across Rajshahi, in one view.":
+    "রাজশাহীর জব, ইউজার, সেফটি আর পেমেন্ট, সব এক ভিউতে।",
+  "Email and password": "ইমেইল ও পাসওয়ার্ড",
+  "6-digit code": "৬ সংখ্যার কোড",
+  "Show it": "দেখান",
+  "Hide it": "লুকান",
+  Electrician: "ইলেকট্রিশিয়ান",
+  Tutor: "টিউটর",
+  Cleaning: "ক্লিনিং",
+  Delivery: "ডেলিভারি",
   "Every operational action is recorded in the audit trail.":
     "প্রতিটা অ্যাকশন অ্যাক্টিভিটি লগে থাকে।",
-  "SECURE SIGN-IN ·": "সিকিউর সাইন-ইন ·",
-  "1 OF 2": "ধাপ ১/২",
-  "2 OF 2": "ধাপ ২/২",
   "Welcome back": "স্বাগতম",
   "Verify it’s you": "কোড দিয়ে কনফার্ম করুন",
   "Use your assigned operations account.":

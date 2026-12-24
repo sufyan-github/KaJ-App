@@ -40,7 +40,7 @@ import { humanize } from "./ui";
 import { KumoWords } from "./console-providers";
 
 const MENU_KEY = "kaaj.admin.menu";
-const GROUPS_KEY = "kaaj.admin.menu.closed";
+const GROUP_KEY = "kaaj.admin.menu.group";
 
 const ICONS: Record<ModuleKey, typeof TagIcon> = {
   flags: ToggleRightIcon,
@@ -90,15 +90,12 @@ function saveMenuOpen(open: boolean) {
   }
 }
 
-/** The menu groups this browser keeps closed. */
-function savedClosedGroups(): string[] {
+/** The one group this browser has open; "" when all are closed. */
+function savedOpenGroup(): string | null {
   try {
-    const saved: unknown = JSON.parse(
-      window.localStorage.getItem(GROUPS_KEY) ?? "[]",
-    );
-    return Array.isArray(saved) ? saved.map(String) : [];
+    return window.localStorage.getItem(GROUP_KEY);
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -163,14 +160,15 @@ export function ConsoleShell(props: ShellProps) {
 function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
-  const [closed, setClosed] = useState(savedClosedGroups);
+  // One group is open at a time; at first, the one with the screen on show.
+  const [openGroup, setOpenGroup] = useState(
+    () => savedOpenGroup() ?? current?.group ?? "",
+  );
   function toggle(key: string) {
-    const next = closed.includes(key)
-      ? closed.filter((item) => item !== key)
-      : [...closed, key];
-    setClosed(next);
+    const next = openGroup === key ? "" : key;
+    setOpenGroup(next);
     try {
-      window.localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+      window.localStorage.setItem(GROUP_KEY, next);
     } catch {
       // Not remembered in private browsing.
     }
@@ -190,7 +188,7 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
             const items = modules.filter((item) => item.group === group.key);
             if (!items.length) return null;
             // The icon-only rail has no headings to open, so it shows all.
-            const open = collapsed || !closed.includes(group.key);
+            const open = collapsed || openGroup === group.key;
             const listId = `menu-${group.key}`;
             return (
               <Sidebar.Group key={group.key}>
@@ -198,6 +196,7 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
                   <button
                     type="button"
                     className="menu-heading"
+                    data-current={current?.group === group.key || undefined}
                     aria-expanded={open}
                     aria-controls={listId}
                     onClick={() => toggle(group.key)}
@@ -207,10 +206,8 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
                   </button>
                 </Sidebar.GroupLabel>
                 <Sidebar.Menu id={listId}>
-                  {items
-                    // A closed group still shows the screen you are on.
-                    .filter(({ key }) => open || key === current?.key)
-                    .map(({ key, name }) => (
+                  {open &&
+                    items.map(({ key, name }) => (
                       <Sidebar.MenuButton
                         key={key}
                         icon={ICONS[key]}

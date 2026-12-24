@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
+// A first visit: the full menu, nothing remembered.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 const envelope = (data: unknown) => ({
   data,
   meta: { requestId: "e2e", serverTime: new Date().toISOString() },
@@ -92,6 +95,13 @@ async function open(page: Page, role = "ADMIN") {
 }
 const menu = (page: Page) =>
   page.getByRole("navigation", { name: "Main menu" });
+/** Opens the screen's menu group, then the screen. */
+async function go(page: Page, group: string, name: string) {
+  const heading = menu(page).getByRole("button", { name: group });
+  if ((await heading.getAttribute("aria-expanded")) === "false")
+    await heading.click();
+  await menu(page).getByRole("button", { name, exact: true }).click();
+}
 const REASON = "Agreed in the weekly review.";
 
 test("the menu collapses, stays collapsed after a reload and still works", async ({
@@ -117,6 +127,7 @@ test("on a phone the menu is a drawer that closes after a choice", async ({
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page);
   await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Control centre" }).click();
   await page.getByRole("button", { name: "Feature switches" }).click();
   await expect(page.getByRole("switch", { name: "Chat" })).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -133,7 +144,7 @@ test("a risky switch needs a reason and a tick before it is sent", async ({
     if (message.type() === "error") problems.push(message.text());
   });
   const sent = await open(page);
-  await menu(page).getByRole("button", { name: "Feature switches" }).click();
+  await go(page, "Control centre", "Feature switches");
   await page.getByRole("switch", { name: "Chat" }).click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", { name: "Turn off" });
@@ -160,7 +171,7 @@ test("a risky switch needs a reason and a tick before it is sent", async ({
 
 test("cancelling a switch changes nothing", async ({ page }) => {
   const sent = await open(page);
-  await menu(page).getByRole("button", { name: "Feature switches" }).click();
+  await go(page, "Control centre", "Feature switches");
   await page.getByRole("switch", { name: "Learn" }).click();
   await expect(page.getByRole("dialog").getByRole("slider")).toHaveValue("100");
   await page.getByRole("button", { name: "Go back" }).click();
@@ -172,9 +183,9 @@ test("a role that may only read cannot use the switches or edit rules", async ({
   page,
 }) => {
   await open(page, "FINANCE");
-  await menu(page).getByRole("button", { name: "Feature switches" }).click();
+  await go(page, "Control centre", "Feature switches");
   await expect(page.getByRole("switch", { name: "Chat" })).toBeDisabled();
-  await menu(page).getByRole("button", { name: "Fees and rules" }).click();
+  await go(page, "Control centre", "Fees and rules");
   await expect(
     page.getByText("Only an administrator can change these."),
   ).toBeVisible();
@@ -183,7 +194,7 @@ test("a role that may only read cannot use the switches or edit rules", async ({
 
 test("the home notice is written and previewed", async ({ page }) => {
   const sent = await open(page);
-  await menu(page).getByRole("button", { name: "App notice" }).click();
+  await go(page, "Control centre", "App notice");
   await page
     .getByRole("switch", { name: "Show the notice on the home screen" })
     .click();
@@ -205,9 +216,7 @@ test("editing a category keeps the fields that were not touched", async ({
   page,
 }) => {
   const sent = await open(page);
-  await menu(page)
-    .getByRole("button", { name: "Categories and skills" })
-    .click();
+  await go(page, "Control centre", "Categories and skills");
   await page.getByRole("button", { name: "Edit: Cleaning" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("English name").fill("Home cleaning");
@@ -225,7 +234,7 @@ test("switches look the same when the computer is in dark mode", async ({
   page,
 }) => {
   await open(page);
-  await menu(page).getByRole("button", { name: "Feature switches" }).click();
+  await go(page, "Control centre", "Feature switches");
   const colours = () =>
     Promise.all(
       ["Chat", "Learn"].map((name) =>
@@ -243,24 +252,26 @@ test("switches look the same when the computer is in dark mode", async ({
   await expect.poll(colours).toEqual(light);
 });
 
-test("menu groups close, stay closed and keep the open screen visible", async ({
+test("one menu group is open at a time, and it is remembered", async ({
   page,
 }) => {
   await open(page);
-  const group = menu(page).getByRole("button", { name: "Daily work" });
-  const jobs = menu(page).getByRole("button", { name: "Jobs", exact: true });
-  await expect(jobs).toBeVisible();
-  await group.click();
-  await expect(group).toHaveAttribute("aria-expanded", "false");
-  await expect(jobs).toHaveCount(0);
-  // The dashboard is the screen on show.
-  await expect(
-    menu(page).getByRole("button", { name: "Dashboard" }),
-  ).toBeVisible();
+  const group = (name: string) => menu(page).getByRole("button", { name });
+  const item = (name: string) =>
+    menu(page).getByRole("button", { name, exact: true });
+  // The dashboard is on show, so its group starts open.
+  await expect(group("Daily work")).toHaveAttribute("aria-expanded", "true");
+  await expect(item("Jobs")).toBeVisible();
+  await group("Control centre").click();
+  await expect(item("Feature switches")).toBeVisible();
+  await expect(group("Daily work")).toHaveAttribute("aria-expanded", "false");
+  await expect(item("Jobs")).toHaveCount(0);
   await page.reload();
-  await expect(group).toHaveAttribute("aria-expanded", "false");
-  await group.click();
-  await expect(jobs).toBeVisible();
+  await expect(item("Feature switches")).toBeVisible();
+  await expect(item("Jobs")).toHaveCount(0);
+  // Pressing the open group closes it.
+  await group("Control centre").click();
+  await expect(item("Feature switches")).toHaveCount(0);
 });
 
 test("an administrator posts a job as KAAJ team", async ({ page }) => {
@@ -278,7 +289,7 @@ test("an administrator posts a job as KAAJ team", async ({ page }) => {
     { id: "s-1", categoryId: "cat-1", nameEn: "Mopping", nameBn: "মোছা" },
     { id: "s-2", categoryId: "cat-2", nameEn: "Cooking", nameBn: "রান্না" },
   ]);
-  await menu(page).getByRole("button", { name: "Jobs", exact: true }).click();
+  await go(page, "Daily work", "Jobs");
   await page.getByRole("button", { name: "Add job" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Job title").fill("Festival stall helper");
@@ -338,7 +349,7 @@ test("only applications to KAAJ team's posts can be approved", async ({
       }),
     ),
   );
-  await menu(page).getByRole("button", { name: "Applications" }).click();
+  await go(page, "Daily work", "Applications");
   await expect(
     page.getByRole("row", { name: /Karim/ }).getByRole("button"),
   ).toHaveText(["Unstick"]);
@@ -353,4 +364,38 @@ test("only applications to KAAJ team's posts can be approved", async ({
   expect(sent).toEqual([
     { path: "applications/ours/approve", body: { reason: REASON } },
   ]);
+});
+
+test("sign-in: a complete code is sent by itself, and a refusal is shown", async ({
+  page,
+}) => {
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/session", (route) =>
+    route.fulfill({ status: 401, json: {} }),
+  );
+  await page.route("**/api/admin/login", (route) =>
+    route.fulfill(reply({ challengeToken: "challenge" })),
+  );
+  await page.route("**/api/admin/totp", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 401,
+      json: { error: { message: "That code is not right." } },
+    });
+  });
+  await page.goto("/");
+  await page.getByLabel("Email address").fill("ops@kaj.test");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("a-long-password");
+  await page.getByRole("button", { name: "Show it" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Continue securely" }).click();
+  const code = page.getByLabel("Authenticator code");
+  await code.pressSequentially("12345");
+  expect(sent).toEqual([]);
+  await code.press("6");
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "not right",
+  );
+  expect(sent).toEqual([{ challengeToken: "challenge", code: "123456" }]);
 });
