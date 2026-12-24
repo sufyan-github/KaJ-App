@@ -181,6 +181,24 @@ unused.
 
 To go back, set `BDAPPS_CONNECTION=gateway` and restore the notification URL.
 
+### Fixed-IP relay
+
+BDApps accepts single IP addresses only, not CIDR ranges (support, December
+2026), so a host with shared outbound ranges such as Render cannot call it
+directly. `infrastructure/bdapps-relay/setup.sh` turns a small Ubuntu server
+into a relay: Render → relay (one fixed IP) → BDApps.
+
+1. Point a DNS record at the server (DNS only, not proxied) and run
+   `sudo bash setup.sh <domain>`. It installs nginx, a certificate and a
+   firewall, prints the IP for the allow-list and saves the `BDAPPS_API_BASE`
+   value in `/root/kaaj-relay-url`. Treat that value as a secret.
+2. Keep `BDAPPS_CONNECTION=direct`. The notification URL stays on the API.
+3. Only the API host's outbound ranges may use the relay. When they change, run
+   the script again with `ALLOWED_RANGES="…"`.
+
+Use the server's own address, not a separately reserved one: outgoing calls
+leave from the former. Deleting the server loses the allow-listed IP.
+
 ## Deploy order (with the PHP gateway)
 
 1. Deploy the **PHP gateway first**. It accepts Nest calls with or without
