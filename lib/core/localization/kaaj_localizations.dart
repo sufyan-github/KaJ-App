@@ -6,6 +6,7 @@ import 'catalog_community.dart';
 import 'catalog_diary.dart';
 import 'catalog_home.dart';
 import 'catalog_ideas.dart';
+import 'catalog_work_card.dart';
 import 'generated_translation_catalog.dart';
 
 abstract final class KaajLocalizations {
@@ -26,7 +27,8 @@ abstract final class KaajLocalizations {
         communityTranslations[value] ??
         aiTranslations[value] ??
         homeTranslations[value] ??
-        diaryTranslations[value];
+        diaryTranslations[value] ??
+        workCardTranslations[value];
     if (translated != null) return _latinDigits(translated);
     final dynamicTranslation = _dynamicEnglish(value);
     return dynamicTranslation == value

@@ -488,6 +488,11 @@ class HomeShortcuts extends StatelessWidget {
           route: AppRoutes.workDiary,
         ),
         (
+          icon: Icons.badge_outlined,
+          label: 'কাজের কার্ড',
+          route: AppRoutes.workCard,
+        ),
+        (
           icon: Icons.event_available_outlined,
           label: 'বুকিং ও কাজ',
           route: AppRoutes.assignments,

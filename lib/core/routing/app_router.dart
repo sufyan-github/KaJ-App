@@ -44,6 +44,7 @@ import '../../features/trust_safety/presentation/attendance_screen.dart';
 import '../../features/trust_safety/presentation/dispute_screens.dart';
 import '../../features/trust_safety/presentation/safety_screens.dart';
 import '../../features/trust_safety/presentation/verification_screens.dart';
+import '../../features/work_card/presentation/work_card_screen.dart';
 import '../features/feature_gate.dart';
 import '../features/feature_switches.dart';
 import '../security/secure_screen.dart';
@@ -106,6 +107,7 @@ abstract final class AppRoutes {
   static const editProfile = '/profile/edit';
   static const jobAlerts = '/settings/job-alerts';
   static const workDiary = '/diary';
+  static const workCard = '/work-card';
   static const help = '/help';
   static const explore = '/explore';
   static const exploreLearn = '/explore?section=learn';
@@ -370,6 +372,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.workerProfilePath,
         builder: (context, state) =>
             PublicWorkerProfileScreen(workerId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.workCard,
+        builder: (context, state) => const WorkCardScreen(),
       ),
       GoRoute(
         path: AppRoutes.bookAgainPath,
@@ -640,6 +646,8 @@ bool isFreeRoute(String location, Set<String> freeModules) {
   if (isBusinessRoute(location)) return true;
   // Reading one's own diary never needs a subscription; writing does.
   if (location == AppRoutes.workDiary) return true;
+  // Nor does the work card: closing a public page must always be possible.
+  if (location == AppRoutes.workCard) return true;
   // AI screens: the server applies its own rules (subscribers-only idea
   // analysis answers SUBSCRIPTION_REQUIRED and the app explains it).
   if (_under(location, '/ai')) return true;
