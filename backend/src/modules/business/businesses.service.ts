@@ -170,7 +170,11 @@ export class BusinessesService {
     };
   }
 
-  async create(userId: string, input: CreateBusinessDto) {
+  async create(
+    userId: string,
+    input: CreateBusinessDto,
+    options: { unlimited?: boolean } = {},
+  ) {
     const owned = await this.prisma.businessMember.count({
       where: {
         user_id: userId,
@@ -179,7 +183,8 @@ export class BusinessesService {
         business: { deleted_at: null },
       },
     });
-    if (owned >= MAX_OWNED) throw businessErrors.limitReached();
+    if (!options.unlimited && owned >= MAX_OWNED)
+      throw businessErrors.limitReached();
     await this.assertReferences(input.categoryId, input.locationId);
     if (input.isPublic) this.assertPublishable(input);
     const business = await this.prisma.businessProfile.create({

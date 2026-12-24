@@ -80,6 +80,7 @@ import {
   FEATURE_SWITCHES,
   featureSwitch,
 } from "../feature-switches/feature-switches";
+import { isOfficialAccount } from "../official-content/official-account";
 
 /** Most rows one audit-log export returns. */
 export const AUDIT_EXPORT_MAX_ROWS = 5_000;
@@ -588,7 +589,14 @@ export class AdminOpsService {
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
       ...pageArgs(query),
       include: {
-        job: { select: { id: true, title: true, status: true } },
+        job: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            poster: { select: { email: true } },
+          },
+        },
         worker: { include: { profile: true } },
       },
     });
@@ -608,7 +616,13 @@ export class AdminOpsService {
         id: item.id,
         status: item.status,
         createdAt: item.created_at,
-        job: item.job,
+        job: {
+          id: item.job.id,
+          title: item.job.title,
+          status: item.job.status,
+        },
+        // Added from the console, so the console decides who gets it.
+        isOfficial: isOfficialAccount(item.job.poster),
         worker: {
           id: item.worker_user_id,
           name: item.worker.profile?.display_name ?? "Unknown",

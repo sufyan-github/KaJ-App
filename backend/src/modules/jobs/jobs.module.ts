@@ -28,5 +28,6 @@ import { JobAlertsModule } from "../job-alerts/job-alerts.module";
     RecurrenceService,
     RecurrenceRunner,
   ],
+  exports: [JobsService],
 })
 export class JobsModule {}

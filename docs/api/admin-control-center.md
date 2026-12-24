@@ -40,3 +40,19 @@ Every change is validated, needs a reason and `confirm`, and keeps a revision.
   how many days an account is suspended.
 - `app.notice` is the home notice. `GET /app/notice` (public) returns
   `{ "notice": null }` or `{ titleBn, titleEn, bodyBn, bodyEn, endsAt }`.
+
+## Adding content
+
+ADMIN and MODERATOR can add a job, a learning opportunity, a business, a public
+group and an event (`POST /admin/jobs`, `/learning-opportunities`,
+`/businesses`, `/community/groups`, `/sessions`). The fields and rules are the
+app's own, plus a `reason`. Everything is published at once.
+
+- It belongs to one "KAAJ টিম" account, made on first use. It has no phone or
+  password, so nobody can sign in as it, and nothing is posted in a real
+  person's name.
+- `POST /admin/applications/:id/approve` and `/decline` work only on that
+  account's jobs and learning. Anyone else's applications answer 404: hiring
+  stays the poster's decision.
+- Not there yet: reading chat messages sent to that account, recording learning
+  sessions for its learners, and women-only or private groups.

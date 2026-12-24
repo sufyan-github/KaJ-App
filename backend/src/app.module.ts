@@ -60,6 +60,7 @@ import { ModerationModule } from "./modules/moderation/moderation.module";
 import { RiskModule } from "./modules/risk/risk.module";
 import { FeatureSwitchGuard } from "./modules/feature-switches/feature-switch.guard";
 import { FeatureSwitchesModule } from "./modules/feature-switches/feature-switches.module";
+import { OfficialContentModule } from "./modules/official-content/official-content.module";
 import { SubscriptionGuard } from "./modules/subscriptions/subscription.guard";
 import { SubscriptionsModule } from "./modules/subscriptions/subscriptions.module";
 import { SafetyModule } from "./modules/safety/safety.module";
@@ -98,6 +99,7 @@ import { AiModule } from "./modules/ai/ai.module";
     AdminAuthModule,
     AdminOpsModule,
     FeatureSwitchesModule,
+    OfficialContentModule,
     AdminStaffModule,
     AdminDirectoryModule,
     PaymentsModule,
