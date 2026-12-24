@@ -45,7 +45,7 @@ test.beforeEach(async ({ page }) => {
 /** Opens the Learn module once a test has set up its routes. */
 async function openLearn(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Learn" }).click();
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
 }
 
 test("approves a mentor application showing what they will teach", async ({

@@ -41,6 +41,7 @@ import {
   FeatureSwitches,
   FeesAndRules,
 } from "./views/control-center";
+import { AddContent } from "./views/add-content";
 import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
@@ -1607,6 +1608,7 @@ function Jobs() {
             ),
           ]}
         />
+        <AddContent kind="job" onDone={reload} />
       </ListToolbar>
       <Summary count={data?.total ?? 0} label={tr("jobs")} />
       <DataTable headers={["Job", "Poster", "Status", "Activity", "Actions"]}>
@@ -1621,8 +1623,9 @@ function Jobs() {
               <Badge value={job.status} />
             </td>
             <td>
-              {job.applicationsCount} {tr("applications")} {tr("\u00B7")}{" "}
-              {job.assignmentsCount} {tr("assignments")}
+              {formatNumber(job.applicationsCount)} {tr("applications")}{" "}
+              {tr("\u00B7")} {formatNumber(job.assignmentsCount)}{" "}
+              {tr("assignments")}
             </td>
             <td className="actions">
               <Can route="POST jobs/:id/force-transition">
@@ -1732,6 +1735,7 @@ function Applications() {
       items: Array<{
         id: string;
         status: string;
+        isOfficial?: boolean;
         job: {
           title: string;
         };
@@ -1742,6 +1746,10 @@ function Applications() {
     }["items"][number]
   >("applications", { search });
   const [selected, setSelected] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<{
+    item: { id: string; job: { title: string }; worker: { name: string } };
+    approve: boolean;
+  } | null>(null);
   return (
     <State loading={loading} error={error}>
       <ListToolbar
@@ -1757,7 +1765,25 @@ function Applications() {
             <td>
               <Badge value={item.status} />
             </td>
-            <td>
+            <td className="actions">
+              {item.isOfficial && item.status === "PENDING" && (
+                <>
+                  <Can route="POST applications/:id/approve">
+                    <button
+                      onClick={() => setDeciding({ item, approve: true })}
+                    >
+                      {tr("Approve")}
+                    </button>
+                  </Can>
+                  <Can route="POST applications/:id/decline">
+                    <button
+                      onClick={() => setDeciding({ item, approve: false })}
+                    >
+                      {tr("Reject")}
+                    </button>
+                  </Can>
+                </>
+              )}
               <Can route="POST applications/:id/unstick">
                 <button
                   className="table-button"
@@ -1771,6 +1797,36 @@ function Applications() {
         ))}
       </DataTable>
       {more}
+      <p className="muted">
+        {tr(
+          "Only applications to KAAJ team's own posts can be approved here. For other jobs the customer chooses.",
+        )}
+      </p>
+      {deciding && (
+        <ReasonDialog
+          title={
+            deciding.approve ? "Approve application" : "Reject application"
+          }
+          confirmLabel={
+            deciding.approve ? "Approve application" : "Reject application"
+          }
+          extra={
+            <p>
+              <strong>{deciding.item.worker.name}</strong> ·{" "}
+              {deciding.item.job.title}
+            </p>
+          }
+          onClose={() => setDeciding(null)}
+          onConfirm={async (reason) => {
+            await adminApi(
+              `applications/${deciding.item.id}/${deciding.approve ? "approve" : "decline"}`,
+              json("POST", { reason }),
+            );
+            setDeciding(null);
+            await reload();
+          }}
+        />
+      )}
       {selected && (
         <ReasonDialog
           title={tr("Return application to pending")}
@@ -2038,6 +2094,7 @@ function CommunityGroups() {
             ["HIDDEN", "Hidden"],
           ]}
         />
+        <AddContent kind="group" onDone={reload} />
       </ListToolbar>
       <DataTable
         headers={[
@@ -2138,6 +2195,7 @@ function CommunitySessions() {
             ["EVENT", "Event"],
           ]}
         />
+        <AddContent kind="session" onDone={reload} />
       </ListToolbar>
       <DataTable
         headers={["Session", "Host", "Places", "Reports", "Status", "Actions"]}
@@ -2572,7 +2630,9 @@ function LearningOpportunities() {
         search={search}
         onSearch={setSearch}
         placeholder="Search opportunities"
-      />
+      >
+        <AddContent kind="learning" onDone={reload} />
+      </ListToolbar>
       <Summary count={data?.items.length ?? 0} label="learning opportunities" />
       <DataTable
         headers={[

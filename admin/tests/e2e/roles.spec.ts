@@ -117,7 +117,7 @@ test("SUPPORT can dry-run a campaign but has no send button", async ({
 
 test("Learn shows only the tabs the role can open", async ({ page }) => {
   await signInAs(page, "MODERATOR");
-  await nav(page).getByRole("button", { name: "Learn" }).click();
+  await nav(page).getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("tab")).toHaveCount(5);
   await expect(page.getByRole("button", { name: "New course" })).toHaveCount(0);
 });

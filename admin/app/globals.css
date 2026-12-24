@@ -104,6 +104,34 @@
     color: var(--lime);
     font-weight: 700;
   }
+  .menu-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .menu-heading:hover {
+    color: var(--ink);
+  }
+  .menu-heading:focus-visible {
+    outline: 2px solid var(--green);
+    border-radius: 4px;
+  }
+  .menu-heading svg {
+    transition: transform 0.15s;
+  }
+  .menu-heading[aria-expanded="false"] svg {
+    transform: rotate(-90deg);
+  }
+  .form-grid > .wide-field {
+    grid-column: 1 / -1;
+  }
   .console-account {
     display: flex;
     align-items: center;
@@ -1318,5 +1346,12 @@
   }
   .hint:empty {
     display: none;
+  }
+  .classic .list-toolbar .primary {
+    margin-left: auto;
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+    font-weight: 600;
   }
 }

@@ -242,3 +242,115 @@ test("switches look the same when the computer is in dark mode", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(colours).toEqual(light);
 });
+
+test("menu groups close, stay closed and keep the open screen visible", async ({
+  page,
+}) => {
+  await open(page);
+  const group = menu(page).getByRole("button", { name: "Daily work" });
+  const jobs = menu(page).getByRole("button", { name: "Jobs", exact: true });
+  await expect(jobs).toBeVisible();
+  await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await expect(jobs).toHaveCount(0);
+  // The dashboard is the screen on show.
+  await expect(
+    menu(page).getByRole("button", { name: "Dashboard" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await group.click();
+  await expect(jobs).toBeVisible();
+});
+
+test("an administrator posts a job as KAAJ team", async ({ page }) => {
+  const sent = await open(page);
+  const list = (path: string, items: unknown[]) =>
+    page.route(`**/api/admin/ops/${path}`, (route) =>
+      route.fulfill(reply({ items })),
+    );
+  await list("locations", [
+    { id: "area-1", type: "AREA", nameEn: "Motihar", nameBn: "মতিহার" },
+    { id: "thana-1", type: "THANA", nameEn: "Motihar", nameBn: "মতিহার" },
+    { id: "area-2", nameEn: "Closed", nameBn: "বন্ধ", isActive: false },
+  ]);
+  await list("skills", [
+    { id: "s-1", categoryId: "cat-1", nameEn: "Mopping", nameBn: "মোছা" },
+    { id: "s-2", categoryId: "cat-2", nameEn: "Cooking", nameBn: "রান্না" },
+  ]);
+  await menu(page).getByRole("button", { name: "Jobs", exact: true }).click();
+  await page.getByRole("button", { name: "Add job" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Job title").fill("Festival stall helper");
+  await dialog
+    .getByLabel("Details")
+    .fill("Help set up and look after a stall.");
+  await dialog.getByLabel("Category").selectOption("cat-1");
+  await expect(
+    dialog.getByLabel("Skill (optional)").locator("option"),
+  ).toHaveText(["Choose", "Mopping"]);
+  await dialog.getByLabel("Skill (optional)").selectOption("s-1");
+  await expect(dialog.getByLabel("Location").locator("option")).toHaveText([
+    "Choose",
+    "Motihar",
+    "Motihar (Thana)",
+  ]);
+  await dialog.getByLabel("Location").selectOption("area-1");
+  await dialog.getByLabel("Budget (BDT)").fill("500.50");
+  await dialog.getByLabel("Starts at").fill("2030-01-05T10:00");
+  await dialog.getByLabel("How many hours").fill("3");
+  await dialog.getByLabel("Required operational reason").fill(REASON);
+  await dialog.getByRole("button", { name: "Publish now" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent[0]).toMatchObject({
+    path: "jobs",
+    body: {
+      categoryId: "cat-1",
+      skillIds: ["s-1"],
+      locationId: "area-1",
+      budgetMinPoisha: "50050",
+      budgetMaxPoisha: "50050",
+      reason: REASON,
+    },
+  });
+  const { startsAt, endsAt } = sent[0]!.body as Record<string, string>;
+  expect(Date.parse(endsAt!) - Date.parse(startsAt!)).toBe(3 * 3_600_000);
+});
+
+test("only applications to KAAJ team's posts can be approved", async ({
+  page,
+}) => {
+  const sent = await open(page);
+  await page.route("**/api/admin/ops/applications?*", (route) =>
+    route.fulfill(
+      reply({
+        nextCursor: null,
+        items: [
+          ["ours", true, "Rahim"],
+          ["theirs", false, "Karim"],
+        ].map(([id, isOfficial, name]) => ({
+          id,
+          isOfficial,
+          status: "PENDING",
+          job: { title: "Stall helper" },
+          worker: { name },
+        })),
+      }),
+    ),
+  );
+  await menu(page).getByRole("button", { name: "Applications" }).click();
+  await expect(
+    page.getByRole("row", { name: /Karim/ }).getByRole("button"),
+  ).toHaveText(["Unstick"]);
+  await page
+    .getByRole("row", { name: /Rahim/ })
+    .getByRole("button", { name: "Approve" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Required operational reason").fill(REASON);
+  await dialog.getByRole("button", { name: "Approve application" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent).toEqual([
+    { path: "applications/ours/approve", body: { reason: REASON } },
+  ]);
+});

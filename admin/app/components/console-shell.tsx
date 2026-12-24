@@ -3,6 +3,7 @@ import { Button, Sidebar, useSidebar } from "@cloudflare/kumo";
 import {
   BellIcon,
   BriefcaseIcon,
+  CaretDownIcon,
   ChartBarIcon,
   ClockCounterClockwiseIcon,
   CreditCardIcon,
@@ -39,6 +40,7 @@ import { humanize } from "./ui";
 import { KumoWords } from "./console-providers";
 
 const MENU_KEY = "kaaj.admin.menu";
+const GROUPS_KEY = "kaaj.admin.menu.closed";
 
 const ICONS: Record<ModuleKey, typeof TagIcon> = {
   flags: ToggleRightIcon,
@@ -85,6 +87,18 @@ function saveMenuOpen(open: boolean) {
     window.localStorage.setItem(MENU_KEY, open ? "open" : "collapsed");
   } catch {
     // Private browsing: the menu still works, it is just not remembered.
+  }
+}
+
+/** The menu groups this browser keeps closed. */
+function savedClosedGroups(): string[] {
+  try {
+    const saved: unknown = JSON.parse(
+      window.localStorage.getItem(GROUPS_KEY) ?? "[]",
+    );
+    return Array.isArray(saved) ? saved.map(String) : [];
+  } catch {
+    return [];
   }
 }
 
@@ -149,6 +163,18 @@ export function ConsoleShell(props: ShellProps) {
 function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
+  const [closed, setClosed] = useState(savedClosedGroups);
+  function toggle(key: string) {
+    const next = closed.includes(key)
+      ? closed.filter((item) => item !== key)
+      : [...closed, key];
+    setClosed(next);
+    try {
+      window.localStorage.setItem(GROUPS_KEY, JSON.stringify(next));
+    } catch {
+      // Not remembered in private browsing.
+    }
+  }
   return (
     <Sidebar>
       <Sidebar.Header>
@@ -163,26 +189,43 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
           {MODULE_GROUPS.map((group) => {
             const items = modules.filter((item) => item.group === group.key);
             if (!items.length) return null;
+            // The icon-only rail has no headings to open, so it shows all.
+            const open = collapsed || !closed.includes(group.key);
+            const listId = `menu-${group.key}`;
             return (
               <Sidebar.Group key={group.key}>
-                <Sidebar.GroupLabel>{tr(group.name)}</Sidebar.GroupLabel>
-                <Sidebar.Menu>
-                  {items.map(({ key, name }) => (
-                    <Sidebar.MenuButton
-                      key={key}
-                      icon={ICONS[key]}
-                      active={current?.key === key}
-                      aria-current={current?.key === key ? "page" : undefined}
-                      aria-label={tr(name)}
-                      tooltip={tr(name)}
-                      onClick={() => {
-                        onSelect(key);
-                        setOpenMobile(false);
-                      }}
-                    >
-                      {tr(name)}
-                    </Sidebar.MenuButton>
-                  ))}
+                <Sidebar.GroupLabel>
+                  <button
+                    type="button"
+                    className="menu-heading"
+                    aria-expanded={open}
+                    aria-controls={listId}
+                    onClick={() => toggle(group.key)}
+                  >
+                    <span>{tr(group.name)}</span>
+                    <CaretDownIcon aria-hidden="true" />
+                  </button>
+                </Sidebar.GroupLabel>
+                <Sidebar.Menu id={listId}>
+                  {items
+                    // A closed group still shows the screen you are on.
+                    .filter(({ key }) => open || key === current?.key)
+                    .map(({ key, name }) => (
+                      <Sidebar.MenuButton
+                        key={key}
+                        icon={ICONS[key]}
+                        active={current?.key === key}
+                        aria-current={current?.key === key ? "page" : undefined}
+                        aria-label={tr(name)}
+                        tooltip={tr(name)}
+                        onClick={() => {
+                          onSelect(key);
+                          setOpenMobile(false);
+                        }}
+                      >
+                        {tr(name)}
+                      </Sidebar.MenuButton>
+                    ))}
                 </Sidebar.Menu>
               </Sidebar.Group>
             );
