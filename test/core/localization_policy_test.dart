@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/core/localization/catalog_ai.dart';
 import 'package:kaaj/core/localization/catalog_business.dart';
 import 'package:kaaj/core/localization/catalog_community.dart';
+import 'package:kaaj/core/localization/catalog_diary.dart';
 import 'package:kaaj/core/localization/catalog_home.dart';
 import 'package:kaaj/core/localization/catalog_ideas.dart';
 import 'package:kaaj/core/localization/generated_translation_catalog.dart';
@@ -44,6 +45,7 @@ void main() {
       ...communityTranslations,
       ...aiTranslations,
       ...homeTranslations,
+      ...diaryTranslations,
     }.entries) {
       expect(
         entry.value,
@@ -61,6 +63,7 @@ void main() {
       communityTranslations,
       aiTranslations,
       homeTranslations,
+      diaryTranslations,
     ];
     final seen = <String>{};
     for (final catalog in catalogs) {

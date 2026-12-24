@@ -10,6 +10,7 @@ import 'app.dart';
 import 'core/config/app_environment.dart';
 import 'core/localization/locale_controller.dart';
 import 'features/chat/data/chat_repository.dart';
+import 'features/diary/data/diary_store.dart';
 import 'features/onboarding/data/onboarding_repository.dart';
 
 Future<void> bootstrap() async {
@@ -21,6 +22,7 @@ Future<void> bootstrap() async {
   await Hive.initFlutter();
   await Hive.openBox<dynamic>(onboardingBoxName);
   await Hive.openBox<dynamic>(chatBoxName);
+  await Hive.openBox<dynamic>(diaryBoxName);
   await Hive.openBox<dynamic>(localePreferencesBoxName);
   final environment = AppEnvironment.current();
 

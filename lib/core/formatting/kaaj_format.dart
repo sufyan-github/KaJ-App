@@ -72,6 +72,17 @@ abstract final class KFormat {
         '${DateFormat.jm(locale).format(local)}';
   }
 
+  /// `December 2026` / `ডিসেম্বর ২০২৬`
+  static String month(BuildContext context, DateTime value) =>
+      DateFormat.yMMMM(_intlLocale(_language(context))).format(value);
+
+  /// `24 December` / `২৪ ডিসেম্বর`, for a calendar day without a time zone.
+  static String dayOfMonth(BuildContext context, DateTime value) =>
+      DateFormat('d MMMM', _intlLocale(_language(context))).format(value);
+
+  static String weekdayShort(BuildContext context, DateTime value) =>
+      DateFormat.E(_intlLocale(_language(context))).format(value);
+
   /// "Until 31 December" / "৩১ ডিসেম্বর পর্যন্ত".
   static String until(BuildContext context, DateTime value) {
     final language = _language(context);

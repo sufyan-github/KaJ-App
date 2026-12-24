@@ -10,6 +10,7 @@ import '../../../../core/network/api_locale.dart';
 import '../../../../core/session/user_session.dart';
 import '../../../../core/storage/session_token_store.dart';
 import '../../../chat/data/chat_repository.dart';
+import '../../../diary/data/diary_store.dart';
 import '../../../onboarding/data/onboarding_repository.dart';
 import '../../data/datasources/auth_remote_data_source.dart';
 import '../../data/repositories/auth_repository_impl.dart';
@@ -58,7 +59,8 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 /// Per-person Hive boxes cleared on sign-out. Language preferences and the
 /// catalog cache are shared and stay.
 final userDataCleanerProvider = Provider<UserDataCleaner>(
-  (ref) => const UserDataCleaner([onboardingBoxName, chatBoxName]),
+  (ref) =>
+      const UserDataCleaner([onboardingBoxName, chatBoxName, diaryBoxName]),
 );
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(

@@ -720,6 +720,11 @@ class HomeShortcuts extends StatelessWidget {
     final items = <({IconData icon, String label, String route})>[
       if (isWorker) ...[
         (
+          icon: Icons.menu_book_rounded,
+          label: 'কাজের খাতা',
+          route: AppRoutes.workDiary,
+        ),
+        (
           icon: Icons.event_available_outlined,
           label: 'বুকিং ও কাজ',
           route: AppRoutes.assignments,

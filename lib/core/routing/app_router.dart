@@ -15,6 +15,7 @@ import '../../features/bootstrap/presentation/screens/splash_screen.dart';
 import '../../features/business/business_routes.dart';
 import '../../features/chat/presentation/screens/chat_screens.dart';
 import '../../features/community/community_routes.dart';
+import '../../features/diary/presentation/diary_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/help/presentation/help_centre_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
@@ -102,6 +103,7 @@ abstract final class AppRoutes {
   static const jobDetailPath = '/jobs/:id';
   static const editProfile = '/profile/edit';
   static const jobAlerts = '/settings/job-alerts';
+  static const workDiary = '/diary';
   static const help = '/help';
   static const explore = '/explore';
   static const exploreLearn = '/explore?section=learn';
@@ -283,6 +285,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.subscription,
         builder: (context, state) => const SubscriptionScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workDiary,
+        builder: (context, state) => const DiaryScreen(),
       ),
       GoRoute(
         path: AppRoutes.jobPayments,
@@ -624,6 +630,8 @@ bool isFreeRoute(String location, Set<String> freeModules) {
   final learn = freeModules.contains('LEARN');
   final community = freeModules.contains('COMMUNITY');
   if (isBusinessRoute(location)) return true;
+  // Reading one's own diary never needs a subscription; writing does.
+  if (location == AppRoutes.workDiary) return true;
   // AI screens: the server applies its own rules (subscribers-only idea
   // analysis answers SUBSCRIPTION_REQUIRED and the app explains it).
   if (_under(location, '/ai')) return true;

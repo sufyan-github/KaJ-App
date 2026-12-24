@@ -109,6 +109,20 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 ),
                 const SizedBox(height: KSpacing.md),
               ],
+              if (!auth.subscriptionAccess) ...[
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.menu_book_rounded,
+                      color: KColors.primary,
+                    ),
+                    title: const KLocalizedText('কাজের খাতা'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.workDiary),
+                  ),
+                ),
+                const SizedBox(height: KSpacing.sm),
+              ],
               // Learning never needs a subscription.
               if (!auth.subscriptionAccess &&
                   auth.freeModules.contains('LEARN') &&
