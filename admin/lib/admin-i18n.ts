@@ -1,10 +1,13 @@
+import { controlCenterBangla } from "./control-center-bangla";
 import { generatedAdminBangla } from "./generated-admin-translations";
+import { smartBangla } from "./smart-bangla";
 
 export type AdminLocale = "bn" | "en";
 
 let activeLocale: AdminLocale = "en";
 
 const reviewedBangla: Record<string, string> = {
+  ...controlCenterBangla,
   Active: "সক্রিয়",
   Actioned: "ব্যবস্থা নেওয়া হয়েছে",
   Admin: "প্রশাসক",
@@ -113,7 +116,6 @@ const reviewedBangla: Record<string, string> = {
   "Rules apply only when subscriptions_enabled reaches full rollout":
     "subscriptions_enabled সম্পূর্ণভাবে চালু হলেই নিয়মগুলো প্রযোজ্য হবে",
   Feature: "সুবিধা",
-  "Subscription required": "সাবস্ক্রিপশন আবশ্যক",
   "Rule status": "নিয়মের অবস্থা",
   Yes: "হ্যাঁ",
   No: "না",
@@ -205,18 +207,19 @@ export function getActiveAdminLocale(): AdminLocale {
 
 export function tr(value: string): string {
   if (activeLocale !== "bn" || value.length === 0) return value;
-  const exact = reviewedBangla[value] ?? generatedAdminBangla[value];
+  const exact =
+    smartBangla[value] ?? reviewedBangla[value] ?? generatedAdminBangla[value];
   if (exact) return exact;
 
   const patterns: Array<[RegExp, string]> = [
-    [/^Confirm (.+)$/u, "নিশ্চিত করুন: $1"],
-    [/^Decide risk item for (.+)$/u, "$1-এর ঝুঁকি সিদ্ধান্ত নিন"],
-    [/^Force transition: (.+)$/u, "অবস্থা জোর করে বদলান: $1"],
-    [/^Resolve dispute: (.+)$/u, "বিরোধ নিষ্পত্তি করুন: $1"],
-    [/^Review report: (.+)$/u, "রিপোর্ট পর্যালোচনা করুন: $1"],
-    [/^(.+) (.+) verification$/u, "$1 · $2 যাচাইকরণ"],
-    [/^(.+) moderation step$/u, "$1 নিয়ন্ত্রণ ধাপ"],
-    [/^(\d+) recipients match this segment$/u, "এই গ্রুপে $1 জন প্রাপক আছেন"],
+    [/^Confirm (.+)$/u, "কনফার্ম করুন: $1"],
+    [/^Decide risk item for (.+)$/u, "রিস্ক সিদ্ধান্ত: $1"],
+    [/^Force transition: (.+)$/u, "স্ট্যাটাস চেঞ্জ: $1"],
+    [/^Resolve dispute: (.+)$/u, "ডিসপিউট সমাধান: $1"],
+    [/^Review report: (.+)$/u, "রিপোর্ট রিভিউ: $1"],
+    [/^(.+) (.+) verification$/u, "$1 · $2 ভেরিফিকেশন"],
+    [/^(.+) moderation step$/u, "মডারেশন স্টেপ: $1"],
+    [/^(\d+) recipients match this segment$/u, "$1 জন ইউজার পাবেন"],
   ];
   for (const [pattern, replacement] of patterns) {
     if (pattern.test(value)) return value.replace(pattern, replacement);

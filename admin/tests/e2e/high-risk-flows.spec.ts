@@ -347,29 +347,23 @@ test("resolve dispute captures resolution, refund and final job state", async ({
     .toMatchObject({ refundPoisha: 5000, jobStatus: "COMPLETED" });
 });
 
-test("platform fee change requires diff preview and confirmation", async ({
+test("a platform fee change needs a reason, a tick and shows the diff", async ({
   page,
 }) => {
   let requestBody: Record<string, unknown> | null = null;
+  const value = {
+    feeBps: 800,
+    minFeePoisha: 0,
+    maxFeePoisha: null,
+    payer: "worker",
+    currency: "BDT",
+  };
   await fulfill(page, "config", {
     items: [
-      {
-        key: "platform.fees",
-        value: { feeBps: 800, payer: "worker" },
-        updatedAt: "2026-09-02T00:00:00.000Z",
-      },
+      { key: "platform.fees", value, updatedAt: "2026-09-02T00:00:00.000Z" },
     ],
     revisions: [],
   });
-  await page.route("**/api/admin/ops/config/platform.fees/preview", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(
-        envelope({ changedFields: ["feeBps"], requiresConfirmation: true }),
-      ),
-    }),
-  );
   await page.route("**/api/admin/ops/config/platform.fees", async (route) => {
     requestBody = route.request().postDataJSON();
     await route.fulfill({
@@ -381,24 +375,28 @@ test("platform fee change requires diff preview and confirmation", async ({
     });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Configuration" }).click();
-  await page.getByLabel("JSON value").fill('{"feeBps":900,"payer":"worker"}');
-  // No reason, no preview: the reason is written to the audit row.
+  await page.getByRole("button", { name: "Fees and rules" }).click();
+  await page.getByRole("button", { name: "Edit: Platform fee" }).click();
+  const save = page.getByRole("button", { name: "Save change" });
+  const fee = page.getByLabel("Fee (%)", { exact: true });
+  await fee.fill("101");
+  await expect(page.getByText("Allowed: 0 – 100")).toBeVisible();
+  await fee.fill("9");
   await expect(
-    page.getByRole("button", { name: "Preview diff" }),
-  ).toBeDisabled();
+    page.getByRole("region", { name: "What will change" }),
+  ).toContainText("8 % → 9 %");
   await page
     .getByLabel("Required operational reason")
     .fill("Fee change agreed in the weekly review.");
-  await page.getByRole("button", { name: "Preview diff" }).click();
-  await expect(page.getByText("feeBps", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Confirm change" }).click();
+  await expect(save).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await save.click();
   await expect
     .poll(() => requestBody)
     .toMatchObject({
       confirm: true,
-      value: { feeBps: 900 },
-      reason: "Fee change agreed in the weekly review.",
+      expectedUpdatedAt: "2026-09-02T00:00:00.000Z",
+      value: { ...value, feeBps: 900 },
     });
 });
 

@@ -1,0 +1,3 @@
+/* Order matters: Kumo's utilities win over the console's own styles, and
+ * those win over Kumo's element reset. */
+@layer properties, theme, base, console, components, utilities;

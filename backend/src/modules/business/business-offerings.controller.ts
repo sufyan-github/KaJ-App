@@ -18,6 +18,8 @@ import { AccessTokenClaims } from "../auth/auth-token.service";
 import { BusinessOfferingsService } from "./business-offerings.service";
 import { BusinessesService } from "./businesses.service";
 import { CreateOfferingDto, UpdateOfferingDto } from "./dto/offering.dto";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const EDITORS = [BusinessMemberRole.OWNER, BusinessMemberRole.MANAGER];
 
@@ -31,6 +33,7 @@ export class BusinessOfferingsController {
   ) {}
 
   @Get("offerings")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.authenticated())
   list(
     @CurrentUser() claims: AccessTokenClaims,
@@ -40,6 +43,7 @@ export class BusinessOfferingsController {
   }
 
   @Post("offerings")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.businessMember({ roles: EDITORS }))
   create(
     @CurrentUser() claims: AccessTokenClaims,
@@ -50,6 +54,7 @@ export class BusinessOfferingsController {
   }
 
   @Patch("offerings/:offeringId")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.businessMember({ roles: EDITORS }))
   update(
     @CurrentUser() claims: AccessTokenClaims,

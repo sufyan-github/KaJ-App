@@ -30,6 +30,8 @@ import {
 import { IdeaRolesService } from "./idea-roles.service";
 import { IdeaTeamService } from "./idea-team.service";
 import { IdeasService } from "./ideas.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const uuid = () => new ParseUUIDPipe();
 
@@ -257,6 +259,7 @@ export class IdeasController {
   }
 
   @Post("ideas/:id/convert")
+  @RequiresFeature(FeatureSwitches.business)
   @Policy(Policies.ideaOwner())
   convert(
     @CurrentUser() claims: AccessTokenClaims,

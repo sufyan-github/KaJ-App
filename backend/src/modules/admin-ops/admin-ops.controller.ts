@@ -335,7 +335,7 @@ export class AdminOpsController {
 
   @Post("config/:key/preview")
   @Policy(Policies.public())
-  @AdminRoles(AdminRole.ADMIN, AdminRole.FINANCE)
+  @AdminRoles(AdminRole.ADMIN)
   previewConfig(
     @Param("key") key: string,
     @Body() body: ConfigChangeDto,
@@ -347,7 +347,7 @@ export class AdminOpsController {
 
   @Put("config/:key")
   @Policy(Policies.public())
-  @AdminRoles(AdminRole.ADMIN, AdminRole.FINANCE)
+  @AdminRoles(AdminRole.ADMIN)
   updateConfig(
     @Param("key") key: string,
     @Body() body: ConfigChangeDto,

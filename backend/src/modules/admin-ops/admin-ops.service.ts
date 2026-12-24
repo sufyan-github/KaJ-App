@@ -76,6 +76,11 @@ import { LedgerService } from "../payments/ledger.service";
 import { PaymentsService } from "../payments/payments.service";
 import { planDisputeAllocation } from "../disputes/dispute-ledger";
 import { randomUUID } from "node:crypto";
+import {
+  FEATURE_SWITCHES,
+  featureSwitch,
+} from "../feature-switches/feature-switches";
+import { isOfficialAccount } from "../official-content/official-account";
 
 /** Most rows one audit-log export returns. */
 export const AUDIT_EXPORT_MAX_ROWS = 5_000;
@@ -584,7 +589,14 @@ export class AdminOpsService {
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
       ...pageArgs(query),
       include: {
-        job: { select: { id: true, title: true, status: true } },
+        job: {
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            poster: { select: { email: true } },
+          },
+        },
         worker: { include: { profile: true } },
       },
     });
@@ -604,7 +616,13 @@ export class AdminOpsService {
         id: item.id,
         status: item.status,
         createdAt: item.created_at,
-        job: item.job,
+        job: {
+          id: item.job.id,
+          title: item.job.title,
+          status: item.job.status,
+        },
+        // Added from the console, so the console decides who gets it.
+        isOfficial: isOfficialAccount(item.job.poster),
         worker: {
           id: item.worker_user_id,
           name: item.worker.profile?.display_name ?? "Unknown",
@@ -1403,14 +1421,24 @@ export class AdminOpsService {
       null,
       context,
     );
+    // Only switches the code obeys; a row nothing reads is not offered.
     return {
-      items: items.map((item) => ({
-        key: item.key,
-        isEnabled: item.is_enabled,
-        rolloutPercent: item.rollout_percent,
-        payload: item.payload_json,
-        updatedAt: item.updated_at,
-      })),
+      items: FEATURE_SWITCHES.map((definition) => {
+        const row = items.find((item) => item.key === definition.key);
+        return {
+          key: definition.key,
+          group: definition.group,
+          supportsRollout: definition.supportsRollout,
+          needsConfirmation: definition.needsConfirmation,
+          isEnabled: row
+            ? row.is_enabled &&
+              (row.rollout_percent >= 100 ||
+                (definition.supportsRollout && row.rollout_percent > 0))
+            : definition.defaultOn,
+          rolloutPercent: row?.rollout_percent ?? 100,
+          updatedAt: row?.updated_at ?? null,
+        };
+      }),
     };
   }
 
@@ -1420,18 +1448,37 @@ export class AdminOpsService {
     actor: AdminActor,
     context: AdminRequestContext,
   ) {
+    const definition = featureSwitch(key);
+    if (!definition) throw new NotFoundException();
+    if (definition.needsConfirmation && !input.confirm)
+      throw new ConflictException("This switch requires confirmation.");
+    if (input.isEnabled && input.rolloutPercent < 1)
+      throw new BadRequestException("Turn the switch off instead of using 0%.");
+    if (
+      input.isEnabled &&
+      !definition.supportsRollout &&
+      input.rolloutPercent !== 100
+    )
+      throw new BadRequestException(
+        "This switch is for everyone: it can't be turned on for a part.",
+      );
     const current = await this.prisma.featureFlag.findUnique({
       where: { key },
     });
-    if (!current) throw new NotFoundException();
+    if (
+      input.expectedUpdatedAt !== undefined &&
+      (current?.updated_at.toISOString() ?? null) !== input.expectedUpdatedAt
+    )
+      throw new ConflictException("The switch changed since you opened it.");
+    const data = {
+      is_enabled: input.isEnabled,
+      rollout_percent: input.rolloutPercent,
+    };
     const updated = await this.prisma.$transaction(async (transaction) => {
-      const item = await transaction.featureFlag.update({
+      const item = await transaction.featureFlag.upsert({
         where: { key },
-        data: {
-          is_enabled: input.isEnabled,
-          rollout_percent: input.rolloutPercent,
-          payload_json: input.payload as Prisma.InputJsonValue | undefined,
-        },
+        create: { key, ...data },
+        update: data,
       });
       await transaction.auditLog.create({
         data: this.auditData(
@@ -1441,8 +1488,8 @@ export class AdminOpsService {
           null,
           {
             key,
-            isEnabled: current.is_enabled,
-            rolloutPercent: current.rollout_percent,
+            isEnabled: current?.is_enabled ?? definition.defaultOn,
+            rolloutPercent: current?.rollout_percent ?? 100,
           },
           {
             key,

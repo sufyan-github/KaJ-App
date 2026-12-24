@@ -74,7 +74,7 @@ test("verifies a registered business, showing its licence", async ({
     page,
     "verification-requests/request-b1/decision",
   );
-  await openModule(page, /^\d+ Business$/);
+  await openModule(page, /^Business$/);
   const row = page.getByRole("row", { name: /Monira Sultana/ });
   await expect(row).toContainText("Padma Agro Traders");
   await expect(row).toContainText("RAJ-2026-04567");
@@ -101,7 +101,7 @@ test("adds a sub-sector to the taxonomy", async ({ page }) => {
       },
     ],
   });
-  await openModule(page, /^\d+ Business$/);
+  await openModule(page, /^Business$/);
   await page.getByRole("tab", { name: "Sectors" }).click();
   await expect(
     page.getByRole("row", { name: /Agriculture and farming/ }),
@@ -168,7 +168,7 @@ test("hides a reported idea without touching the account, and restores it", asyn
   });
   const decision = await capture(page, "reports/report-1/decision");
   const restore = await capture(page, "content/BUSINESS/business-9/restore");
-  await openModule(page, /^\d+ Safety reports$/);
+  await openModule(page, /^Safety reports$/);
   const ideaRow = page.getByRole("row", { name: /Promises to double/ });
   await expect(ideaRow).toContainText("Investment club");
   await ideaRow.getByRole("button", { name: "Decide" }).click();
@@ -232,7 +232,7 @@ test("shows the priority safety queue with time to first action", async ({
     total: 1,
     items: [item("urgent-1", {})],
   });
-  await openModule(page, /^\d+ Safety reports$/);
+  await openModule(page, /^Safety reports$/);
   await expect(page.getByRole("row", { name: /Report all-1/ })).toBeVisible();
   await page.getByLabel("Priority safety queue only").check();
   const row = page.getByRole("row", { name: /Report urgent-1/ });
@@ -293,7 +293,7 @@ test("community admin: hides a group, shows sessions, removes an ambassador", as
   });
   const hide = await capture(page, "content/GROUP/group-1/hide");
   const role = await capture(page, "community/groups/group-1/members/u2/role");
-  await openModule(page, /^\d+ Community$/);
+  await openModule(page, /^Community$/);
   const row = page.getByRole("row", { name: /Boalia electricians/ });
   await expect(row).toContainText("Rehana Parvin");
   await expect(row).toContainText("Tuhin Ahmed");

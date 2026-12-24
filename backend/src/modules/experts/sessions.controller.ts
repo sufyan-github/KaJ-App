@@ -30,6 +30,8 @@ import {
 } from "./dto/session.dto";
 import { SessionsService } from "./sessions.service";
 import { Idempotent } from "../../common/idempotency/idempotency";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 const uuid = () => new ParseUUIDPipe();
 
@@ -40,6 +42,7 @@ export class SessionsController {
   constructor(private readonly sessions: SessionsService) {}
 
   @Get("experts/:userId/slots")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   slots(
     @CurrentUser() claims: AccessTokenClaims,
@@ -50,6 +53,7 @@ export class SessionsController {
   }
 
   @Post("sessions/consultations")
+  @RequiresFeature(FeatureSwitches.learn)
   @Idempotent("consultation-book")
   @UserRateLimit("consultation-hold")
   @Policy(Policies.authenticated())
@@ -61,6 +65,7 @@ export class SessionsController {
   }
 
   @Post("sessions")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   create(
     @CurrentUser() claims: AccessTokenClaims,
@@ -109,6 +114,7 @@ export class SessionsController {
 
   /** P3.5: RSVP to a group session (a place, or the waitlist). */
   @Post("sessions/:id/rsvp")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   rsvp(
     @CurrentUser() claims: AccessTokenClaims,
@@ -129,6 +135,7 @@ export class SessionsController {
   }
 
   @Post("sessions/:id/publish")
+  @RequiresFeature(FeatureSwitches.community)
   @Policy(Policies.authenticated())
   publish(
     @CurrentUser() claims: AccessTokenClaims,
@@ -138,6 +145,7 @@ export class SessionsController {
   }
 
   @Post("sessions/:id/invite")
+  @RequiresFeature(FeatureSwitches.community)
   @UserRateLimit("invite")
   @Policy(Policies.authenticated())
   invite(

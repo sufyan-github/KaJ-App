@@ -75,7 +75,11 @@ export class GroupsService {
     return this.userBlocks ?? new UserBlocksService(this.prisma);
   }
 
-  async create(userId: string, input: CreateGroupDto) {
+  async create(
+    userId: string,
+    input: CreateGroupDto,
+    options: { unlimited?: boolean } = {},
+  ) {
     const profile = await this.prisma.profile.findUnique({
       where: { user_id: userId },
       select: { trust_level: true, gender: true },
@@ -87,7 +91,8 @@ export class GroupsService {
     const created = await this.prisma.communityGroup.count({
       where: { created_by_user_id: userId, deleted_at: null },
     });
-    if (created >= MAX_CREATED) throw communityErrors.limit();
+    if (!options.unlimited && created >= MAX_CREATED)
+      throw communityErrors.limit();
     await this.assertReferences(input.locationId, input.categoryId);
     const now = new Date();
     const group = await this.prisma.communityGroup.create({

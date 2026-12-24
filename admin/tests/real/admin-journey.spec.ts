@@ -35,15 +35,16 @@ test("an operator signs in, suspends and restores a job, and sees it in the audi
     jobTitle: string;
   };
 
-  // Password, then authenticator code, against the real API.
+  // Password, then authenticator code (sent once complete), for real.
   await page.goto("/");
   await page.getByLabel("Email address").fill(required("ADMIN_SEED_EMAIL"));
-  await page.getByLabel("Password").fill(required("ADMIN_SEED_PASSWORD"));
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(required("ADMIN_SEED_PASSWORD"));
   await page.getByRole("button", { name: "Continue securely" }).click();
   await page
     .getByLabel("Authenticator code")
     .fill(totp(required("ADMIN_SEED_TOTP_SECRET")));
-  await page.getByRole("button", { name: "Open operations" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   // The job list comes from the database through the API.
@@ -76,6 +77,25 @@ test("an operator signs in, suspends and restores a job, and sees it in the audi
   await expect(row).toContainText("Applications open");
 
   // Both changes are in the audit trail.
+  // A switch in the control centre is saved by the real API, both ways.
+  const featured = page.getByRole("switch", { name: "Featured jobs" });
+  await page.getByRole("button", { name: "Control centre" }).click();
+  await page.getByRole("button", { name: "Feature switches" }).click();
+  for (const [action, on] of [
+    ["Turn off", false],
+    ["Turn on", true],
+  ] as const) {
+    await featured.click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByLabel("Required operational reason")
+      .fill("Checked by the real admin journey.");
+    await dialog.getByRole("button", { name: action }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(featured).toBeChecked({ checked: on });
+  }
+
+  await page.getByRole("button", { name: "System" }).click();
   await page.getByRole("button", { name: "Audit trail" }).click();
   await expect(
     page

@@ -58,6 +58,9 @@ import { DisputesModule } from "./modules/disputes/disputes.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
 import { ModerationModule } from "./modules/moderation/moderation.module";
 import { RiskModule } from "./modules/risk/risk.module";
+import { FeatureSwitchGuard } from "./modules/feature-switches/feature-switch.guard";
+import { FeatureSwitchesModule } from "./modules/feature-switches/feature-switches.module";
+import { OfficialContentModule } from "./modules/official-content/official-content.module";
 import { SubscriptionGuard } from "./modules/subscriptions/subscription.guard";
 import { SubscriptionsModule } from "./modules/subscriptions/subscriptions.module";
 import { SafetyModule } from "./modules/safety/safety.module";
@@ -97,6 +100,8 @@ import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
     AuthModule,
     AdminAuthModule,
     AdminOpsModule,
+    FeatureSwitchesModule,
+    OfficialContentModule,
     AdminStaffModule,
     AdminDirectoryModule,
     PaymentsModule,
@@ -137,6 +142,7 @@ import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
     { provide: APP_GUARD, useClass: AccountModerationGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PolicyGuard },
+    { provide: APP_GUARD, useClass: FeatureSwitchGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_GUARD, useClass: UserRateLimitGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },

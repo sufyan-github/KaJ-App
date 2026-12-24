@@ -306,9 +306,14 @@ export class FlagChangeDto extends ReasonDto {
   @Max(100)
   rolloutPercent!: number;
 
+  /** `updatedAt` as it was read (null: no row yet); a mismatch is a 409. */
   @IsOptional()
-  @IsObject()
-  payload?: Record<string, unknown>;
+  @IsString()
+  expectedUpdatedAt?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  confirm?: boolean;
 }
 
 export class DisputeResolutionDto extends ReasonDto {

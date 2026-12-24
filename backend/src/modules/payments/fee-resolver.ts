@@ -90,3 +90,29 @@ export function ledgerBalances(
   );
   return totals.DEBIT === totals.CREDIT;
 }
+
+/** The platform.fees setting as a rule; `defaultBps` covers a missing one. */
+export function globalFeeRule(
+  value: unknown,
+  defaultBps: number,
+): FeeRuleValue {
+  const saved =
+    typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  const whole = (item: unknown) =>
+    typeof item === "number" && Number.isSafeInteger(item) && item >= 0
+      ? item
+      : null;
+  const max = whole(saved.maxFeePoisha);
+  return {
+    feeBps: whole(saved.feeBps) ?? defaultBps,
+    minFeePoisha: BigInt(whole(saved.minFeePoisha) ?? 0),
+    maxFeePoisha: max === null ? null : BigInt(max),
+    payer:
+      saved.payer === "customer" || saved.payer === "split"
+        ? saved.payer
+        : "worker",
+    scopeKey: "GLOBAL:*",
+  };
+}

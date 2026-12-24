@@ -20,7 +20,7 @@ async function open(page: Page, module: string, role = "ADMIN") {
   await page.goto("/");
   await page
     .getByRole("navigation")
-    .getByRole("button", { name: module })
+    .getByRole("button", { name: module, exact: true })
     .click();
 }
 
@@ -51,7 +51,8 @@ test("skills: lists by category and adds a skill", async ({ page }) => {
       }),
     );
   });
-  await open(page, "Skills");
+  await open(page, "Categories and skills");
+  await page.getByRole("tab", { name: "Skills" }).click();
   await expect(page.getByRole("cell", { name: /Deep clean/ })).toBeVisible();
   await page.getByRole("button", { name: "Add skill" }).click();
   const dialog = page.getByRole("dialog");

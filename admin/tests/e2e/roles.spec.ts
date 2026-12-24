@@ -37,10 +37,10 @@ const nav = (page: Page) => page.getByRole("navigation");
 test("FINANCE sees money modules and no safety queues", async ({ page }) => {
   await signInAs(page, "FINANCE");
   await expect(
-    nav(page).getByRole("button", { name: "Configuration" }),
+    nav(page).getByRole("button", { name: "Fees and rules" }),
   ).toBeVisible();
   await expect(
-    nav(page).getByRole("button", { name: "Subscriptions" }),
+    nav(page).getByRole("button", { name: "Plans and access" }),
   ).toBeVisible();
   for (const hidden of [
     "Safety reports",
@@ -85,7 +85,7 @@ test("MODERATOR moderates users but cannot reset sessions", async ({
     }),
   );
   await expect(
-    nav(page).getByRole("button", { name: "Configuration" }),
+    nav(page).getByRole("button", { name: "Fees and rules" }),
   ).toHaveCount(0);
   await nav(page).getByRole("button", { name: "Users" }).click();
   await expect(page.getByRole("button", { name: "Next: Warn" })).toBeVisible();
@@ -117,7 +117,7 @@ test("SUPPORT can dry-run a campaign but has no send button", async ({
 
 test("Learn shows only the tabs the role can open", async ({ page }) => {
   await signInAs(page, "MODERATOR");
-  await nav(page).getByRole("button", { name: "Learn" }).click();
+  await nav(page).getByRole("button", { name: "Learn", exact: true }).click();
   await expect(page.getByRole("tab")).toHaveCount(5);
   await expect(page.getByRole("button", { name: "New course" })).toHaveCount(0);
 });

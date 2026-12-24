@@ -12,6 +12,10 @@ import {
   StoredRefreshToken,
   UpsertDeviceInput,
 } from "./auth.repository";
+import {
+  FEATURE_SWITCHES,
+  isSwitchOn,
+} from "../feature-switches/feature-switches";
 
 const userSelect = {
   mobile_auth_version: true,
@@ -251,14 +255,25 @@ export class PrismaAuthRepository implements AuthRepository {
         where: { id: userId },
       }),
       this.prisma.featureFlag.findMany({
-        select: { is_enabled: true, key: true },
+        select: { is_enabled: true, key: true, rollout_percent: true },
       }),
     ]);
     if (!user) return null;
     return {
-      flags: Object.fromEntries(
-        flags.map((flag) => [flag.key, flag.is_enabled]),
-      ),
+      // What applies to this person, not just the raw switch.
+      flags: {
+        ...Object.fromEntries(flags.map((flag) => [flag.key, false])),
+        ...Object.fromEntries(
+          FEATURE_SWITCHES.map((item) => [
+            item.key,
+            isSwitchOn(
+              item,
+              flags.find((flag) => flag.key === item.key),
+              userId,
+            ),
+          ]),
+        ),
+      },
       user: toAuthUser(user),
     };
   }

@@ -37,6 +37,8 @@ import { CLOCK, type Clock } from "../../common/time/clock";
 import { AvailabilityService } from "../availability/availability.service";
 import { MatchingService } from "../matching/matching.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
+import { FeatureSwitchesService } from "../feature-switches/feature-switches.service";
 import { ChatService } from "../chat/chat.service";
 import {
   AcceptApplicationDto,
@@ -62,6 +64,7 @@ import {
   posterRequirementGaps,
   workerRequirementGaps,
 } from "./hiring-policy";
+import { calculateBreakdown, globalFeeRule } from "../payments/fee-resolver";
 import { PaymentsService } from "../payments/payments.service";
 import { JobAlertsService } from "../job-alerts/job-alerts.service";
 import {
@@ -126,6 +129,7 @@ export class JobsService {
     @Optional() private readonly jobAlerts?: JobAlertsService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly engagementService?: EngagementService,
+    @Optional() private readonly switches?: FeatureSwitchesService,
   ) {}
 
   private get engagement() {
@@ -321,6 +325,8 @@ export class JobsService {
             ? true
             : undefined;
     const text = query.q?.trim();
+    const featuredFirst =
+      (await this.switches?.isOn(FeatureSwitches.featuredJobs, userId)) ?? true;
     const jobs = await this.prisma.job.findMany({
       where: {
         ...WORK_ONLY,
@@ -347,7 +353,7 @@ export class JobsService {
       include: jobInclude,
       // id breaks ties so cursor pages never overlap or skip.
       orderBy: [
-        { is_featured: "desc" },
+        ...(featuredFirst ? [{ is_featured: "desc" as const }] : []),
         { published_at: "desc" },
         { id: "desc" },
       ],
@@ -915,9 +921,9 @@ export class JobsService {
         : JobStatus.CANCELLED_BY_WORKER;
     const actorType =
       actor === "customer" ? JobActorType.POSTER : JobActorType.WORKER;
+    const policy = await this.cancellationPolicy();
     const strikeCutoff = new Date(
-      this.now().getTime() -
-        (await this.cancellationPolicy()).strikeWindowDays * 86_400_000,
+      this.now().getTime() - policy.strikeWindowDays * 86_400_000,
     );
     const previousStrikes = preview.addsStrike
       ? await this.prisma.auditLog.count({
@@ -994,7 +1000,10 @@ export class JobsService {
           },
         });
       }
-      if (preview.addsStrike && previousStrikes + 1 >= 3) {
+      if (
+        preview.addsStrike &&
+        previousStrikes + 1 >= (policy.strikesBeforeSuspension ?? 3)
+      ) {
         await transaction.user.update({
           where: { id: userId },
           data: { status: UserStatus.SUSPENDED },
@@ -2005,11 +2014,11 @@ async function createContractSnapshot(
       }),
     ]);
   const version = (latestContract?.version ?? 0) + 1;
-  const feeConfig = asRecord(feeSetting?.value_json);
-  const feeBps = integerValue(feeConfig?.feeBps) ?? 800;
+  const feeRule = globalFeeRule(feeSetting?.value_json, 800);
+  const feeBps = feeRule.feeBps;
   // No platform fee on learning opportunities.
   const platformFee = isWork(input.job)
-    ? (input.agreedPricePoisha * BigInt(feeBps) + 5_000n) / 10_000n
+    ? calculateBreakdown(input.agreedPricePoisha, feeRule).feePoisha
     : 0n;
   const cancellationPolicy =
     cancellationSetting?.value_json ?? ({ tiers: [] } as Prisma.JsonObject);

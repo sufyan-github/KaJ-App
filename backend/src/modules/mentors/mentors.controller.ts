@@ -11,6 +11,8 @@ import {
   UpdateMentorDto,
 } from "./dto/mentor.dto";
 import { MentorsService } from "./mentors.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 @ApiTags("mentors")
 @Controller()
@@ -24,6 +26,7 @@ export class MentorsController {
   }
 
   @Post("me/mentor/application")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   apply(
     @CurrentUser() claims: AccessTokenClaims,
@@ -42,6 +45,7 @@ export class MentorsController {
   }
 
   @Get("mentors")
+  @RequiresFeature(FeatureSwitches.learn)
   @Policy(Policies.authenticated())
   directory(
     @CurrentUser() claims: AccessTokenClaims,

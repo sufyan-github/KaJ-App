@@ -20,6 +20,8 @@ import {
 import { accountActionDenial } from "../../common/guards/account-moderation.guard";
 import { CLOCK, Clock } from "../../common/time/clock";
 import { AuthTokenService } from "../auth/auth-token.service";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
+import { FeatureSwitchesService } from "../feature-switches/feature-switches.service";
 import { ChatEvent, ChatEvents } from "./chat.events";
 import { ChatWsExceptionFilter } from "./chat-ws-exception.filter";
 import { ChatService } from "./chat.service";
@@ -46,6 +48,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     @Inject(ACCOUNT_MODERATION_READER)
     private readonly accounts: AccountModerationReader,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly switches: FeatureSwitchesService,
   ) {}
 
   afterInit() {
@@ -113,6 +116,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     const userId = await this.userId(client);
     const body = await validated(SocketSendMessageDto, raw);
     await this.assertAccount(userId, true);
+    await this.switches.assertOn(FeatureSwitches.chat, userId);
     const { conversationId, ...message } = body;
     return this.chat.send(userId, conversationId, message);
   }

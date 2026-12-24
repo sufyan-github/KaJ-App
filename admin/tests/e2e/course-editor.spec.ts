@@ -113,7 +113,7 @@ async function open(page: Page, role = "ADMIN") {
   await page.goto("/");
   await page
     .getByRole("navigation")
-    .getByRole("button", { name: "Learn" })
+    .getByRole("button", { name: "Learn", exact: true })
     .click();
   await page.getByRole("tab", { name: "Courses" }).click();
 }

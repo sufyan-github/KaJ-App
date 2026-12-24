@@ -18,6 +18,8 @@ import {
   OpenDisputeDto,
 } from "./dto/disputes.dto";
 import { DisputesService } from "./disputes.service";
+import { RequiresFeature } from "../feature-switches/feature-switch.guard";
+import { FeatureSwitches } from "../feature-switches/feature-switches";
 
 @ApiTags("disputes")
 @Controller()
@@ -25,6 +27,7 @@ export class DisputesController {
   constructor(private readonly disputes: DisputesService) {}
 
   @Post("assignments/:id/disputes")
+  @RequiresFeature(FeatureSwitches.disputes)
   @Policy(Policies.authenticated())
   open(
     @CurrentUser() claims: AccessTokenClaims,

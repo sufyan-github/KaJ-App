@@ -18,6 +18,7 @@ import {
   useData,
   usePagedData,
 } from "../ui";
+import { AddContent } from "./add-content";
 
 type Person = { userId: string; name: string | null };
 const VISIBILITY: ReadonlyArray<[string, string]> = [
@@ -462,6 +463,7 @@ export function Businesses() {
           options={VISIBILITY}
           onChange={setState}
         />
+        <AddContent kind="business" onDone={list.reload} />
       </ListToolbar>
       <State loading={list.loading} error={list.error}>
         <DataTable

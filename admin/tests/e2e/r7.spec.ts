@@ -20,7 +20,7 @@ async function open(page: Page, module: string) {
   await page.goto("/");
   await page
     .getByRole("navigation")
-    .getByRole("button", { name: module })
+    .getByRole("button", { name: module, exact: true })
     .click();
 }
 
@@ -56,7 +56,7 @@ test("a category safety toggle asks for a reason and sends it", async ({
     body = route.request().postDataJSON();
     await route.fulfill(ok({ id: "cat-1" }));
   });
-  await open(page, "Categories");
+  await open(page, "Categories and skills");
   await page.getByRole("button", { name: "Manual approval" }).click();
   expect(body).toBeNull();
   await page
@@ -103,7 +103,7 @@ test("a new location sends coordinates and a reason, and shows the API's refusal
       }),
     });
   });
-  await open(page, "Locations");
+  await open(page, "Service areas");
   await page.getByRole("button", { name: "Add location" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator('select[name="type"]').selectOption("AREA");
@@ -145,7 +145,7 @@ test("subscribers can be found by phone", async ({ page }) => {
     requested.push(new URL(route.request().url()).search);
     return route.fulfill(ok({ items: [], nextCursor: null }));
   });
-  await open(page, "Subscriptions");
+  await open(page, "Plans and access");
   await page.getByRole("searchbox").fill("01612348080");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect.poll(() => requested.at(-1)).toContain("search=01612348080");
