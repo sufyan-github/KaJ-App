@@ -13,6 +13,7 @@ import '../../../../core/widgets/k_localized_text.dart';
 import '../../../ai/presentation/ai_suggestions.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../community/presentation/community_providers.dart';
+import '../../../diary/presentation/diary_providers.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../../notifications/presentation/controllers/notifications_providers.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
@@ -20,8 +21,10 @@ import '../../../profile/presentation/controllers/my_profile_provider.dart';
 import '../../../profile/presentation/widgets/profile_completeness_card.dart';
 import '../../../training/presentation/widgets/my_training_card.dart';
 import '../../../training/presentation/widgets/training_offer_gate.dart';
+import '../today_jobs_provider.dart';
 import '../widgets/home_hub_widgets.dart';
 import '../widgets/home_notice_card.dart';
+import '../widgets/home_today.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -114,7 +117,8 @@ class HomeScreen extends ConsumerWidget {
                 ..invalidate(notificationsProvider)
                 ..invalidate(myProfileProvider)
                 ..invalidate(sessionsProvider('attending'))
-                ..invalidate(jobFeedProvider(homeJobFilter));
+                ..invalidate(todayJobsProvider)
+                ..invalidate(diaryMonthProvider);
               try {
                 ref.invalidate(assignmentsProvider);
                 await ref.read(assignmentsProvider.future);
@@ -137,7 +141,12 @@ class HomeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const HomeNoticeCard(),
-                      if (!isWorker) ...[
+                      if (isWorker) ...[
+                        HomeGreeting(name: me.displayName),
+                        const SizedBox(height: 12),
+                        HomeToday(nearYouRoute: nearYou),
+                        const SizedBox(height: KSpacing.lg),
+                      ] else ...[
                         KLocalizedText(
                           'কী কাজ করাতে চান?',
                           style: Theme.of(context).textTheme.titleLarge,
@@ -167,8 +176,6 @@ class HomeScreen extends ConsumerWidget {
                       if (isWorker) ...[
                         const SizedBox(height: KSpacing.sm),
                         const ProfileCompletenessCard(compact: true),
-                        const SizedBox(height: KSpacing.sm),
-                        HomeJobsForYou(nearYouRoute: nearYou),
                         // Hidden unless KAAJ AI is on.
                         const AiSuggestionsCard(),
                         if (ref.featureOn(AppFeature.learn)) ...[

@@ -22,6 +22,31 @@ Map<String, dynamic> _job(String id) => {
   'skills': <Object>[],
 };
 
+/// One item of `GET /me/today-jobs`.
+Map<String, dynamic> _today(String id, {double distance = 0}) => {
+  ..._job(id),
+  'budget_min_poisha': '40000',
+  'isNew': true,
+  'fitsSkill': true,
+  'fitsTime': true,
+  'distanceKm': distance,
+};
+
+FakeResponse _todayAnswer({
+  List<Map<String, dynamic>> near = const [],
+  int? newCount,
+  List<Map<String, dynamic>> farther = const [],
+  bool hasArea = true,
+}) => FakeResponse.data({
+  'hasArea': hasArea,
+  'near': {
+    'openCount': near.length,
+    'newCount': newCount ?? near.length,
+    'items': near,
+  },
+  'farther': {'openCount': farther.length, 'items': farther},
+});
+
 Map<String, dynamic> _assignment(String id, String status) => {
   'id': id,
   'title': 'Assignment $id',
@@ -50,42 +75,78 @@ void main() {
     overrides: [...quiet, meAs(role)],
   );
 
-  testWidgets('shows at most three real jobs, each opening its page', (
+  testWidgets('leads with the new jobs nearby, each opening its page', (
     tester,
   ) async {
     final api = FakeApi()
       ..on(
-        'GET /jobs',
-        FakeResponse.data({
-          'items': [_job('1'), _job('2'), _job('3'), _job('4')],
-        }),
+        'GET /me/today-jobs',
+        _todayAnswer(near: [_today('1'), _today('2', distance: 1.4)]),
       );
-    final router = await pumpHome(tester, api);
-
-    expect(find.text('Jobs for you'), findsOneWidget);
-    expect(find.text('Job 1'), findsOneWidget);
-    expect(find.text('Job 3'), findsOneWidget);
-    expect(find.text('Job 4'), findsNothing);
+    await pumpHome(tester, api);
+    expect(find.text('2 new jobs'), findsOneWidget);
+    expect(find.text('Fits your skills'), findsNWidgets(2));
+    expect(find.text('৳400'), findsNWidgets(2));
+    expect(find.text('Boalia, 1.4 km'), findsOneWidget);
 
     await tester.tap(find.text('Job 2'));
     await tester.pumpAndSettle();
-    // The test router has its own page for /jobs/:id.
-    expect(
-      router.routerDelegate.currentConfiguration.last.matchedLocation,
-      '/jobs/2',
-    );
+    expect(api.called('GET /jobs/2'), isNotEmpty);
   });
 
-  testWidgets('says so when no job matches, and when jobs cannot load', (
+  testWidgets('older open jobs are not called new', (tester) async {
+    final api = FakeApi()
+      ..on(
+        'GET /me/today-jobs',
+        _todayAnswer(near: [_today('1')], newCount: 0),
+      );
+    await pumpHome(tester, api);
+    expect(find.text('1 open job'), findsOneWidget);
+    expect(find.textContaining('new job'), findsNothing);
+  });
+
+  testWidgets('without work nearby it says so and offers something else', (
     tester,
   ) async {
-    await pumpHome(
-      tester,
-      FakeApi()..on('GET /jobs', FakeResponse.data({'items': <Object>[]})),
-    );
-    expect(find.text('No jobs match you right now.'), findsOneWidget);
+    final api = FakeApi()
+      ..on(
+        'GET /me/today-jobs',
+        _todayAnswer(farther: [_today('9', distance: 5.2)]),
+      )
+      ..on(
+        'GET /me/work-diary',
+        FakeResponse.data({
+          'items': [
+            {
+              'id': 'd',
+              'source': 'SELF',
+              'title': 'Wiring',
+              'workDate': '2026-12-20',
+              'amountPoisha': '960000',
+              'receivedPoisha': '960000',
+            },
+          ],
+        }),
+      );
+    await pumpHome(tester, api);
+    expect(find.text('No work nearby today'), findsOneWidget);
+    expect(find.text('Boalia, 5.2 km'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-lesson')), findsOneWidget);
+    expect(find.text('৳9,600'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-diary')));
+    await tester.pumpAndSettle();
+    expect(find.text('route:/diary'), findsOneWidget);
+  });
 
-    // No answer for /jobs at all: the section explains and offers a retry.
+  testWidgets('asks for an area first, and can try again after a failure', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on('GET /me/today-jobs', _todayAnswer(hasArea: false));
+    await pumpHome(tester, api);
+    expect(find.text('Set your area to see nearby work'), findsOneWidget);
+    expect(find.text('No work nearby today'), findsNothing);
+
     await pumpHome(tester, FakeApi());
     expect(find.text("Couldn't load jobs."), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
@@ -197,7 +258,7 @@ void main() {
 
     expect(find.text('What work do you need done?'), findsOneWidget);
     expect(find.text('Your posts'), findsOneWidget);
-    expect(find.text('Jobs for you'), findsNothing);
+    expect(find.byKey(const ValueKey('home-diary')), findsNothing);
     expect(
       find.byKey(const ValueKey('home-shortcut-/favorites')),
       findsOneWidget,
@@ -211,10 +272,8 @@ void main() {
   testWidgets('fits a small phone at large text in Bangla', (tester) async {
     final api = FakeApi()
       ..on(
-        'GET /jobs',
-        FakeResponse.data({
-          'items': [_job('1')],
-        }),
+        'GET /me/today-jobs',
+        _todayAnswer(near: [_today('1', distance: 1.4)]),
       );
     await pumpRouted(
       tester,

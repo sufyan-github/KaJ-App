@@ -80,6 +80,17 @@ abstract final class KFormat {
   static String dayOfMonth(BuildContext context, DateTime value) =>
       DateFormat('d MMMM', _intlLocale(_language(context))).format(value);
 
+  /// `Thursday, 24 December 2026` / `বৃহস্পতিবার, ২৪ ডিসেম্বর ২০২৬`
+  static String fullDate(BuildContext context, DateTime value) => DateFormat(
+    'EEEE, d MMMM y',
+    _intlLocale(_language(context)),
+  ).format(value);
+
+  /// `5.2 km` / `৫.২ কিমি`
+  static String kilometres(BuildContext context, double value) =>
+      '${NumberFormat('0.#', _intlLocale(_language(context))).format(value)} '
+      '${_language(context) == 'bn' ? 'কিমি' : 'km'}';
+
   static String weekdayShort(BuildContext context, DateTime value) =>
       DateFormat.E(_intlLocale(_language(context))).format(value);
 

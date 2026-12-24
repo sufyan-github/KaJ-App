@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../catalog/domain/entities/catalog_category.dart';
 import '../../../catalog/domain/entities/catalog_skill.dart';
+import '../../../catalog/presentation/category_icon.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../trust_safety/presentation/emergency_call.dart';
 import '../../../trust_safety/presentation/report_action.dart';
@@ -143,7 +144,7 @@ class _CategoryGrid extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(
-                        _categoryIcon(category.icon),
+                        categoryIcon(category.icon),
                         color: KColors.primary,
                       ),
                     ),
@@ -305,17 +306,6 @@ class _CategoryGrid extends StatelessWidget {
     );
   }
 }
-
-IconData _categoryIcon(String? icon) => switch (icon) {
-  'home' => Icons.home_repair_service_outlined,
-  'tools' => Icons.handyman_outlined,
-  'care' => Icons.volunteer_activism_outlined,
-  'transport' => Icons.local_shipping_outlined,
-  'education' => Icons.school_outlined,
-  'computer' => Icons.computer_outlined,
-  'event' => Icons.celebration_outlined,
-  _ => Icons.work_outline,
-};
 
 String _banglaDigits(int value) => value.toString().replaceAllMapped(
   RegExp(r'\d'),
