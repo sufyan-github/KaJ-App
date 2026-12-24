@@ -18,6 +18,24 @@
   --lime: #cde86c;
 }
 
+/* The console is light only, but Kumo's switch turns dark with the computer's
+ * own setting, and a dark "off" looks like "on". Keep its light colours. */
+@media (prefers-color-scheme: dark) {
+  @layer utilities {
+    [data-kumo-component="Switch"][data-unchecked] {
+      background-color: var(--color-neutral-200);
+      --tw-ring-color: var(--color-neutral-300);
+    }
+    [data-kumo-component="Switch"][data-checked] {
+      background-color: var(--color-blue-500);
+      --tw-ring-color: var(--color-blue-600);
+    }
+    [data-kumo-component="Switch"] > div {
+      background-color: var(--color-kumo-base);
+    }
+  }
+}
+
 @layer console {
   html,
   body {

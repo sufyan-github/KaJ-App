@@ -220,3 +220,25 @@ test("editing a category keeps the fields that were not touched", async ({
     body: { ...kept, nameEn: "Home cleaning", reason: REASON },
   });
 });
+
+test("switches look the same when the computer is in dark mode", async ({
+  page,
+}) => {
+  await open(page);
+  await menu(page).getByRole("button", { name: "Feature switches" }).click();
+  const colours = () =>
+    Promise.all(
+      ["Chat", "Learn"].map((name) =>
+        page
+          .getByRole("switch", { name })
+          .evaluate((node) =>
+            [node, node.firstElementChild!].map(
+              (part) => getComputedStyle(part).backgroundColor,
+            ),
+          ),
+      ),
+    );
+  const light = await colours();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(colours).toEqual(light);
+});
