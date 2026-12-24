@@ -669,10 +669,19 @@ export class JobsService {
       ...pageArgs({ limit, cursor: query.cursor }),
     });
     const { items: assignments, nextCursor } = pageResult(rows, limit);
+    const workedBefore = await this.workedTogether(
+      userId,
+      assignments
+        .filter((item) => isRequestFor(userId, item))
+        .map((item) => item.job.poster_user_id),
+    );
     return {
       nextCursor,
       items: assignments.map((assignment) => ({
         ...serializeAssignment(assignment),
+        isRepeatCustomer:
+          isRequestFor(userId, assignment) &&
+          workedBefore.has(assignment.job.poster_user_id),
         title: assignment.job.title,
         jobStatus: assignment.job.status,
         confirmationDeadlineAt:
@@ -723,8 +732,13 @@ export class JobsService {
       hasDispute: assignment.disputes.length > 0,
       now: this.now(),
     });
+    const workedBefore = await this.workedTogether(
+      userId,
+      isRequestFor(userId, assignment) ? [assignment.job.poster_user_id] : [],
+    );
     return {
       ...serializeAssignment(assignment),
+      isRepeatCustomer: workedBefore.has(assignment.job.poster_user_id),
       // The app shows "Open dispute" only when the server will accept it.
       canDispute: dispute.canDispute,
       disputeWindowEndsAt: dispute.disputeWindowEndsAt?.toISOString() ?? null,
@@ -751,6 +765,23 @@ export class JobsService {
         reason: item.reason,
       })),
     };
+  }
+
+  /** Of `posterIds`, the people this worker has finished a job for. */
+  private async workedTogether(
+    workerUserId: string,
+    posterIds: string[],
+  ): Promise<Set<string>> {
+    if (posterIds.length === 0) return new Set();
+    const rows = await this.prisma.assignment.findMany({
+      where: {
+        worker_user_id: workerUserId,
+        status: AssignmentStatus.COMPLETED,
+        job: { ...WORK_ONLY, poster_user_id: { in: posterIds } },
+      },
+      select: { job: { select: { poster_user_id: true } } },
+    });
+    return new Set(rows.map((row) => row.job.poster_user_id));
   }
 
   async submitWork(workerUserId: string, assignmentId: string) {
@@ -1113,6 +1144,10 @@ export class JobsService {
       throw slotUnavailable("Worker is not available for this slot.");
     }
     const price = BigInt(input.offeredPricePoisha);
+    const workedBefore = await this.workedTogether(workerUserId, [
+      posterUserId,
+    ]);
+    const isRepeat = workedBefore.has(posterUserId);
     const assignment = await this.prisma.$transaction(async (transaction) => {
       // W11: one pending booking request per worker and slot. The lock
       // makes the check and the insert one step. Only booking requests
@@ -1129,7 +1164,15 @@ export class JobsService {
         },
       });
       if (held) throw bookingAlreadyPending();
-      const site = await siteCoordinates(transaction, posterUserId, input);
+      const site = input.repeatOfAssignmentId
+        ? await repeatSiteCoordinates(
+            transaction,
+            posterUserId,
+            workerUserId,
+            input.repeatOfAssignmentId,
+            input,
+          )
+        : await siteCoordinates(transaction, posterUserId, input);
       const job = await transaction.job.create({
         data: {
           poster_user_id: posterUserId,
@@ -1216,9 +1259,15 @@ export class JobsService {
     await this.notifications?.create({
       userId: workerUserId,
       type: "BOOKING_REQUESTED",
-      title: "নতুন বুকিং অনুরোধ",
-      body: `${input.title.trim()} কাজের নতুন বুকিং অনুরোধ এসেছে। সময় দেখে নিশ্চিত করুন।`,
-      payload: { route: "/assignments", assignmentId: assignment.id },
+      title: isRepeat ? "booking.repeat.title" : "নতুন বুকিং অনুরোধ",
+      body: isRepeat
+        ? "booking.repeat.body"
+        : `${input.title.trim()} কাজের নতুন বুকিং অনুরোধ এসেছে। সময় দেখে নিশ্চিত করুন।`,
+      payload: {
+        route: "/assignments",
+        assignmentId: assignment.id,
+        ...(isRepeat ? { jobTitle: input.title.trim() } : {}),
+      },
       dedupeKey: `assignment:${assignment.id}:booking`,
     });
     return serializeAssignment(assignment);
@@ -2184,6 +2233,52 @@ async function siteCoordinates(
   return profile?.lat != null && profile.lng != null
     ? { lat: profile.lat, lng: profile.lng }
     : { lat: null, lng: null };
+}
+
+/**
+ * "Book again" at the same area is the same place as last time, so check-in
+ * uses that job's pin. Elsewhere the customer's saved pin only fits their own
+ * area; without one, check-in uses the area's centre.
+ */
+async function repeatSiteCoordinates(
+  transaction: Prisma.TransactionClient,
+  posterUserId: string,
+  workerUserId: string,
+  assignmentId: string,
+  input: { lat?: number; lng?: number; locationId: string },
+) {
+  const last = await transaction.assignment.findFirst({
+    where: {
+      id: assignmentId,
+      worker_user_id: workerUserId,
+      status: AssignmentStatus.COMPLETED,
+      job: { ...WORK_ONLY, poster_user_id: posterUserId },
+    },
+    select: { job: { select: { lat: true, lng: true, location_id: true } } },
+  });
+  if (!last) throw new NotFoundException();
+  if (input.lat !== undefined || input.lng !== undefined)
+    return siteCoordinates(transaction, posterUserId, input);
+  if (last.job.location_id === input.locationId)
+    return { lat: last.job.lat, lng: last.job.lng };
+  const profile = await transaction.profile.findUnique({
+    where: { user_id: posterUserId },
+    select: { primary_location_id: true },
+  });
+  return profile?.primary_location_id === input.locationId
+    ? siteCoordinates(transaction, posterUserId, input)
+    : { lat: null, lng: null };
+}
+
+/** A hire this worker still has to answer. */
+function isRequestFor(
+  userId: string,
+  assignment: { worker_user_id: string; status: AssignmentStatus },
+) {
+  return (
+    assignment.worker_user_id === userId &&
+    assignment.status === AssignmentStatus.PENDING_CONFIRMATION
+  );
 }
 
 const applicantSelect = {

@@ -7,6 +7,8 @@ import { ChatModule } from "../chat/chat.module";
 import { AssignmentLifecycleRunner } from "./assignment-lifecycle.runner";
 import { JobsController } from "./jobs.controller";
 import { JobsService } from "./jobs.service";
+import { PastWorkersController } from "./past-workers.controller";
+import { PastWorkersService } from "./past-workers.service";
 import { TodayJobsController } from "./today-jobs.controller";
 import { TodayJobsService } from "./today-jobs.service";
 import { RecurrenceRunner } from "./recurrence/recurrence.runner";
@@ -23,9 +25,10 @@ import { JobAlertsModule } from "../job-alerts/job-alerts.module";
     NotificationsModule,
     PaymentsModule,
   ],
-  controllers: [JobsController, TodayJobsController],
+  controllers: [JobsController, PastWorkersController, TodayJobsController],
   providers: [
     JobsService,
+    PastWorkersService,
     TodayJobsService,
     AssignmentLifecycleRunner,
     RecurrenceService,

@@ -308,6 +308,11 @@ export class CreateBookingRequestDto {
   @Min(-180)
   @Max(180)
   lng?: number;
+
+  /** "Book again": a finished job of this worker for the same customer. */
+  @IsOptional()
+  @IsUUID()
+  repeatOfAssignmentId?: string;
 }
 
 export class CancelAssignmentDto {

@@ -321,6 +321,16 @@ const named = (payload: Payload, lang: "bn" | "en") => {
  * languages, so a warned person knows it is a warning, and why.
  */
 export const TEXT_BY_KEY: Record<string, Texts> = {
+  "booking.repeat.title": {
+    bn: () => "আবার ডাক এসেছে",
+    en: () => "A customer wants you back",
+  },
+  "booking.repeat.body": {
+    bn: (p) =>
+      `আগের গ্রাহক আপনাকে আবার চান: ${String(p.jobTitle)}। সময় দেখে জানান।`,
+    en: (p) =>
+      `A customer you worked for wants you again: ${String(p.jobTitle)}. Check the time and answer.`,
+  },
   "moderation.action.title": {
     bn: (p) =>
       p.level === "WARN"
