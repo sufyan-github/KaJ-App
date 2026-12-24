@@ -388,6 +388,32 @@ databaseDescribe("console and app stay in step (real HTTP)", () => {
       }
     });
 
+    it("the check-in switch: one way to finish work, the one the app shows", async () => {
+      const { checkin_enabled: before } = (
+        await ok(api.get("auth/session", worker))
+      ).flags;
+      const refusal = async (path: string) =>
+        text((await api.post(path, worker)).body);
+      const jobId = await api.openJob(poster);
+      const applicationId = await api.apply(jobId, worker);
+      const { id } = await ok(
+        api.post(`applications/${applicationId}/accept`, poster),
+      );
+      await ok(api.post(`assignments/${id}/confirm`, worker));
+      try {
+        for (const on of [true, false]) {
+          await setSwitch("checkin_enabled", on);
+          const { flags } = await ok(api.get("auth/session", worker));
+          expect(flags.checkin_enabled).toBe(on);
+          const answer = await refusal(`assignments/${id}/submit`);
+          if (on) expect(answer).toContain("check-out endpoint");
+          else expect(answer).not.toContain("check-out endpoint");
+        }
+      } finally {
+        await setSwitch("checkin_enabled", before);
+      }
+    });
+
     it("a featured, a suspended and an official job", async () => {
       const jobId = await api.openJob(poster, { title: `Feature ${tag}` });
       const listed = async () =>
