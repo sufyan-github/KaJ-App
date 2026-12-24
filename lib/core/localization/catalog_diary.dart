@@ -49,4 +49,15 @@ const diaryTranslations = <String, String>{
   "টাকা বাকি": "Money owed",
   "খাতা পড়া সবসময় ফ্রি। নতুন লিখতে সাবস্ক্রিপশন অন করুন।":
       "Reading is always free. Turn on the subscription to write.",
+  "হিসাব শেয়ার করুন": "Share this month",
+  "ছবি শেয়ার করুন": "Share as picture",
+  "তারিখ": "Date",
+  "পুরো তালিকা, PDF": "Full list as PDF",
+  "ছবিতে কারও নাম থাকে না। PDF-এ সব কাজের নাম থাকে।":
+      "The picture names nobody. The PDF lists every work by name.",
+  "ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।":
+      "The file could not be made. Try again.",
+  "নিজের লেখা": "Own entries",
+  "KAAJ-এ যাচাই করা কাজ। চিহ্ন ছাড়া কাজ নিজের লেখা, KAAJ মিলিয়ে দেখেনি।":
+      "Work confirmed in KAAJ. Entries without the mark are the person's own and not checked by KAAJ.",
 };

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,8 @@ import 'package:kaaj/features/diary/data/diary_store.dart';
 import 'package:kaaj/features/diary/domain/diary_models.dart';
 import 'package:kaaj/features/diary/presentation/diary_providers.dart';
 import 'package:kaaj/features/diary/presentation/diary_screen.dart';
+import 'package:kaaj/features/diary/presentation/diary_share_sheet.dart';
+import 'package:kaaj/features/diary/presentation/diary_statement.dart';
 
 import '../support/fake_api.dart';
 import '../support/pump_app.dart';
@@ -143,9 +147,11 @@ void main() {
   group('screen', () {
     late FakeApi api;
     late List<Uri> launched;
+    late List<({Uint8List bytes, String name, String mimeType})> shared;
 
     setUp(() {
       launched = [];
+      shared = [];
       api = FakeApi()
         ..on(
           _list,
@@ -184,6 +190,9 @@ void main() {
         }),
         diaryStoreProvider.overrideWithValue(MemoryDiaryStore()),
         diaryClockProvider.overrideWithValue(() => DateTime(2026, 12, 24, 9)),
+        fileSharerProvider.overrideWithValue((bytes, name, mimeType) async {
+          shared.add((bytes: bytes, name: name, mimeType: mimeType));
+        }),
         externalUriLauncherProvider.overrideWithValue((uri) async {
           launched.add(uri);
           return true;
@@ -311,6 +320,66 @@ void main() {
         find.text('Reading is always free. Turn on the subscription to write.'),
         findsOneWidget,
       );
+    });
+
+    /// Drawing the files is real work that the test clock would stop.
+    Future<void> tapAndWait(WidgetTester tester, String label) async {
+      final before = shared.length;
+      await tester.runAsync(() async {
+        await tester.tap(find.text(label));
+        for (var i = 0; i < 200 && shared.length == before; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 25));
+        }
+      });
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shares the month as a picture and as a PDF', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byTooltip('Share this month'));
+      await tester.pumpAndSettle();
+      expect(shared, isEmpty);
+
+      await tapAndWait(tester, 'Share as picture');
+      expect(shared.last.name, 'kaaj-diary-2026-12.png');
+      expect(shared.last.mimeType, 'image/png');
+      expect(shared.last.bytes.sublist(1, 4), 'PNG'.codeUnits);
+
+      await tapAndWait(tester, 'Full list as PDF');
+      expect(shared.last.name, 'kaaj-diary-2026-12.pdf');
+      expect(shared.last.bytes.sublist(0, 5), '%PDF-'.codeUnits);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an empty month has nothing to share', (tester) async {
+      api.on(_list, FakeResponse.data(_month([])));
+      await pump(tester);
+      expect(find.byTooltip('Share this month'), findsNothing);
+    });
+
+    testWidgets('a long month runs over several pages, all rows kept', (
+      tester,
+    ) async {
+      late DiaryStatement statement;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              statement = DiaryStatement(
+                context,
+                month: DateTime(2026, 12),
+                data: DiaryMonth(
+                  entries: [for (var i = 0; i < 40; i++) _entry('$i')],
+                ),
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(statement.rows, hasLength(40));
+      // 16 on the first page, 22 on the second, 2 on the last.
+      expect(statement.pages(), hasLength(3));
     });
 
     testWidgets('fits a small phone with very large text', (tester) async {

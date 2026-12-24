@@ -20,6 +20,7 @@ import 'diary_calendar.dart';
 import 'diary_entry_form.dart';
 import 'diary_providers.dart';
 import 'diary_reminder_sheet.dart';
+import 'diary_share_sheet.dart';
 
 class DiaryScreen extends ConsumerStatefulWidget {
   const DiaryScreen({super.key});
@@ -64,7 +65,18 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
       authControllerProvider.select((auth) => auth.subscriptionAccess),
     );
     return Scaffold(
-      appBar: AppBar(title: const KLocalizedText('কাজের খাতা')),
+      appBar: AppBar(
+        title: const KLocalizedText('কাজের খাতা'),
+        actions: [
+          if (month.valueOrNull case final data? when data.entries.isNotEmpty)
+            IconButton(
+              tooltip: KaajLocalizations.text(context, 'হিসাব শেয়ার করুন'),
+              onPressed: () =>
+                  showDiaryShare(context, month: _month, data: data),
+              icon: const Icon(Icons.share_outlined),
+            ),
+        ],
+      ),
       floatingActionButton: canWrite
           ? FloatingActionButton.extended(
               onPressed: () => _edit(null),
