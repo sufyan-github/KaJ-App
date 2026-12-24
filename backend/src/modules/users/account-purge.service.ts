@@ -38,6 +38,13 @@ export class AccountPurgeService {
         status: UserStatus.PENDING_DELETION,
         deleted_at: { lte: cutoff },
         purged_at: null,
+        // The number is needed to stop the daily charge: keep it until the
+        // operator has confirmed (IdleChargeService asks again until then).
+        NOT: {
+          operator_identity: {
+            provider_status: { in: ["REGISTERED", "CHARGE_PENDING"] },
+          },
+        },
       },
       select: { id: true, profile: { select: { photo_key: true } } },
       orderBy: { deleted_at: "asc" },

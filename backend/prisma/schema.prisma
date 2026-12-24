@@ -642,6 +642,7 @@ model User {
   saved_searches                    SavedSearch[]
   work_diary_entries                WorkDiaryEntry[]
   work_card                         WorkCard?
+  subscription_activity             SubscriptionActivity?
   favorites                         Favorite[]                  @relation("FavoriteOwner")
   favorited_by                      Favorite[]                  @relation("FavoriteTarget")
   users_blocked                     UserBlock[]                 @relation("Blocker")
@@ -1892,6 +1893,24 @@ model Subscription {
   @@index([user_id, status, expires_at(sort: Desc)])
   @@index([plan_id, status])
   @@map("subscriptions")
+}
+
+/// App use by one account, for the 7-day notice and the 30-day stop of the
+/// daily operator charge. No history: only the last time.
+model SubscriptionActivity {
+  user_id           String    @id @db.Uuid
+  last_open_at      DateTime
+  /// Set when the account comes back after 7 days or more; cleared when seen.
+  away_days         Int?
+  stop_attempts     Int       @default(0)
+  /// Do not ask the carrier again before this time.
+  next_stop_at      DateTime?
+  /// Set when the charge was stopped because nobody used the app; cleared when seen.
+  stopped_at        DateTime?
+  stopped_away_days Int?
+  user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("subscription_activity")
 }
 
 model SubscriptionPayment {

@@ -65,6 +65,10 @@ const configuredSubscriptionFeatures = new Set<string>([
   ...Object.values(AiSubscriptionFeatures),
 ]);
 const DAY_MS = 86_400_000;
+/** Days without opening the app before the charge is pointed out. */
+export const AWAY_NOTICE_DAYS = 7;
+/** Days without opening the app before the charge is stopped. */
+export const AUTO_STOP_DAYS = 30;
 
 /**
  * The digits of a Bangladeshi number as stored (+8801…), from any common way
@@ -87,7 +91,7 @@ type PrismaTransaction = Prisma.TransactionClient;
 export interface CarrierStatusUpdate {
   operatorCode: string;
   providerReference?: string | null;
-  source: "cancel" | "otp_verify" | "status" | "webhook";
+  source: "cancel" | "idle" | "otp_verify" | "status" | "webhook";
   status: CarrierSubscriptionStatus;
   /** Carrier-issued (possibly masked) id to store on the identity. */
   subscriberId?: string;
@@ -141,6 +145,7 @@ export class SubscriptionsService {
       operators,
       accessRules,
       gateEnabled,
+      activity,
     ] = await Promise.all([
       this.prisma.userOperatorIdentity.findUnique({
         where: { user_id: userId },
@@ -173,9 +178,17 @@ export class SubscriptionsService {
         orderBy: { feature_key: "asc" },
       }),
       this.gateEnabled(),
+      this.prisma.subscriptionActivity.findUnique({
+        where: { user_id: userId },
+      }),
     ]);
     const current = active ?? latest;
     const remoteBilling = this.operatorPort.managesRemoteBilling === true;
+    const carrierStatus = remoteBilling
+      ? normalizeCarrierStatus(identity?.provider_status)
+      : null;
+    const billing =
+      carrierStatus === "REGISTERED" || carrierStatus === "CHARGE_PENDING";
     const accessActive = !gateEnabled || active !== null;
     return {
       accessActive,
@@ -206,14 +219,34 @@ export class SubscriptionsService {
       onlinePaymentsEnabled: false,
       workerWithdrawalsEnabled: false,
       operatorStatusRefreshFailed,
-      carrierStatus: remoteBilling
-        ? normalizeCarrierStatus(identity?.provider_status)
-        : null,
+      carrierStatus,
+      // The charge ran while the app was not opened for 7 days or more.
+      awayNotice:
+        billing && activity?.away_days
+          ? { daysAway: activity.away_days, autoStopDays: AUTO_STOP_DAYS }
+          : null,
+      // KAAJ stopped the charge itself because nobody opened the app.
+      autoStopped:
+        carrierStatus === "UNREGISTERED" && activity?.stopped_at
+          ? {
+              at: activity.stopped_at.toISOString(),
+              daysAway: activity.stopped_away_days ?? AUTO_STOP_DAYS,
+            }
+          : null,
       operatorPlanMissing:
         remoteBilling &&
         !plans.some((plan) => plan.code === this.carrierPlanCode),
       cancelInstructions: { ...this.cancelInstructions, inApp: true },
     };
+  }
+
+  /** The "away" or "stopped" notice was answered and goes away. */
+  async chargeNoticeSeen(userId: string) {
+    await this.prisma.subscriptionActivity.updateMany({
+      where: { user_id: userId },
+      data: { away_days: null, stopped_at: null, stopped_away_days: null },
+    });
+    return this.mine(userId);
   }
 
   async history(userId: string) {
@@ -952,6 +985,10 @@ export class SubscriptionsService {
   async applyCarrierStatus(
     userId: string,
     update: CarrierStatusUpdate,
+    alsoInTransaction?: (
+      transaction: PrismaTransaction,
+      now: Date,
+    ) => Promise<void>,
   ): Promise<void> {
     const now = new Date();
     await this.prisma.$transaction(async (transaction) => {
@@ -1003,6 +1040,17 @@ export class SubscriptionsService {
         await this.cancelActiveForCarrier(transaction, userId, update, now);
       }
       // CHARGE_PENDING: keep whatever entitlement exists until it expires.
+      if (update.status !== "CHARGE_PENDING") {
+        // Neither notice outlives the subscription it was about.
+        await transaction.subscriptionActivity.updateMany({
+          where: { user_id: userId },
+          data:
+            update.status === "UNREGISTERED"
+              ? { away_days: null }
+              : { stopped_at: null, stopped_away_days: null },
+        });
+      }
+      await alsoInTransaction?.(transaction, now);
     });
   }
 
@@ -1169,6 +1217,8 @@ export class SubscriptionsService {
       where: { id: { in: activeSubscriptions.map((item) => item.id) } },
       data: { status: SubscriptionStatus.CANCELLED, cancelled_at: now },
     });
+    // stopUnusedCharge writes its own row, also when nothing was active here.
+    if (update.source === "idle") return;
     await transaction.auditLog.create({
       data: {
         actor_user_id: userId,
@@ -1203,6 +1253,72 @@ export class SubscriptionsService {
     userId: string,
     subscriptionId: string | null,
   ) {
+    await this.stopCarrierBilling(userId, "cancel", subscriptionId);
+    return this.mine(userId);
+  }
+
+  /**
+   * Stops a charge nobody uses (IdleChargeService). Rejects when the carrier
+   * did not confirm, and then nothing has changed here. Safe to repeat: the
+   * carrier answers "already unregistered" with success.
+   */
+  async stopUnusedCharge(
+    userId: string,
+    details: {
+      reason: "account-deleted" | "not-opened";
+      awayDays: number;
+      lastUsedAt: Date;
+      attempts: number;
+    },
+  ): Promise<void> {
+    await this.stopCarrierBilling(
+      userId,
+      "idle",
+      null,
+      async (transaction, now) => {
+        const latest = await transaction.subscription.findFirst({
+          where: { user_id: userId },
+          select: { id: true },
+          orderBy: { created_at: "desc" },
+        });
+        await transaction.subscriptionActivity.updateMany({
+          where: { user_id: userId },
+          data: {
+            stop_attempts: 0,
+            next_stop_at: null,
+            stopped_at: now,
+            stopped_away_days: details.awayDays,
+          },
+        });
+        // No actor: nobody asked for this, the rule did it.
+        await transaction.auditLog.create({
+          data: {
+            actor_user_id: null,
+            action: "subscription.auto-stopped",
+            entity: "subscription",
+            entity_id: latest?.id ?? null,
+            before_json: { lastUsedAt: details.lastUsedAt.toISOString() },
+            after_json: {
+              attempts: details.attempts,
+              awayDays: details.awayDays,
+              reason: details.reason,
+              userId,
+            },
+          },
+        });
+      },
+    );
+  }
+
+  private async stopCarrierBilling(
+    userId: string,
+    source: "cancel" | "idle",
+    subscriptionId: string | null,
+    alsoInTransaction?: (
+      transaction: PrismaTransaction,
+      now: Date,
+    ) => Promise<void>,
+  ): Promise<void> {
     const [user, identity] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
@@ -1226,11 +1342,15 @@ export class SubscriptionsService {
       throw operatorUnsubscribeFailedError(this.cancelInstructions);
     }
     if (identity) {
-      await this.applyCarrierStatus(userId, {
-        operatorCode: identity.operator?.code ?? "UNKNOWN",
-        source: "cancel",
-        status: "UNREGISTERED",
-      });
+      await this.applyCarrierStatus(
+        userId,
+        {
+          operatorCode: identity.operator?.code ?? "UNKNOWN",
+          source,
+          status: "UNREGISTERED",
+        },
+        alsoInTransaction,
+      );
     }
     const now = new Date();
     // Also end the selected subscription when no identity row exists, plus any
@@ -1253,7 +1373,6 @@ export class SubscriptionsService {
         data: { status: SubscriptionPaymentStatus.CANCELLED },
       }),
     ]);
-    return this.mine(userId);
   }
 
   private async gateEnabled() {
