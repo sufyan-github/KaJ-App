@@ -1,7 +1,7 @@
-import 'dart:ui';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -15,6 +15,9 @@ import 'features/onboarding/data/onboarding_repository.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In a browser every opened page gets its own address, so the browser's
+  // Back button and a refresh stay inside the app.
+  if (kIsWeb) GoRouter.optionURLReflectsImperativeAPIs = true;
   // Without this, every DateFormat falls back to `en_US` and Bangla screens
   // print English month names and Latin digits.
   await initializeDateFormatting('bn_BD');
