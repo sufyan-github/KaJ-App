@@ -349,13 +349,7 @@ export class HomemadeOrdersService {
 
   async cancel(userId: string, id: string, input: HomemadeCloseDto) {
     const row = await this.allowed(userId, id, "CANCEL");
-    const advance = advanceAfterCancel({
-      by: sideOf(row, userId),
-      started: row.started_at !== null,
-      isReady: row.status === HomemadeOrderStatus.READY,
-      readyBy: asDay(row.offer_ready_by),
-      today: dhakaDay(this.clock.now()),
-    });
+    const advance = this.advanceIfCancelled(row, sideOf(row, userId));
     await this.close(
       row,
       userId,
@@ -599,6 +593,16 @@ export class HomemadeOrdersService {
     });
   }
 
+  private advanceIfCancelled(row: OrderRow, by: OrderSide) {
+    return advanceAfterCancel({
+      by,
+      started: row.started_at !== null,
+      isReady: row.status === HomemadeOrderStatus.READY,
+      readyBy: asDay(row.offer_ready_by),
+      today: dhakaDay(this.clock.now()),
+    });
+  }
+
   private tellConfirmed(row: OrderRow) {
     return this.tell(row.seller_user_id, row.id, "HOMEMADE_ORDER_CONFIRMED", {
       title: "অর্ডার কনফার্ম",
@@ -692,6 +696,15 @@ export class HomemadeOrdersService {
     const isPaying =
       actions.includes("PAY_ADVANCE") || actions.includes("PAY_REST");
     const shop = row.seller.homemade_shop;
+    // The buyer hears of the advance before saying yes to the price.
+    const asked =
+      row.status === HomemadeOrderStatus.OFFERED
+        ? await this.payments.advanceFor(
+            row.offer_total_poisha ?? 0n,
+            shop?.advance_percent ?? 0,
+          )
+        : null;
+    const advance = asked?.advance ?? row.advance_poisha ?? 0n;
     const agreed = AGREED_ORDERS.includes(row.status);
     // Until the seller answers, a number typed into the wishes stays hidden.
     const text = (value: string | null) =>
@@ -748,15 +761,19 @@ export class HomemadeOrdersService {
             note: row.offer_note,
           }
         : null,
-      advance: row.advance_poisha
+      advance: advance
         ? {
-            amountPoisha: row.advance_poisha.toString(),
-            feePoisha: (row.send_fee_poisha ?? 0n).toString(),
+            amountPoisha: advance.toString(),
+            feePoisha: (asked?.fee ?? row.send_fee_poisha ?? 0n).toString(),
           }
         : null,
-      restPoisha: this.payments
-        .dueFor(row, HomemadePaymentKind.REST)
-        .amount.toString(),
+      restPoisha: ((row.offer_total_poisha ?? 0n) - advance).toString(),
+      // Said before the button is pressed: who gets the advance then.
+      ifCancelled:
+        actions.includes("CANCEL") &&
+        row.payments.some((item) => item.active_key !== null)
+          ? this.advanceIfCancelled(row, side)
+          : null,
       payments: row.payments.map((item) => serializePayment(item, isBuyer)),
       // KAAJ's own number, and said to be KAAJ's.
       payTo:

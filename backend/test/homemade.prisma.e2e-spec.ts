@@ -395,6 +395,18 @@ databaseDescribe("home-made products and orders (real HTTP)", () => {
       });
     });
 
+    it("the buyer hears of the advance before agreeing", async () => {
+      const { id } = await ok(order(buyer));
+      await ok(step(seller, id, "offer", offer));
+      expect(await ok(api.get(`homemade/orders/${id}`, buyer))).toMatchObject({
+        status: "OFFERED",
+        advance: { amountPoisha: "38000", feePoisha: "500" },
+        restPoisha: "342000",
+        payTo: null,
+        ifCancelled: null,
+      });
+    });
+
     it("goes from the advance to the money the seller gets", async () => {
       const id = await agreed();
       const waiting = await ok(api.get(`homemade/orders/${id}`, buyer));
@@ -497,7 +509,10 @@ databaseDescribe("home-made products and orders (real HTTP)", () => {
         bkashNumber: PAYS_FROM,
       });
       const after = await confirmed();
+      const now = () => ok(api.get(`homemade/orders/${after.id}`, buyer));
+      expect((await now()).ifCancelled).toBe("BUYER");
       await ok(step(seller, after.id, "start"));
+      expect((await now()).ifCancelled).toBe("SELLER");
       await ok(step(buyer, after.id, "cancel"));
       const [kept] = await listed("SEND", after.id);
       expect(kept.sendTo.side).toBe("SELLER");
