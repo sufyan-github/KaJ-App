@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
 
 void main() {
-  test('every text style is light enough to read on the dark background', () {
+  test('every text style is dark enough to read on the light background', () {
     final text = buildAppTheme().textTheme;
     final styles = {
       'displayLarge': text.displayLarge,
@@ -22,8 +22,8 @@ void main() {
       expect(style?.color, isNotNull, reason: name);
       expect(
         style!.color!.computeLuminance(),
-        greaterThan(.4),
-        reason: '$name is too dark',
+        lessThan(.18),
+        reason: '$name is too light',
       );
       expect(style.fontFamily, 'HindSiliguri', reason: name);
     }

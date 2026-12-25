@@ -42,7 +42,7 @@ class HomeSearchBar extends StatelessWidget {
     child: Material(
       color: KColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(KRadius.pill),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: KColors.border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -483,11 +483,6 @@ class HomeShortcuts extends StatelessWidget {
     final items = <({IconData icon, String label, String route})>[
       if (isWorker) ...[
         (
-          icon: Icons.menu_book_rounded,
-          label: 'কাজের খাতা',
-          route: AppRoutes.workDiary,
-        ),
-        (
           icon: Icons.badge_outlined,
           label: 'কাজের কার্ড',
           route: AppRoutes.workCard,
@@ -532,6 +527,12 @@ class HomeShortcuts extends StatelessWidget {
           icon: Icons.people_alt_outlined,
           label: 'কর্মী খুঁজুন',
           route: AppRoutes.workers,
+        ),
+        // The customer's bar has the post button in its place.
+        (
+          icon: Icons.handshake_outlined,
+          label: 'কার্যক্রম',
+          route: AppRoutes.activity,
         ),
         (
           icon: Icons.favorite_border,

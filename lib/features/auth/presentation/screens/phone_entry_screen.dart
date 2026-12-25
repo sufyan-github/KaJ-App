@@ -4,13 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/formatting/latin_digits_formatter.dart';
-import '../../../../core/localization/kaaj_localizations.dart';
-import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_error_message.dart';
 import '../../../../core/widgets/k_primary_button.dart';
 import '../../../../core/widgets/k_trust_banner.dart';
+import '../../../../core/widgets/language_menu.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../billing/presentation/charge_facts.dart';
 import '../../domain/usecases/auth_validators.dart';
@@ -55,17 +54,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          PopupMenuButton<String>(
-            tooltip: KaajLocalizations.text(context, 'অ্যাপের ভাষা'),
-            icon: const Icon(Icons.language_rounded),
-            onSelected: (value) => ref
-                .read(localeControllerProvider.notifier)
-                .setLocale(Locale(value)),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'bn', child: Text('বাংলা')),
-              PopupMenuItem(value: 'en', child: Text('English')),
-            ],
-          ),
+          const LanguageMenu(),
           const SizedBox(width: KSpacing.sm),
         ],
       ),
@@ -86,12 +75,11 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _CompactBrand(),
-                    const SizedBox(height: KSpacing.xl),
                     Text(
                       l10n.phoneTitle,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: KColors.textPrimary,
+                      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: KSpacing.sm),
@@ -105,7 +93,11 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                     TextFormField(
                       controller: _phoneController,
                       enabled: !isLoading,
-                      style: const TextStyle(color: KColors.textPrimary),
+                      style: const TextStyle(
+                        color: KColors.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                       cursorColor: KColors.primary,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
@@ -201,35 +193,6 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CompactBrand extends StatelessWidget {
-  const _CompactBrand();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: KColors.surfaceAlt,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.handshake_rounded, color: KColors.primary),
-        ),
-        const SizedBox(width: KSpacing.sm),
-        Text(
-          'KAAJ',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: KColors.primary,
-            letterSpacing: 1.5,
-          ),
-        ),
-      ],
     );
   }
 }

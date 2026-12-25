@@ -224,7 +224,11 @@ class _SectionChip extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(right: KSpacing.sm),
     child: ChoiceChip(
-      avatar: Icon(icon, size: 18),
+      avatar: Icon(
+        icon,
+        size: 18,
+        color: selected ? KColors.onPrimary : KColors.primary,
+      ),
       label: KLocalizedText(label),
       selected: selected,
       onSelected: (_) => onSelected(),

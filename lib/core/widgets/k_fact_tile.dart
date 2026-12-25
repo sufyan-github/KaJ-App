@@ -9,6 +9,7 @@ class KFactTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
+    this.color,
     this.trailing,
     this.facts = const [],
     this.checks = const [],
@@ -16,6 +17,9 @@ class KFactTile extends StatelessWidget {
   });
 
   final List<String> checks;
+
+  /// Of the picture; the app's green unless the kind of work has its own.
+  final Color? color;
   final List<({IconData icon, String text})> facts;
   final IconData icon;
   final VoidCallback onTap;
@@ -47,7 +51,7 @@ class KFactTile extends StatelessWidget {
       child: Material(
         color: KColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(KRadius.md),
+          borderRadius: BorderRadius.circular(KRadius.lg),
           side: const BorderSide(color: KColors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -57,11 +61,14 @@ class KFactTile extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: KColors.surfaceAlt,
-                  foregroundColor: KColors.primary,
-                  child: Icon(icon),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: color?.withValues(alpha: .13) ?? KColors.surfaceAlt,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: color ?? KColors.primary),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

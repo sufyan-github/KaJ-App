@@ -11,9 +11,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_error_state.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../../core/widgets/on_return.dart';
+import '../../../../core/widgets/photo_banner.dart';
 import '../../../ai/presentation/ai_suggestions.dart';
 import '../../../billing/presentation/billing_providers.dart';
 import '../../../billing/presentation/charge_notice_card.dart';
+import '../../../catalog/presentation/category_grid.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../community/presentation/community_providers.dart';
 import '../../../diary/presentation/diary_providers.dart';
@@ -23,12 +25,13 @@ import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../profile/presentation/controllers/my_profile_provider.dart';
 import '../../../profile/presentation/widgets/profile_completeness_card.dart';
 import '../../../training/presentation/widgets/my_training_card.dart';
-import '../../../training/presentation/widgets/training_offer_gate.dart';
 import '../today_jobs_provider.dart';
 import '../widgets/home_book_again.dart';
 import '../widgets/home_hub_widgets.dart';
+import '../widgets/home_mode_switch.dart';
 import '../widgets/home_notice_card.dart';
 import '../widgets/home_today.dart';
+import '../widgets/home_workers.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -66,15 +69,10 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: const KLocalizedText(
-          'KAAJ',
-          style: TextStyle(
-            color: KColors.primary,
-            fontSize: 21,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.2,
-          ),
-        ),
+        titleSpacing: KSpacing.md,
+        toolbarHeight:
+            44 + 20 * MediaQuery.textScalerOf(context).scale(16) / 16,
+        title: HomeTitle(name: me.displayName, areaName: areaName),
         automaticallyImplyLeading: false,
         actions: [
           // One spoken label: "Notifications, 2 unread", not just "2".
@@ -98,14 +96,6 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
-          IconButton(
-            tooltip: KaajLocalizations.text(context, 'প্রোফাইল'),
-            onPressed: () => context.push(AppRoutes.settings),
-            icon: const Icon(
-              Icons.account_circle_outlined,
-              color: KColors.primary,
-            ),
-          ),
           const SizedBox(width: KSpacing.xs),
         ],
       ),
@@ -117,103 +107,103 @@ class HomeScreen extends ConsumerWidget {
             refreshMe(ref);
             ref.invalidate(appNoticeProvider);
           },
-          child: TrainingOfferGate(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                refreshMe(ref);
-                ref
-                  ..invalidate(appNoticeProvider)
-                  ..invalidate(notificationsProvider)
-                  ..invalidate(subscriptionOverviewProvider)
-                  ..invalidate(myProfileProvider)
-                  ..invalidate(sessionsProvider('attending'))
-                  ..invalidate(todayJobsProvider)
-                  ..invalidate(pastWorkersProvider)
-                  ..invalidate(diaryMonthProvider);
-                try {
-                  ref.invalidate(assignmentsProvider);
-                  await ref.read(assignmentsProvider.future);
-                } on Object {
-                  // Each section shows its own state; nothing to add here.
-                }
-              },
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  KSpacing.md,
-                  KSpacing.sm,
-                  KSpacing.md,
-                  KSpacing.xl,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const HomeNoticeCard(),
-                        const HomeChargeNotice(),
-                        if (isWorker) ...[
-                          HomeGreeting(name: me.displayName),
-                          const SizedBox(height: 12),
-                          HomeToday(nearYouRoute: nearYou),
-                          const SizedBox(height: KSpacing.lg),
-                        ] else ...[
-                          KLocalizedText(
-                            'কী কাজ করাতে চান?',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: KSpacing.sm),
-                        ],
-                        HomeSearchBar(
-                          label: isWorker ? 'কাজ অনুসন্ধান' : 'সেবা খুঁজুন',
-                          onTap: () => context.push(
-                            isWorker ? AppRoutes.jobs : AppRoutes.workers,
-                          ),
-                        ),
-                        if (!isWorker) ...[
-                          const SizedBox(height: 12),
-                          _PostJobCard(
-                            onTap: () => context.push(AppRoutes.createJob),
-                          ),
-                          const HomeBookAgain(),
-                        ],
-                        const SizedBox(height: 12),
-                        HomeStatsRow(
-                          isWorker: isWorker,
-                          unreadNotifications: unreadNotifications,
-                        ),
-                        const SizedBox(height: 12),
-                        const HomePillarGrid(),
+          child: RefreshIndicator(
+            onRefresh: () async {
+              refreshMe(ref);
+              ref
+                ..invalidate(appNoticeProvider)
+                ..invalidate(notificationsProvider)
+                ..invalidate(subscriptionOverviewProvider)
+                ..invalidate(myProfileProvider)
+                ..invalidate(sessionsProvider('attending'))
+                ..invalidate(todayJobsProvider)
+                ..invalidate(pastWorkersProvider)
+                ..invalidate(diaryMonthProvider);
+              try {
+                ref.invalidate(assignmentsProvider);
+                await ref.read(assignmentsProvider.future);
+              } on Object {
+                // Each section shows its own state; nothing to add here.
+              }
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                KSpacing.md,
+                KSpacing.sm,
+                KSpacing.md,
+                KSpacing.xl,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const HomeNoticeCard(),
+                      const HomeChargeNotice(),
+                      HomeModeSwitch(role: me.role),
+                      const SizedBox(height: 12),
+                      if (isWorker) ...[
+                        const HomeEarnings(),
                         const HomeComingUp(),
-                        if (isWorker) ...[
-                          const SizedBox(height: KSpacing.sm),
-                          const ProfileCompletenessCard(compact: true),
-                          // Hidden unless KAAJ AI is on.
-                          const AiSuggestionsCard(),
-                          if (ref.featureOn(AppFeature.learn)) ...[
-                            const SizedBox(height: KSpacing.sm),
-                            const MyTrainingCard(),
-                          ],
-                        ] else ...[
-                          // Hidden unless KAAJ AI is on.
-                          const AiSuggestionsCard(),
-                          const SizedBox(height: KSpacing.md),
-                          _SectionHeader(
-                            title: 'জনপ্রিয় সেবা',
-                            onTap: () => context.push(AppRoutes.categories),
-                          ),
-                          const SizedBox(height: KSpacing.sm),
-                          // Real categories from the catalog, each opening its
-                          // own posts.
-                          _PopularCategories(language: language),
-                        ],
-                        const SizedBox(height: KSpacing.lg),
-                        const _SectionHeader(title: 'দ্রুত যান'),
-                        const SizedBox(height: KSpacing.sm),
-                        HomeShortcuts(isWorker: isWorker),
+                        const SizedBox(height: 12),
+                        HomeToday(nearYouRoute: nearYou),
+                        const SizedBox(height: 12),
+                        HomeSearchBar(
+                          label: 'কাজ অনুসন্ধান',
+                          onTap: () => context.push(AppRoutes.jobs),
+                        ),
+                      ] else ...[
+                        HomeSearchBar(
+                          label: 'কী সেবা লাগবে?',
+                          onTap: () => context.push(AppRoutes.workers),
+                        ),
+                        const SizedBox(height: 14),
+                        PhotoBanner(
+                          title: 'কী কাজ করাতে চান?',
+                          action: 'কাজ পোস্ট করুন',
+                          onTap: () => context.push(AppRoutes.createJob),
+                        ),
+                        const SizedBox(height: KSpacing.md),
+                        CategoryGrid(
+                          categories:
+                              ref.watch(categoryTreeProvider).valueOrNull ??
+                              const [],
+                          onTap: (category) =>
+                              context.push(AppRoutes.createJobOf(category.id)),
+                        ),
+                        const HomeComingUp(),
+                        const HomeBookAgain(),
+                        const HomeWorkers(),
                       ],
-                    ),
+                      const SizedBox(height: 12),
+                      HomeStatsRow(
+                        isWorker: isWorker,
+                        unreadNotifications: unreadNotifications,
+                      ),
+                      const SizedBox(height: 12),
+                      const HomePillarGrid(),
+                      if (isWorker) ...[
+                        const SizedBox(height: KSpacing.sm),
+                        const ProfileCompletenessCard(compact: true),
+                        // Hidden unless KAAJ AI is on.
+                        const AiSuggestionsCard(),
+                        if (ref.featureOn(AppFeature.learn)) ...[
+                          const SizedBox(height: KSpacing.sm),
+                          const MyTrainingCard(),
+                        ],
+                      ] else
+                        // Hidden unless KAAJ AI is on.
+                        const AiSuggestionsCard(),
+                      const SizedBox(height: KSpacing.lg),
+                      KLocalizedText(
+                        'দ্রুত যান',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: KSpacing.sm),
+                      HomeShortcuts(isWorker: isWorker),
+                    ],
                   ),
                 ),
               ),
@@ -225,113 +215,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The customer's main action, as one wide card.
-class _PostJobCard extends StatelessWidget {
-  const _PostJobCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    color: KColors.primary,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            const CircleAvatar(
-              backgroundColor: KColors.primaryDark,
-              foregroundColor: KColors.secondary,
-              child: Icon(Icons.post_add_outlined),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  KLocalizedText(
-                    'কাজ পোস্ট করুন',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(color: KColors.onPrimary),
-                  ),
-                  KLocalizedText(
-                    'সময়সহ নতুন কাজ দিন',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: KColors.onPrimary),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: KColors.onPrimary),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.onTap});
-
-  final VoidCallback? onTap;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: KLocalizedText(
-          title,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      if (onTap != null)
-        TextButton(onPressed: onTap, child: const KLocalizedText('সব দেখুন')),
-    ],
-  );
-}
-
-class _ServiceShortcut extends StatelessWidget {
-  const _ServiceShortcut({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-        child: Column(
-          children: [
-            Icon(icon, color: KColors.primary),
-            const SizedBox(height: KSpacing.sm),
-            KLocalizedText(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
+/// The customer posts from the middle; the worker's middle is their own work.
 class _HomeNavigation extends StatelessWidget {
   const _HomeNavigation({required this.isWorker});
 
@@ -345,7 +229,7 @@ class _HomeNavigation extends StatelessWidget {
         case 1:
           context.push(AppRoutes.explore);
         case 2:
-          context.push(AppRoutes.activity);
+          context.push(isWorker ? AppRoutes.activity : AppRoutes.createJob);
         case 3:
           context.push(AppRoutes.conversations);
         case 4:
@@ -359,12 +243,24 @@ class _HomeNavigation extends StatelessWidget {
         label: KaajLocalizations.text(context, 'হোম'),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.travel_explore),
-        label: KaajLocalizations.text(context, 'খুঁজুন'),
+        icon: const Icon(Icons.search_rounded),
+        label: KaajLocalizations.text(
+          context,
+          isWorker ? 'কাজ খুঁজুন' : 'খুঁজুন',
+        ),
       ),
       NavigationDestination(
-        icon: const Icon(Icons.handshake_outlined),
-        label: KaajLocalizations.text(context, 'কার্যক্রম'),
+        icon: isWorker
+            ? const Icon(Icons.assignment_outlined)
+            : const Icon(
+                Icons.add_circle_rounded,
+                size: 32,
+                color: KColors.primary,
+              ),
+        label: KaajLocalizations.text(
+          context,
+          isWorker ? 'আমার কাজ' : 'পোস্ট করুন',
+        ),
       ),
       NavigationDestination(
         icon: const Icon(Icons.chat_bubble_outline),
@@ -382,54 +278,6 @@ String _banglaNumber(int value) => value.toString().replaceAllMapped(
   RegExp(r'\d'),
   (match) => '০১২৩৪৫৬৭৮৯'[int.parse(match.group(0)!)],
 );
-
-class _PopularCategories extends ConsumerWidget {
-  const _PopularCategories({required this.language});
-
-  final String language;
-
-  static const _icons = <String, IconData>{
-    'cleaning': Icons.cleaning_services_outlined,
-    'home': Icons.home_repair_service_outlined,
-    'repair': Icons.handyman_outlined,
-    'school': Icons.school_outlined,
-    'education': Icons.school_outlined,
-  };
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final categories = [...?ref.watch(categoryTreeProvider).valueOrNull]
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    if (categories.isEmpty) return const SizedBox.shrink();
-    final top = categories.take(3).toList(growable: false);
-    return Row(
-      children: [
-        for (final (index, category) in top.indexed) ...[
-          if (index > 0) const SizedBox(width: KSpacing.sm),
-          Expanded(
-            child: _ServiceShortcut(
-              icon:
-                  _icons[category.icon] ??
-                  _icons[category.slug] ??
-                  Icons.work_outline,
-              label: category.nameFor(language),
-              onTap: () => context.push(
-                AppRoutes.jobsForType(
-                  categoryId: category.id,
-                  categoryName: category.nameFor(language),
-                ),
-              ),
-            ),
-          ),
-        ],
-        for (var index = top.length; index < 3; index++) ...[
-          const SizedBox(width: KSpacing.sm),
-          const Expanded(child: SizedBox.shrink()),
-        ],
-      ],
-    );
-  }
-}
 
 /// What a screen reader says for the bell.
 String bellSemanticsLabel(BuildContext context, int unread) {

@@ -178,8 +178,8 @@ void main() {
       expect(
         labels,
         language == 'en'
-            ? ['Home', 'Search', 'Activity', 'Messages', 'Profile']
-            : ['হোম', 'খুঁজুন', 'কার্যক্রম', 'বার্তা', 'প্রোফাইল'],
+            ? ['Home', 'Find jobs', 'My work', 'Messages', 'Profile']
+            : ['হোম', 'কাজ খুঁজুন', 'আমার কাজ', 'বার্তা', 'প্রোফাইল'],
       );
       expect(tester.takeException(), isNull);
     });
@@ -327,7 +327,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('job grid centers full card data at normal and 200% text', (
+  testWidgets('job card shows all its data at normal and 200% text', (
     tester,
   ) async {
     final onboarding = _MockOnboardingRepository();
@@ -365,16 +365,8 @@ void main() {
         ],
       );
 
-      expect(
-        tester
-            .widget<Text>(find.text('বাসার বৈদ্যুতিক তার ও সুইচ মেরামত'))
-            .textAlign,
-        TextAlign.center,
-      );
-      expect(
-        tester.widget<Text>(find.text('✓ আপনার সময়ে মেলে')).textAlign,
-        TextAlign.center,
-      );
+      expect(find.text('বাসার বৈদ্যুতিক তার ও সুইচ মেরামত'), findsOneWidget);
+      expect(find.text('✓ আপনার সময়ে মেলে'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
 
@@ -394,7 +386,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('worker cards center profile data at normal and 200% text', (
+  testWidgets('worker card shows the profile at normal and 200% text', (
     tester,
   ) async {
     const worker = PublicWorkerProfile(
@@ -425,14 +417,8 @@ void main() {
         ],
       );
 
-      expect(
-        tester.widget<Text>(find.text('রহিম ইলেকট্রিশিয়ান')).textAlign,
-        TextAlign.center,
-      );
-      expect(
-        tester.widget<Text>(find.text('রাজশাহী সদর')).textAlign,
-        TextAlign.center,
-      );
+      expect(find.text('রহিম ইলেকট্রিশিয়ান'), findsOneWidget);
+      expect(find.text('রাজশাহী সদর'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
 

@@ -19,7 +19,6 @@ import 'package:kaaj/features/profile/domain/me.dart';
 import 'package:kaaj/features/profile/domain/my_profile.dart';
 import 'package:kaaj/features/profile/presentation/controllers/me_provider.dart';
 import 'package:kaaj/features/profile/presentation/screens/edit_profile_screen.dart';
-import 'package:kaaj/features/training/data/training_offer_store.dart';
 import 'package:kaaj/features/training/presentation/screens/certificates_screen.dart';
 import 'package:kaaj/features/training/presentation/screens/course_screen.dart';
 import 'package:kaaj/features/training/presentation/screens/lesson_screen.dart';
@@ -138,7 +137,6 @@ Future<GoRouter> pumpRouted(
   List<Override> overrides = const [],
   Locale locale = const Locale('en'),
   Size size = const Size(400, 1000),
-  TrainingOfferStore? offerStore,
   DateTime? now,
   List<RouteBase> extraRoutes = const [],
 }) async {
@@ -158,9 +156,6 @@ Future<GoRouter> pumpRouted(
       overrides: [
         dioProvider.overrideWithValue(api.dio()),
         onMobileDataProvider.overrideWith((ref) async => false),
-        trainingOfferStoreProvider.overrideWithValue(
-          offerStore ?? MemoryTrainingOfferStore(),
-        ),
         trainingClockProvider.overrideWithValue(
           () => now ?? DateTime.utc(2026, 11, 11, 9),
         ),

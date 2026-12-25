@@ -69,6 +69,7 @@ void main() {
       homeTranslations,
       workCardTranslations,
       diaryTranslations,
+      browseTranslations,
     ];
     final seen = <String>{};
     for (final catalog in catalogs) {

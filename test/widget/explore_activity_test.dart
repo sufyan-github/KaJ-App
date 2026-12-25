@@ -215,7 +215,7 @@ void main() {
         ),
       ],
     );
-    await tester.tap(find.byIcon(Icons.travel_explore));
+    await tester.tap(find.text('Find jobs'));
     await tester.pumpAndSettle();
     expect(find.text('route:/explore'), findsOneWidget);
   });

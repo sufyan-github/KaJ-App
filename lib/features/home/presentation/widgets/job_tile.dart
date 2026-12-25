@@ -40,6 +40,7 @@ class JobTile extends ConsumerWidget {
     return KFactTile(
       key: ValueKey('home-job-${job.id}'),
       icon: categoryIcon(item.categoryIcon),
+      color: categoryColor(item.categoryIcon),
       // Written by the poster, so it is shown as written.
       title: job.title,
       trailing: KFormat.moneyRange(

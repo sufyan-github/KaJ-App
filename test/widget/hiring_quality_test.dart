@@ -528,8 +528,10 @@ void main() {
       expect(find.text('route:/jobs?availableOnly=true'), findsOneWidget);
     });
 
-    testWidgets('customer shortcuts are real categories', (tester) async {
-      await pumpRouted(
+    testWidgets('a service opens the job form for that service', (
+      tester,
+    ) async {
+      final router = await pumpRouted(
         tester,
         api: FakeApi(),
         home: const HomeScreen(),
@@ -560,10 +562,7 @@ void main() {
       expect(find.text('Cleaning'), findsNothing);
       await tester.tap(find.text('Repairs'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('route:/jobs?categoryId=cat-1&categoryName=Repairs'),
-        findsOneWidget,
-      );
+      expect(router.state.uri.toString(), '/jobs/create?categoryId=cat-1');
     });
   });
 }

@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/home/presentation/screens/home_screen.dart';
 import 'package:kaaj/features/onboarding/domain/onboarding_state.dart';
 import 'package:kaaj/features/onboarding/presentation/controllers/onboarding_controller.dart';
-import 'package:kaaj/features/settings/domain/settings_models.dart';
-import 'package:kaaj/features/settings/presentation/settings_providers.dart';
-import 'package:kaaj/features/training/data/training_offer_store.dart';
 import 'package:kaaj/features/training/presentation/training_providers.dart';
-import 'package:kaaj/features/training/presentation/widgets/training_offer_gate.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../support/fake_api.dart';
@@ -323,145 +317,6 @@ void main() {
         );
       });
     }
-  });
-
-  group('training offer', () {
-    List<Override> offerOverrides({String role = 'WORKER'}) => [
-      authControllerProvider.overrideWith((ref) => signedInAuth()),
-      onboardingControllerProvider.overrideWith(
-        (ref) => onboardingFor(
-          role == 'WORKER' ? KaajRole.worker : KaajRole.customer,
-        ),
-      ),
-      meAs(role == 'WORKER' ? KaajRole.worker : KaajRole.customer),
-      accountSummaryProvider.overrideWith(
-        (ref) async => AccountSummary(
-          id: 'user-1',
-          phone: '+8801700000000',
-          activeRole: role,
-          roles: [role],
-        ),
-      ),
-    ];
-
-    FakeApi offerApi() => FakeApi()
-      ..on(
-        'GET /training/courses',
-        FakeResponse.data({
-          'items': [
-            courseJson(),
-            courseJson(
-              id: 'done',
-              titleEn: 'Already passed',
-              certificate: certificateJson(),
-            ),
-          ],
-        }),
-      );
-
-    Future<void> openHome(
-      WidgetTester tester,
-      MemoryTrainingOfferStore store,
-      DateTime now, {
-      String role = 'WORKER',
-    }) => pumpRouted(
-      tester,
-      api: offerApi(),
-      home: const TrainingOfferGate(child: Scaffold(body: Text('home'))),
-      offerStore: store,
-      now: now,
-      overrides: offerOverrides(role: role),
-    );
-
-    testWidgets('is shown once, and Later brings it back after 7 days only', (
-      tester,
-    ) async {
-      final store = MemoryTrainingOfferStore();
-      final day0 = DateTime.utc(2026, 11, 11, 9);
-
-      await openHome(tester, store, day0);
-      expect(find.text('Optional training for your work'), findsOneWidget);
-      expect(find.text('Safe home cleaning'), findsOneWidget);
-      expect(find.text('Already passed'), findsNothing);
-      expect(find.text('about 40 MB data'), findsOneWidget);
-      expect(find.text('I’m experienced — take the test'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('offer-later')));
-      await tester.pumpAndSettle();
-      expect(store.read('user-1').lastAction, TrainingOfferAction.later);
-
-      await openHome(tester, store, day0.add(const Duration(days: 3)));
-      expect(find.text('Optional training for your work'), findsNothing);
-
-      await openHome(tester, store, day0.add(const Duration(days: 7)));
-      expect(find.text('Optional training for your work'), findsOneWidget);
-      await tester.tap(find.text('Start now'));
-      await tester.pumpAndSettle();
-      expect(store.read('user-1').timesShown, 2);
-
-      await openHome(tester, store, day0.add(const Duration(days: 30)));
-      expect(find.text('Optional training for your work'), findsNothing);
-    });
-
-    testWidgets('the experienced button opens the test', (tester) async {
-      final store = MemoryTrainingOfferStore();
-      final api = offerApi()
-        ..on(
-          'POST /training/courses/course-1/attempts',
-          FakeResponse.data(attemptJson(), status: 201),
-        );
-      await pumpRouted(
-        tester,
-        api: api,
-        home: const TrainingOfferGate(child: Scaffold(body: Text('home'))),
-        offerStore: store,
-        overrides: offerOverrides(),
-      );
-      await tester.tap(find.text('I’m experienced — take the test'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Knowledge test'), findsOneWidget);
-      expect(store.read('user-1').lastAction, TrainingOfferAction.accepted);
-    });
-
-    testWidgets(
-      'existing workers who skipped onboarding on this phone still get it',
-      (tester) async {
-        // Signing in to an existing account goes straight to home, so the
-        // local onboarding draft is incomplete and may even say customer.
-        // The server role decides.
-        final store = MemoryTrainingOfferStore();
-        await pumpRouted(
-          tester,
-          api: offerApi(),
-          home: const TrainingOfferGate(child: Scaffold(body: Text('home'))),
-          offerStore: store,
-          now: DateTime.utc(2026, 11, 11, 9),
-          overrides: [
-            ...offerOverrides(),
-            onboardingControllerProvider.overrideWith(
-              (ref) => onboardingFor(KaajRole.customer, complete: false),
-            ),
-            meAs(KaajRole.customer),
-          ],
-        );
-
-        expect(find.text('Optional training for your work'), findsOneWidget);
-        expect(store.read('user-1').timesShown, 1);
-      },
-    );
-
-    testWidgets('customers never see it', (tester) async {
-      final store = MemoryTrainingOfferStore();
-      await openHome(
-        tester,
-        store,
-        DateTime.utc(2026, 11, 11),
-        role: 'CUSTOMER',
-      );
-
-      expect(find.text('Optional training for your work'), findsNothing);
-      expect(store.read('user-1').timesShown, 0);
-    });
   });
 
   group('home', () {

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/errors/error_mapper.dart';
 import '../../core/formatting/kaaj_format.dart';
 import '../../core/localization/kaaj_localizations.dart';
-import '../../core/localization/locale_controller.dart';
 import '../../core/routing/app_router.dart';
 import '../../core/routing/return_to.dart';
 import '../../core/theme/app_theme.dart';
@@ -13,14 +12,18 @@ import '../../core/widgets/k_error_message.dart';
 import '../../core/widgets/k_fact_tile.dart';
 import '../../core/widgets/k_localized_text.dart';
 import '../../core/widgets/k_primary_button.dart';
+import '../../core/widgets/language_menu.dart';
 import '../../core/widgets/load_more.dart';
+import '../../core/widgets/photo_banner.dart';
 import '../catalog/domain/entities/catalog_category.dart';
+import '../catalog/presentation/category_grid.dart';
 import '../catalog/presentation/controllers/catalog_providers.dart';
 import '../home/domain/today_jobs.dart';
+import '../home/presentation/widgets/home_hub_widgets.dart' show HomeSearchBar;
 import '../home/presentation/widgets/job_tile.dart';
 import 'browse_providers.dart';
 
-/// The first screen without an account: open jobs and courses to look at.
+/// Home for a guest: services, open jobs and courses to look at.
 /// Going further asks for a sign-up and then comes back to the same thing.
 class BrowseScreen extends ConsumerStatefulWidget {
   const BrowseScreen({super.key});
@@ -50,46 +53,51 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     final style = Theme.of(context).textTheme;
     final language = Localizations.localeOf(context).languageCode;
     final jobs = ref.watch(browseJobsProvider(_categoryId));
+    final categories =
+        ref.watch(categoryTreeProvider).valueOrNull ??
+        const <CatalogCategory>[];
     final courses =
         ref.watch(browseCoursesProvider).valueOrNull ?? const <BrowseCourse>[];
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: KSpacing.md,
         automaticallyImplyLeading: false,
         centerTitle: false,
-        title: const Text(
-          'KAAJ',
-          style: TextStyle(
-            color: KColors.primary,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w600,
-          ),
+        title: Row(
+          children: [
+            const Icon(Icons.place_outlined, color: KColors.primary),
+            const SizedBox(width: KSpacing.xs),
+            Flexible(
+              child: KLocalizedText(
+                'রাজশাহী',
+                overflow: TextOverflow.ellipsis,
+                style: style.titleLarge,
+              ),
+            ),
+          ],
         ),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: KaajLocalizations.text(context, 'অ্যাপের ভাষা'),
-            icon: const Icon(Icons.language_rounded),
-            onSelected: (value) => ref
-                .read(localeControllerProvider.notifier)
-                .setLocale(Locale(value)),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'bn', child: Text('বাংলা')),
-              PopupMenuItem(value: 'en', child: Text('English')),
-            ],
-          ),
+          const LanguageMenu(),
           Padding(
             padding: const EdgeInsets.only(right: KSpacing.md),
             child: FilledButton(
               key: const ValueKey('browse-sign-up'),
               // The app's buttons fill the width; a bar has none to give.
               style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
-              onPressed: () {
-                ref.read(returnToProvider).forget();
-                context.push(AppRoutes.register);
-              },
-              child: const KLocalizedText('সাইন আপ'),
+              onPressed: _signUp,
+              // The bar has room for one short word, also beside large text.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: const KLocalizedText('সাইন আপ'),
+              ),
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: _GuestNavigation(
+        onSearch: _askSearch,
+        onLearn: _askLearn,
+        onSignUp: _signUp,
       ),
       body: SafeArea(
         child: Align(
@@ -101,24 +109,36 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(KSpacing.md),
                 children: [
-                  Semantics(
-                    header: true,
-                    child: KLocalizedText(
-                      'রাজশাহীতে এখন যেসব কাজ খোলা',
-                      style: style.titleLarge,
-                    ),
+                  HomeSearchBar(label: 'কী সেবা লাগবে?', onTap: _askSearch),
+                  const SizedBox(height: 14),
+                  PhotoBanner(
+                    title: 'ঘরের কাজ, ভরসার মানুষ',
+                    action: 'কাজ পোস্ট করুন',
+                    onTap: _askPost,
                   ),
-                  const SizedBox(height: KSpacing.sm),
-                  _categories(language),
+                  if (categories.isNotEmpty) ...[
+                    _heading('যেসব সেবা আছে'),
+                    CategoryGrid(
+                      categories: categories,
+                      selectedId: _categoryId,
+                      // A second tap shows all jobs again.
+                      onTap: (category) => setState(
+                        () => _categoryId = _categoryId == category.id
+                            ? null
+                            : category.id,
+                      ),
+                    ),
+                  ],
                   ...jobs.when(
                     skipLoadingOnRefresh: true,
-                    loading: () => const [
-                      SizedBox(height: KSpacing.sm),
-                      KTilePlaceholder(),
-                      SizedBox(height: KSpacing.sm),
-                      KTilePlaceholder(),
+                    loading: () => [
+                      _heading('এখন যেসব কাজ খোলা'),
+                      const KTilePlaceholder(),
+                      const SizedBox(height: KSpacing.sm),
+                      const KTilePlaceholder(),
                     ],
                     error: (error, _) => [
+                      const SizedBox(height: KSpacing.md),
                       KErrorMessage(failure: ErrorMapper.from(error)),
                       TextButton(
                         onPressed: _refresh,
@@ -128,11 +148,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                     data: _jobs,
                   ),
                   if (courses.isNotEmpty) ...[
-                    const SizedBox(height: KSpacing.lg),
-                    Semantics(
-                      header: true,
-                      child: KLocalizedText('শিখুন', style: style.titleMedium),
-                    ),
+                    _heading('শিখুন'),
                     for (final course in courses)
                       KFactTile(
                         key: ValueKey('browse-course-${course.id}'),
@@ -156,6 +172,8 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                         ),
                       ),
                   ],
+                  _heading('KAAJ যেভাবে চলে'),
+                  const _HowItWorks(),
                 ],
               ),
             ),
@@ -165,51 +183,61 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     );
   }
 
-  Widget _categories(String language) {
-    final categories =
-        ref.watch(categoryTreeProvider).valueOrNull ??
-        const <CatalogCategory>[];
-    if (categories.isEmpty) return const SizedBox.shrink();
-    Widget chip(String? id, Widget label) => Padding(
-      padding: const EdgeInsets.only(right: KSpacing.sm),
-      child: ChoiceChip(
-        label: label,
-        selected: _categoryId == id,
-        onSelected: (_) => setState(() => _categoryId = id),
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 6),
+    child: Semantics(
+      header: true,
+      child: KLocalizedText(
+        text,
+        style: Theme.of(context).textTheme.titleMedium,
       ),
-    );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip(null, const KLocalizedText('সব')),
-          for (final category in categories)
-            chip(category.id, Text(category.nameFor(language))),
-        ],
-      ),
-    );
+    ),
+  );
+
+  void _signUp() {
+    ref.read(returnToProvider).forget();
+    context.push(AppRoutes.register);
   }
+
+  void _askSearch() => _askToSignUp(
+    title: 'কাজ বা মানুষ খুঁজবেন?',
+    body: 'সাইন আপ শেষ হলে খোঁজার পেজে চলে যাবেন।',
+    returnTo: AppRoutes.explore,
+  );
+
+  void _askLearn() => _askToSignUp(
+    title: 'কিছু শিখতে চান?',
+    body: 'সাইন আপ শেষ হলে সব কোর্সের পেজে চলে যাবেন।',
+    returnTo: AppRoutes.training,
+  );
+
+  void _askPost() => _askToSignUp(
+    title: 'কাজ পোস্ট করবেন?',
+    body: 'সাইন আপ শেষ হলে কাজ পোস্ট করার পেজে চলে যাবেন।',
+    returnTo: AppRoutes.createJob,
+  );
 
   List<Widget> _jobs(List<TodayJob> first) {
     final items = _more.merge(first);
     if (items.isEmpty) {
+      // Nothing open anywhere: the page is still full without this part. For a
+      // chosen service the answer is due.
+      if (_categoryId == null) return const [];
       return [
+        const SizedBox(height: KSpacing.sm),
         KFactTile(
           key: const ValueKey('browse-empty'),
           icon: Icons.add_rounded,
           title: KaajLocalizations.text(
             context,
-            'এখন কোনো কাজ খোলা নেই। আপনার কাজটা পোস্ট করুন।',
+            'এই সেবায় এখন কাজ খোলা নেই। আপনার কাজটা পোস্ট করুন।',
           ),
-          onTap: () => _askToSignUp(
-            title: 'কাজ পোস্ট করবেন?',
-            body: 'সাইন আপ শেষ হলে কাজ পোস্ট করার পেজে চলে যাবেন।',
-            returnTo: AppRoutes.createJob,
-          ),
+          onTap: _askPost,
         ),
       ];
     }
     return [
+      _heading('এখন যেসব কাজ খোলা'),
       for (final item in items)
         JobTile(
           item: item,
@@ -252,6 +280,101 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     ref.read(returnToProvider).remember(returnTo);
     await context.push(route);
   }
+}
+
+/// The bar a signed-in person has, with what a guest can do.
+class _GuestNavigation extends StatelessWidget {
+  const _GuestNavigation({
+    required this.onSearch,
+    required this.onLearn,
+    required this.onSignUp,
+  });
+
+  final VoidCallback onLearn;
+  final VoidCallback onSearch;
+  final VoidCallback onSignUp;
+
+  @override
+  Widget build(BuildContext context) => NavigationBar(
+    onDestinationSelected: (index) => switch (index) {
+      1 => onSearch(),
+      2 => onLearn(),
+      3 => onSignUp(),
+      _ => null,
+    },
+    destinations: [
+      for (final (icon, label) in const [
+        (Icons.home_rounded, 'হোম'),
+        (Icons.search_rounded, 'খুঁজুন'),
+        (Icons.school_outlined, 'শেখা'),
+        (Icons.login_rounded, 'সাইন আপ'),
+      ])
+        NavigationDestination(
+          icon: Icon(icon),
+          label: KaajLocalizations.text(context, label),
+        ),
+    ],
+  );
+}
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(KSpacing.md),
+      child: Column(
+        children: [
+          for (final (index, (icon, title, note)) in const [
+            (
+              Icons.post_add_outlined,
+              'কাজটা লিখুন',
+              'কী কাজ, কোথায়, কবে, কত টাকা',
+            ),
+            (
+              Icons.how_to_reg_outlined,
+              'মানুষ বেছে নিন',
+              'রেটিং আর যাচাই দেখে',
+            ),
+            (
+              Icons.payments_outlined,
+              'কাজ শেষে নগদ দিন',
+              'KAAJ কোনো কমিশন নেয় না',
+            ),
+          ].indexed) ...[
+            if (index > 0) const SizedBox(height: 14),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: KColors.surfaceAlt,
+                  foregroundColor: KColors.primary,
+                  child: Icon(icon),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      KLocalizedText(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      KLocalizedText(
+                        note,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }
 
 class _SignUpSheet extends StatelessWidget {

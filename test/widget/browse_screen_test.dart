@@ -7,6 +7,8 @@ import 'package:kaaj/core/routing/return_to.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/browse/browse_screen.dart';
+import 'package:kaaj/features/catalog/domain/entities/catalog_category.dart';
+import 'package:kaaj/features/catalog/presentation/controllers/catalog_providers.dart';
 import 'package:kaaj/features/onboarding/domain/onboarding_state.dart';
 import 'package:kaaj/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:kaaj/l10n/generated/app_localizations.dart';
@@ -47,14 +49,14 @@ FakeApi _api() => FakeApi()
         },
       ],
     }),
-  )
-  ..on('GET /categories', FakeResponse.data(<Object>[]));
+  );
 
 Future<({ProviderContainer container, GoRouter router})> _pump(
   WidgetTester tester,
   FakeApi api, {
   Locale locale = const Locale('en'),
   double textScale = 1,
+  List<CatalogCategory> categories = const [],
 }) async {
   await tester.binding.setSurfaceSize(const Size(360, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -67,7 +69,10 @@ Future<({ProviderContainer container, GoRouter router})> _pump(
     ],
   );
   final container = ProviderContainer(
-    overrides: [dioProvider.overrideWithValue(api.dio())],
+    overrides: [
+      dioProvider.overrideWithValue(api.dio()),
+      categoryTreeProvider.overrideWith((ref) async => categories),
+    ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
@@ -142,8 +147,30 @@ void main() {
     expect(find.byKey(const ValueKey('load-more')), findsNothing);
   });
 
-  testWidgets('with no jobs it offers posting one', (tester) async {
-    final app = await _pump(tester, _api()..on('GET /browse/jobs', _jobs([])));
+  testWidgets('with no jobs the page is still full; a chosen service says so', (
+    tester,
+  ) async {
+    final app = await _pump(
+      tester,
+      _api()..on('GET /browse/jobs', _jobs([])),
+      categories: const [
+        CatalogCategory(
+          id: 'c1',
+          slug: 'home-services',
+          nameEn: 'Home services',
+          nameBn: 'বাসার সেবা',
+          sortOrder: 1,
+          icon: 'home',
+        ),
+      ],
+    );
+    expect(find.text('Jobs open now'), findsNothing);
+    expect(find.byKey(const ValueKey('browse-empty')), findsNothing);
+    expect(find.text('Services'), findsOneWidget);
+    expect(find.text('How KAAJ works'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('category-c1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('browse-empty')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('I have an account'));

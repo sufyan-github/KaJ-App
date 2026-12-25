@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// App-wide tokens measured from the approved 390 × 844 Kaaj UI reference.
+/// App-wide tokens of the light design approved on 25 December 2026. Every
+/// text colour here reads at 4.5:1 or better on the background, the surface
+/// and the tint.
 abstract final class KColors {
-  static const primary = Color(0xFF55C795);
-  static const primaryLight = Color(0xFF86D9B4);
-  static const primaryDark = Color(0xFF076943);
-  static const onPrimary = Color(0xFF07150E);
-  static const secondary = Color(0xFFFF9A45);
-  static const softSecondary = Color(0xFF432914);
-  static const success = Color(0xFF55C795);
-  static const warning = Color(0xFFFF9A45);
-  static const danger = Color(0xFFFF7A7A);
-  static const info = Color(0xFF82B7FF);
-  static const background = Color(0xFF111713);
-  static const surface = Color(0xFF19211C);
-  static const surfaceAlt = Color(0xFF203029);
-  static const border = Color(0xFF34443A);
-  static const textPrimary = Color(0xFFF3F6F3);
-  static const textSecondary = Color(0xFFAEB9B2);
+  static const primary = Color(0xFF076943);
+  static const primaryLight = Color(0xFF065437);
+  static const primaryDark = Color(0xFF065437);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const secondary = Color(0xFFA84D08);
+  static const softSecondary = Color(0xFFFFF1E2);
+  static const success = Color(0xFF0A7A4E);
+  static const warning = Color(0xFFA85400);
+  static const danger = Color(0xFFC62828);
+  static const info = Color(0xFF1F5FBF);
+  static const background = Color(0xFFF7F9F7);
+  static const surface = Color(0xFFFFFFFF);
+  static const surfaceAlt = Color(0xFFE3F3EA);
+  static const border = Color(0xFFD9E3DC);
+  static const textPrimary = Color(0xFF14231B);
+  static const textSecondary = Color(0xFF55665C);
 }
 
 abstract final class KSpacing {
@@ -39,15 +41,15 @@ abstract final class KRadius {
 }
 
 ThemeData buildAppTheme() {
-  const scheme = ColorScheme.dark(
+  const scheme = ColorScheme.light(
     primary: KColors.primary,
     onPrimary: KColors.onPrimary,
     primaryContainer: KColors.surfaceAlt,
     onPrimaryContainer: KColors.primaryLight,
     secondary: KColors.secondary,
     onSecondary: KColors.onPrimary,
-    secondaryContainer: KColors.softSecondary,
-    onSecondaryContainer: KColors.secondary,
+    secondaryContainer: KColors.surfaceAlt,
+    onSecondaryContainer: KColors.primaryDark,
     error: KColors.danger,
     onError: KColors.onPrimary,
     surface: KColors.surface,
@@ -58,7 +60,7 @@ ThemeData buildAppTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
     scaffoldBackgroundColor: KColors.background,
     fontFamily: 'HindSiliguri',
@@ -144,10 +146,10 @@ ThemeData buildAppTheme() {
       centerTitle: true,
       systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
         systemNavigationBarColor: KColors.background,
-        systemNavigationBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
       titleTextStyle: TextStyle(
         color: KColors.textPrimary,
@@ -163,7 +165,7 @@ ThemeData buildAppTheme() {
       surfaceTintColor: Colors.transparent,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(KRadius.md)),
+        borderRadius: BorderRadius.all(Radius.circular(KRadius.lg)),
         side: border,
       ),
     ),
@@ -211,7 +213,7 @@ ThemeData buildAppTheme() {
     ),
     textSelectionTheme: const TextSelectionThemeData(
       cursorColor: KColors.primary,
-      selectionColor: Color(0x6655C795),
+      selectionColor: Color(0x40076943),
       selectionHandleColor: KColors.primary,
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -220,14 +222,14 @@ ThemeData buildAppTheme() {
         foregroundColor: KColors.onPrimary,
         disabledBackgroundColor: KColors.border,
         disabledForegroundColor: KColors.textSecondary,
-        minimumSize: const Size.fromHeight(48),
+        minimumSize: const Size.fromHeight(50),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(KRadius.md),
         ),
         textStyle: const TextStyle(
           fontFamily: 'HindSiliguri',
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -239,14 +241,14 @@ ThemeData buildAppTheme() {
         foregroundColor: KColors.onPrimary,
         disabledBackgroundColor: KColors.border,
         disabledForegroundColor: KColors.textSecondary,
-        minimumSize: const Size.fromHeight(48),
+        minimumSize: const Size.fromHeight(50),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(KRadius.md),
         ),
         textStyle: const TextStyle(
           fontFamily: 'HindSiliguri',
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -254,7 +256,7 @@ ThemeData buildAppTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: KColors.primary,
-        minimumSize: const Size.fromHeight(46),
+        minimumSize: const Size.fromHeight(50),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         side: const BorderSide(color: KColors.primary),
         shape: RoundedRectangleBorder(
@@ -262,7 +264,7 @@ ThemeData buildAppTheme() {
         ),
         textStyle: const TextStyle(
           fontFamily: 'HindSiliguri',
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -309,8 +311,8 @@ ThemeData buildAppTheme() {
       side: const BorderSide(color: KColors.border),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      showCheckmark: true,
-      checkmarkColor: KColors.onPrimary,
+      // The colour says it; a tick would cover the chip's own picture.
+      showCheckmark: false,
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: KColors.primary,
@@ -336,7 +338,7 @@ ThemeData buildAppTheme() {
       backgroundColor: KColors.surface,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: KColors.surface,
-      modalBarrierColor: Color(0xB3111713),
+      modalBarrierColor: Color(0x8014231B),
       showDragHandle: true,
       dragHandleColor: KColors.border,
       shape: RoundedRectangleBorder(
@@ -372,8 +374,13 @@ ThemeData buildAppTheme() {
       // Words under the icons: an icon alone does not say where it goes.
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       labelTextStyle: WidgetStateTextStyle.resolveWith(_navigationLabel),
-      iconTheme: WidgetStatePropertyAll(
-        IconThemeData(color: KColors.textSecondary, size: 23),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? KColors.primary
+              : KColors.textSecondary,
+          size: 24,
+        ),
       ),
     ),
     checkboxTheme: CheckboxThemeData(
@@ -383,7 +390,7 @@ ThemeData buildAppTheme() {
             : Colors.transparent,
       ),
       checkColor: const WidgetStatePropertyAll(KColors.onPrimary),
-      side: const BorderSide(color: KColors.border, width: 1.5),
+      side: const BorderSide(color: KColors.textSecondary, width: 1.5),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(KRadius.xs),
       ),

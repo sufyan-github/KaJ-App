@@ -8,6 +8,7 @@ import 'package:kaaj/core/connectivity/connectivity_service.dart';
 import 'package:kaaj/core/formatting/latin_digits_formatter.dart';
 import 'package:kaaj/core/localization/kaaj_localizations.dart';
 import 'package:kaaj/core/storage/session_token_store.dart';
+import 'package:kaaj/core/widgets/photo_banner.dart';
 import 'package:kaaj/features/auth/domain/usecases/auth_validators.dart';
 import 'package:kaaj/features/chat/data/chat_realtime_service.dart';
 import 'package:kaaj/features/chat/data/chat_repository.dart';
@@ -245,10 +246,7 @@ void main() {
         ),
       ],
     );
-    final tile = find.ancestor(
-      of: find.text(KaajLocalizations.forLanguage('en', 'সময়সহ নতুন কাজ দিন')),
-      matching: find.byType(Card),
-    );
+    final tile = find.byType(PhotoBanner);
     // Near the left edge of the tile, not only its centre.
     await tester.tapAt(
       tester

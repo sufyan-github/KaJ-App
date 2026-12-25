@@ -1,7 +1,8 @@
 // Listing pieces shared by work and learning opportunities: the card, the
-// responsive grid sizing and the retry and inline error states.
+// responsive list and the retry and inline error states.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/failure_copy.dart';
@@ -10,9 +11,11 @@ import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
+import '../../../catalog/presentation/category_icon.dart';
+import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../domain/job_models.dart';
 
-class OpportunityCard extends StatelessWidget {
+class OpportunityCard extends ConsumerWidget {
   const OpportunityCard({
     super.key,
     required this.job,
@@ -25,143 +28,208 @@ class OpportunityCard extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => context.push(AppRoutes.jobDetail(job.id)),
-      child: Padding(
-        padding: const EdgeInsets.all(KSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: KColors.primary.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = Localizations.localeOf(context).languageCode;
+    final style = Theme.of(context).textTheme;
+    final icon = [
+      ...?ref.watch(categoryTreeProvider).valueOrNull,
+    ].where((category) => category.id == job.categoryId).firstOrNull?.icon;
+    final color = categoryColor(icon);
+    // Beside large text there is no room for a price; it goes below.
+    final isLarge = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
+    final amount = KFormat.moneyRange(
+      context,
+      job.budgetMinPoisha,
+      job.budgetMaxPoisha,
+    );
+    final price = amount == null
+        ? null
+        : Text(
+            amount,
+            textAlign: isLarge ? TextAlign.start : TextAlign.end,
+            style: style.titleMedium?.copyWith(color: KColors.primary),
+          );
+    Widget fact(IconData icon, String text) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1, right: 5),
+          child: Icon(icon, size: 16, color: KColors.textSecondary),
+        ),
+        Expanded(child: Text(text, style: style.bodySmall)),
+      ],
+    );
+    final matches = <Widget>[
+      if (job.matchReasons.isNotEmpty)
+        KLocalizedText(
+          matchReasonBn(job.matchReasons.first),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: style.bodySmall?.copyWith(
+            color: KColors.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      if (job.isTimeAvailable)
+        KLocalizedText(
+          '✓ আপনার সময়ে মেলে',
+          style: style.bodySmall?.copyWith(
+            color: KColors.success,
+            fontWeight: FontWeight.w600,
+          ),
+        )
+      else if (job.isTimeUnavailable)
+        KLocalizedText(
+          'সময় যোগ করলে আবেদন করা যাবে',
+          style: style.bodySmall?.copyWith(
+            color: KColors.warning,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+    ];
+    final button = actionLabel == null
+        ? null
+        : FilledButton(
+            style: isLarge
+                ? null
+                : FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            onPressed: onAction,
+            child: KLocalizedText(actionLabel!),
+          );
+    final place = [
+      job.categoryNameFor(language),
+      job.locationNameFor(language),
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.jobDetail(job.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .13),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(categoryIcon(icon), color: color),
                   ),
-                  child: const Icon(Icons.work_outline, color: KColors.primary),
-                ),
-                if (job.matchScore case final score? when score > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(left: KSpacing.xs),
-                    child: Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.auto_awesome, size: 16),
-                      label: KLocalizedText('$score%'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          job.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: style.titleMedium,
+                        ),
+                        if (price != null && isLarge) price,
+                        if (place.isNotEmpty) fact(Icons.place_outlined, place),
+                        if (job.startsAt case final startsAt?)
+                          fact(
+                            Icons.schedule_rounded,
+                            KFormat.dayAndTime(context, startsAt),
+                          ),
+                      ],
                     ),
                   ),
+                  if (price != null && !isLarge) ...[
+                    const SizedBox(width: KSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 104),
+                      child: price,
+                    ),
+                  ],
+                ],
+              ),
+              if (job.description.trim().isNotEmpty) ...[
+                const SizedBox(height: KSpacing.sm),
+                Text(
+                  job.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: style.bodyMedium,
+                ),
               ],
-            ),
-            const SizedBox(height: KSpacing.sm),
-            Text(
-              job.title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: KSpacing.xs),
-            KLocalizedText(
-              '${job.categoryNameFor(Localizations.localeOf(context).languageCode)} · ${job.locationNameFor(Localizations.localeOf(context).languageCode)}',
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: KSpacing.xs),
-            Text(
-              job.description,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (job.matchReasons.isNotEmpty)
-              KLocalizedText(
-                matchReasonBn(job.matchReasons.first),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: KColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            // Details stay together; the free space of a short card goes
-            // above the button so buttons still line up across the grid.
-            const SizedBox(height: KSpacing.sm),
-            if (job.startsAt != null)
-              KLocalizedText(
-                'কাজের সময়: ${KFormat.dateTime(context, job.startsAt!)}',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            if (job.isTimeAvailable)
-              const KLocalizedText(
-                '✓ আপনার সময়ে মেলে',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: KColors.success,
-                  fontWeight: FontWeight.w600,
-                ),
-              )
-            else if (job.isTimeUnavailable)
-              const KLocalizedText(
-                'সময় যোগ করলে আবেদন করা যাবে',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: KColors.warning,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            if (KFormat.moneyRange(
-                  context,
-                  job.budgetMinPoisha,
-                  job.budgetMaxPoisha,
-                )
-                case final amount?)
-              Text(
-                amount,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            const Spacer(),
-            if (actionLabel != null) ...[
-              const SizedBox(height: KSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onAction,
-                  child: KLocalizedText(actionLabel!),
-                ),
-              ),
+              if (actionLabel != null || matches.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                if (isLarge) ...[
+                  ...matches,
+                  if (button != null) ...[const SizedBox(height: 8), button],
+                ] else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: matches,
+                        ),
+                      ),
+                      if (button != null) ...[
+                        const SizedBox(width: KSpacing.sm),
+                        button,
+                      ],
+                    ],
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
+    );
+  }
+}
+
+/// Cards one under another, as tall as their words need; two side by side
+/// on a wide window.
+class CardList extends StatelessWidget {
+  const CardList({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  final IndexedWidgetBuilder itemBuilder;
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 680 ? 2 : 1;
+      return ListView.separated(
+        padding: const EdgeInsets.all(KSpacing.md),
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: (itemCount / columns).ceil(),
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, row) => columns == 1
+            ? itemBuilder(context, row)
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var index = row * 2; index < row * 2 + 2; index++) ...[
+                    if (index.isOdd) const SizedBox(width: 12),
+                    Expanded(
+                      child: index < itemCount
+                          ? itemBuilder(context, index)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+      );
+    },
   );
-}
-
-int opportunityGridColumns(BuildContext context) {
-  final width = MediaQuery.sizeOf(context).width;
-  final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-  if (width < 400) return 1;
-  if (width < 680 && textScale >= 1.5) return 1;
-  return width >= 680 ? 3 : 2;
-}
-
-double opportunityCardHeight(BuildContext context) {
-  final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1, 2);
-  final accessible = opportunityGridColumns(context) == 1;
-  return 424 + ((scale - 1) * (accessible ? 356 : 160));
 }
 
 class RetryPanel extends StatelessWidget {

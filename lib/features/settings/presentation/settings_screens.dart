@@ -316,7 +316,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(activeRoleSwitcherProvider).switchTo(role);
       if (mounted) _snack('কাজের মোড পরিবর্তন হয়েছে।');
     } on Object catch (error) {
-      if (mounted) _snack(_settingsMessage(error));
+      if (mounted) _snack(settingsMessage(error));
     } finally {
       if (mounted) setState(() => _switchingRole = false);
     }
@@ -485,7 +485,7 @@ class _NotificationPreferencesScreenState
               const Icon(Icons.cloud_off_outlined, size: 48),
               const SizedBox(height: KSpacing.md),
               KLocalizedText(
-                _settingsMessage(error),
+                settingsMessage(error),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: KSpacing.md),
@@ -612,7 +612,7 @@ class _NotificationPreferencesScreenState
             }
           }
         });
-        _snack(_settingsMessage(error));
+        _snack(settingsMessage(error));
       }
     } finally {
       if (mounted) setState(() => _busyGroups.remove(group.id));
@@ -773,7 +773,7 @@ class _DataAccountScreenState extends ConsumerState<DataAccountScreen> {
               child: ListTile(
                 leading: const Icon(Icons.error_outline),
                 title: const KLocalizedText('অ্যাকাউন্ট তথ্য লোড হয়নি'),
-                subtitle: KLocalizedText(_settingsMessage(error)),
+                subtitle: KLocalizedText(settingsMessage(error)),
                 trailing: IconButton(
                   onPressed: () => ref.invalidate(accountSummaryProvider),
                   icon: const Icon(Icons.refresh),
@@ -877,7 +877,7 @@ class _DataAccountScreenState extends ConsumerState<DataAccountScreen> {
     try {
       await ref.read(authControllerProvider.notifier).logoutAll();
     } on Object catch (error) {
-      if (mounted) _snack(_settingsMessage(error));
+      if (mounted) _snack(settingsMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -894,7 +894,7 @@ class _DataAccountScreenState extends ConsumerState<DataAccountScreen> {
       await ref.read(settingsRepositoryProvider).requestAccountDeletion();
       await ref.read(authControllerProvider.notifier).logout();
     } on Object catch (error) {
-      if (mounted) _snack(_settingsMessage(error));
+      if (mounted) _snack(settingsMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1146,7 +1146,7 @@ String _permissionReason(KPermission permission) => switch (permission) {
   KPermission.location => 'কাজের উপস্থিতি যাচাই করতে',
 };
 
-String _settingsMessage(Object error) {
+String settingsMessage(Object error) {
   if (error is Failure) {
     final lower = error.message.toLowerCase();
     if (lower.contains('active work') || lower.contains('dispute')) {

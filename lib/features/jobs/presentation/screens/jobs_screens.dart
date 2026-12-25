@@ -28,6 +28,7 @@ import '../../../onboarding/domain/onboarding_state.dart';
 import '../../../profile/domain/public_worker_profile.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../profile/presentation/controllers/public_profile_provider.dart';
+import '../../../profile/presentation/widgets/worker_avatar.dart';
 import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../data/jobs_repository.dart';
 import '../../domain/job_alert_errors.dart';
@@ -309,16 +310,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                             ),
                           ],
                         )
-                      : GridView.builder(
-                          padding: const EdgeInsets.all(KSpacing.md),
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: opportunityGridColumns(context),
-                                crossAxisSpacing: KSpacing.md,
-                                mainAxisSpacing: KSpacing.md,
-                                mainAxisExtent: opportunityCardHeight(context),
-                              ),
+                      : CardList(
                           itemCount: items.length + (hasMore ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == items.length) {
@@ -558,8 +550,11 @@ class CreateJobScreen extends ConsumerStatefulWidget {
     super.key,
     this.permissionGateway = const PermissionGateway(),
     this.businessProfileId,
+    this.initialCategoryId,
   });
 
+  /// The kind of work chosen before the form opened.
+  final String? initialCategoryId;
   final PermissionGateway permissionGateway;
 
   /// Posts a staff job for this business (its owner or manager only).
@@ -579,7 +574,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _amount = TextEditingController();
-  String? _categoryId;
+  late String? _categoryId = widget.initialCategoryId;
   String? _skillId;
   DateTime _date = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
@@ -652,7 +647,11 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
             const SizedBox(height: KSpacing.md),
             DropdownButtonFormField<String>(
-              initialValue: _categoryId,
+              // A kind chosen before the list arrived is shown once it does.
+              key: ValueKey(categories.isEmpty),
+              initialValue: categories.any((item) => item.id == _categoryId)
+                  ? _categoryId
+                  : null,
               decoration: InputDecoration(
                 labelText: KaajLocalizations.text(context, 'কাজের ধরন'),
               ),
@@ -963,14 +962,7 @@ class WorkerDirectoryScreen extends ConsumerWidget {
               ? const Center(
                   child: KLocalizedText('এখনো কোনো কর্মী পাওয়া যায়নি।'),
                 )
-              : GridView.builder(
-                  padding: const EdgeInsets.all(KSpacing.md),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: opportunityGridColumns(context),
-                    crossAxisSpacing: KSpacing.md,
-                    mainAxisSpacing: KSpacing.md,
-                    mainAxisExtent: _workerGridCardHeight(context),
-                  ),
+              : CardList(
                   itemCount: items.length,
                   itemBuilder: (context, index) => _WorkerCard(
                     worker: items[index],
@@ -990,91 +982,73 @@ class _WorkerCard extends StatelessWidget {
   final PublicWorkerProfile worker;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(KSpacing.md),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              foregroundImage: worker.photoUrl == null
-                  ? null
-                  : NetworkImage(worker.photoUrl!),
-              child: const Icon(Icons.person),
-            ),
-            const SizedBox(height: KSpacing.sm),
-            Text(
-              worker.displayName.trim().isEmpty
-                  ? KaajLocalizations.text(context, 'নাম দেওয়া হয়নি')
-                  : worker.displayName,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            KLocalizedText(
-              (worker
-                          .areaNameFor(
-                            Localizations.localeOf(context).languageCode,
-                          )
-                          ?.trim()
-                          .isNotEmpty ??
-                      false)
-                  ? worker.areaNameFor(
-                      Localizations.localeOf(context).languageCode,
-                    )!
-                  : 'এলাকা দেওয়া হয়নি',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: KSpacing.xs),
-            KLocalizedText(
-              '★ ${worker.ratingAverage} · ${worker.completedJobsCount} কাজ',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const Spacer(),
-            KLocalizedText(
-              worker.skills
-                  .take(2)
-                  .map(
-                    (item) => item.nameFor(
-                      Localizations.localeOf(context).languageCode,
+  Widget build(BuildContext context) {
+    final language = Localizations.localeOf(context).languageCode;
+    final style = Theme.of(context).textTheme;
+    final area = worker.areaNameFor(language)?.trim() ?? '';
+    final skills = worker.skills
+        .take(2)
+        .map((item) => item.nameFor(language))
+        .join(', ');
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              WorkerAvatar(worker: worker, radius: 28),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      worker.displayName.trim().isEmpty
+                          ? KaajLocalizations.text(context, 'নাম দেওয়া হয়নি')
+                          : worker.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.titleMedium,
                     ),
-                  )
-                  .join(', '),
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: KSpacing.sm),
-            // One line each, so a narrow card never overflows in a
-            // longer language or at a larger text size.
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.schedule, size: 18),
-                SizedBox(width: 4),
-                Flexible(
-                  child: KLocalizedText(
-                    'সময় ও বুকিং',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                    if (skills.isNotEmpty)
+                      Text(
+                        skills,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: style.bodyMedium,
+                      ),
+                    KLocalizedText(
+                      area.isEmpty ? 'এলাকা দেওয়া হয়নি' : area,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.bodySmall,
+                    ),
+                    KLocalizedText(
+                      '★ ${worker.ratingAverage} · ${worker.completedJobsCount} কাজ',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style.bodySmall?.copyWith(
+                        color: KColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: KColors.textSecondary,
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class WorkerBookingScreen extends ConsumerStatefulWidget {
@@ -2257,13 +2231,6 @@ class _DateTimeRow extends StatelessWidget {
       ),
     ],
   );
-}
-
-double _workerGridCardHeight(BuildContext context) {
-  final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1, 2);
-  final accessible = opportunityGridColumns(context) == 1;
-  // Room for Bangla line height, which is taller than English.
-  return 320 + ((scale - 1) * (accessible ? 200 : 96));
 }
 
 Future<int?> _askAmount(BuildContext context) =>

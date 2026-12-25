@@ -66,8 +66,8 @@ void main() {
   test('unauthenticated sessions cannot open protected routes', () {
     const auth = AuthState(status: AuthStatus.unauthenticated);
 
-    expect(authRedirect(auth, AppRoutes.home), AppRoutes.browse);
-    expect(authRedirect(auth, AppRoutes.jobDetail('j1')), AppRoutes.browse);
+    expect(authRedirect(auth, AppRoutes.home), AppRoutes.welcome);
+    expect(authRedirect(auth, AppRoutes.jobDetail('j1')), AppRoutes.welcome);
     expect(authRedirect(auth, AppRoutes.otp), AppRoutes.phone);
     expect(authRedirect(auth, AppRoutes.phone), isNull);
     expect(authRedirect(auth, AppRoutes.browse), isNull);
@@ -87,8 +87,9 @@ void main() {
     expect(authRedirect(auth, AppRoutes.jobDetail('j1')), AppRoutes.phone);
   });
 
-  test('signed-in people leave the guest page', () {
+  test('signed-in people leave the guest pages', () {
     const auth = AuthState(status: AuthStatus.authenticated);
+    expect(authRedirect(auth, AppRoutes.welcome), AppRoutes.home);
     expect(authRedirect(auth, AppRoutes.browse), AppRoutes.home);
   });
 

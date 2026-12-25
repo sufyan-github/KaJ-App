@@ -45,6 +45,7 @@ import '../../features/trust_safety/presentation/attendance_screen.dart';
 import '../../features/trust_safety/presentation/dispute_screens.dart';
 import '../../features/trust_safety/presentation/safety_screens.dart';
 import '../../features/trust_safety/presentation/verification_screens.dart';
+import '../../features/welcome/welcome_screen.dart';
 import '../../features/work_card/presentation/work_card_screen.dart';
 import '../features/feature_gate.dart';
 import '../features/feature_switches.dart';
@@ -61,6 +62,7 @@ abstract final class AppRoutes {
   static const splash = '/';
   static const phone = '/auth/phone';
   static const otp = '/auth/otp';
+  static const welcome = '/welcome';
   static const browse = '/browse';
   static const home = '/home';
   static const onboardingProfile = '/onboarding/profile';
@@ -83,6 +85,12 @@ abstract final class AppRoutes {
   static const helpSafety = '/help-safety';
   static const jobs = '/jobs';
   static const createJob = '/jobs/create';
+
+  /// The job form with the kind of work already chosen.
+  static String createJobOf(String categoryId) => Uri(
+    path: createJob,
+    queryParameters: {'categoryId': categoryId},
+  ).toString();
   static const workers = '/workers';
   static const assignments = '/assignments';
   static const assignmentDetailPath = '/assignments/:id';
@@ -211,6 +219,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (_, _) => const WelcomeScreen(),
       ),
       GoRoute(path: AppRoutes.browse, builder: (_, _) => const BrowseScreen()),
       GoRoute(
@@ -342,7 +354,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.createJob,
-        builder: (context, state) => const CreateJobScreen(),
+        builder: (context, state) => CreateJobScreen(
+          initialCategoryId: state.uri.queryParameters['categoryId'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.jobDetailPath,
@@ -579,6 +593,7 @@ String? authRedirect(
   }
   if (auth.status == AuthStatus.unauthenticated) {
     if ({
+      AppRoutes.welcome,
       AppRoutes.browse,
       AppRoutes.phone,
       AppRoutes.register,
@@ -589,10 +604,11 @@ String? authRedirect(
     // The sign-in screen explains an expired session; a lost code starts over.
     return auth.sessionExpired || location == AppRoutes.otp
         ? AppRoutes.phone
-        : AppRoutes.browse;
+        : AppRoutes.welcome;
   }
   if (auth.status == AuthStatus.codeSent &&
       !isAuthRoute &&
+      location != AppRoutes.welcome &&
       location != AppRoutes.browse) {
     return AppRoutes.phone;
   }
@@ -629,6 +645,7 @@ String? authRedirect(
     }
     return isSplash ||
             isAuthRoute ||
+            location == AppRoutes.welcome ||
             location == AppRoutes.browse ||
             location == AppRoutes.accessCheck ||
             location.startsWith('/onboarding/')
@@ -644,7 +661,12 @@ String? authRedirect(
 /// Whether a page asked for before the session was known is worth returning
 /// to. Sign-in, set-up and the first screens are not.
 bool isReturnable(String location) =>
-    !{AppRoutes.splash, AppRoutes.home, AppRoutes.browse}.contains(location) &&
+    !{
+      AppRoutes.splash,
+      AppRoutes.home,
+      AppRoutes.welcome,
+      AppRoutes.browse,
+    }.contains(location) &&
     !location.startsWith('/auth') &&
     !location.startsWith('/onboarding');
 

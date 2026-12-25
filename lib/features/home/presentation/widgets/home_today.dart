@@ -15,10 +15,11 @@ import '../../domain/today_jobs.dart';
 import '../today_jobs_provider.dart';
 import 'job_tile.dart';
 
-/// "Good morning, Rahim" and the date.
-class HomeGreeting extends ConsumerWidget {
-  const HomeGreeting({required this.name, super.key});
+/// "Good morning, Rahim" over the person's area, for the top of home.
+class HomeTitle extends ConsumerWidget {
+  const HomeTitle({required this.name, required this.areaName, super.key});
 
+  final String? areaName;
   final String name;
 
   @override
@@ -31,18 +32,47 @@ class HomeGreeting extends ConsumerWidget {
       _ => 'শুভ সন্ধ্যা',
     });
     final first = name.trim().split(RegExp(r'\s+')).first;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          first.isEmpty ? greeting : '$greeting, $first',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        Text(
-          KFormat.fullDate(context, now),
-          style: const TextStyle(color: KColors.textSecondary),
-        ),
-      ],
+    final style = Theme.of(context).textTheme;
+    return InkWell(
+      key: const ValueKey('home-area'),
+      borderRadius: BorderRadius.circular(KRadius.sm),
+      onTap: () => context.push(AppRoutes.editProfile),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            first.isEmpty ? greeting : '$greeting, $first',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style.bodySmall,
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.place_outlined,
+                size: 20,
+                color: KColors.primary,
+              ),
+              const SizedBox(width: 2),
+              Flexible(
+                child: Text(
+                  areaName ?? KaajLocalizations.text(context, 'এলাকা দিন'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style.titleMedium?.copyWith(height: 1.25),
+                ),
+              ),
+              const Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: KColors.textSecondary,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -90,7 +120,6 @@ class HomeToday extends ConsumerWidget {
             ),
           ],
         ),
-        const _DiaryTile(),
       ],
     );
   }
@@ -171,9 +200,8 @@ class _Headline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme;
-    final ink = isGood ? KColors.onPrimary : KColors.textPrimary;
     return Material(
-      color: isGood ? KColors.primary : KColors.surface,
+      color: isGood ? KColors.surfaceAlt : KColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(KRadius.lg),
         side: isGood
@@ -188,14 +216,12 @@ class _Headline extends StatelessWidget {
           child: Row(
             children: [
               CircleAvatar(
-                radius: 28,
-                backgroundColor: isGood
-                    ? KColors.onPrimary
-                    : KColors.surfaceAlt,
+                radius: 24,
+                backgroundColor: isGood ? KColors.primary : KColors.surfaceAlt,
                 foregroundColor: isGood
-                    ? KColors.primaryLight
+                    ? KColors.onPrimary
                     : KColors.textSecondary,
-                child: Icon(icon, size: 30),
+                child: Icon(icon, size: 26),
               ),
               const SizedBox(width: KSpacing.md),
               Expanded(
@@ -208,14 +234,10 @@ class _Headline extends StatelessWidget {
                         text,
                         style:
                             (isGood ? style.headlineSmall : style.titleMedium)
-                                ?.copyWith(
-                                  color: ink,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    if (note case final note?)
-                      KLocalizedText(note, style: TextStyle(color: ink)),
+                    if (note case final note?) KLocalizedText(note),
                     if (action case final action?)
                       KLocalizedText(
                         action,
@@ -227,7 +249,7 @@ class _Headline extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null) Icon(Icons.chevron_right_rounded, color: ink),
+              if (onTap != null) const Icon(Icons.chevron_right_rounded),
             ],
           ),
         ),
@@ -236,8 +258,9 @@ class _Headline extends StatelessWidget {
   }
 }
 
-class _DiaryTile extends ConsumerWidget {
-  const _DiaryTile();
+/// This month from the person's own work diary, which it opens.
+class HomeEarnings extends ConsumerWidget {
+  const HomeEarnings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -245,12 +268,81 @@ class _DiaryTile extends ConsumerWidget {
     final month = ref
         .watch(diaryMonthProvider(DateTime(now.year, now.month)))
         .valueOrNull;
-    return KFactTile(
+    final style = Theme.of(context).textTheme;
+    const soft = Color(0xFFC9EADA);
+    Widget number(String value, String label) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: style.titleMedium?.copyWith(color: KColors.onPrimary),
+        ),
+        KLocalizedText(label, style: style.bodySmall?.copyWith(color: soft)),
+      ],
+    );
+    return Material(
       key: const ValueKey('home-diary'),
-      icon: Icons.menu_book_rounded,
-      title: KaajLocalizations.text(context, 'কাজের খাতা'),
-      trailing: month == null ? null : KFormat.money(context, month.amount),
-      onTap: () => context.push(AppRoutes.workDiary),
+      color: KColors.primaryDark,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.workDiary),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: KLocalizedText(
+                      'এই মাসের আয়',
+                      style: style.bodyMedium?.copyWith(color: soft),
+                    ),
+                  ),
+                  Icon(Icons.menu_book_rounded, size: 18, color: soft),
+                  const SizedBox(width: KSpacing.xs),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * .3,
+                    ),
+                    child: KLocalizedText(
+                      'কাজের খাতা',
+                      style: style.labelLarge?.copyWith(
+                        color: KColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: KColors.onPrimary,
+                  ),
+                ],
+              ),
+              if (month != null) ...[
+                Text(
+                  KFormat.money(context, month.amount),
+                  style: style.displayLarge?.copyWith(
+                    color: KColors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: KSpacing.sm),
+                Wrap(
+                  spacing: 28,
+                  runSpacing: KSpacing.xs,
+                  children: [
+                    number(KFormat.count(context, month.days), 'কাজের দিন'),
+                    number(KFormat.money(context, month.due), 'বাকি'),
+                    number(KFormat.money(context, month.expense), 'খরচ'),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
