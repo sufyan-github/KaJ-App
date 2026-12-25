@@ -24,7 +24,9 @@ export function IconPicker({ initial }: { initial?: string | null }) {
   const start = categoryPicture(initial);
   const [key, setKey] = useState(start.key);
   const [color, setColor] = useState(start.color);
-  const value = categoryIconValue(key, color);
+  // An icon this list does not know stays as it is until another is chosen.
+  const [chosen, setChosen] = useState(!initial);
+  const value = chosen ? categoryIconValue(key, color) : initial!;
   return (
     <fieldset className="icon-picker">
       <legend>{tr("Picture in the app")}</legend>
@@ -40,6 +42,7 @@ export function IconPicker({ initial }: { initial?: string | null }) {
             onClick={() => {
               setKey(option);
               setColor(item.color);
+              setChosen(true);
             }}
           >
             <Picture
@@ -61,7 +64,10 @@ export function IconPicker({ initial }: { initial?: string | null }) {
             aria-label={bangla ? item.bn : item.en}
             title={bangla ? item.bn : item.en}
             style={{ background: item.hex }}
-            onClick={() => setColor(option)}
+            onClick={() => {
+              setColor(option);
+              setChosen(true);
+            }}
           />
         ))}
       </div>
