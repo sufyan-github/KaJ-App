@@ -34,9 +34,15 @@ class BrowseScreen extends ConsumerStatefulWidget {
 }
 
 class _BrowseScreenState extends ConsumerState<BrowseScreen> {
+  /// So that the rest of the page is not far below a long list.
+  static const _firstJobs = 4;
+
   final _more = MorePages<TodayJob>();
   final _jobsKey = GlobalKey();
   String? _categoryId;
+
+  /// All open jobs, not just the first few, once asked for.
+  bool _allJobs = false;
 
   Future<void> _refresh() async {
     ref
@@ -269,7 +275,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     }
     return [
       KeyedSubtree(key: _jobsKey, child: _heading('এখন যেসব কাজ খোলা')),
-      for (final item in items)
+      for (final item in _allJobs ? items : items.take(_firstJobs))
         JobTile(
           item: item,
           onTap: () => _askToSignUp(
@@ -279,7 +285,13 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             returnTo: AppRoutes.jobDetail(item.job.id),
           ),
         ),
-      if (_more.hasMore)
+      if (!_allJobs && items.length > _firstJobs)
+        TextButton(
+          key: const ValueKey('browse-all-jobs'),
+          onPressed: () => setState(() => _allJobs = true),
+          child: const KLocalizedText('সব কাজ দেখুন'),
+        )
+      else if (_more.hasMore)
         LoadMoreButton(
           loading: _more.loading,
           failed: _more.failed,

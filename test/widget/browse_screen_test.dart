@@ -133,6 +133,25 @@ void main() {
     expect(app.container.read(returnToProvider).take(), isNull);
   });
 
+  testWidgets('a long list starts short and opens on request', (tester) async {
+    await _pump(
+      tester,
+      _api()..on(
+        'GET /browse/jobs',
+        _jobs([for (var i = 1; i <= 6; i++) _job('j$i', 'Job $i')]),
+      ),
+    );
+    expect(find.text('Job 4'), findsOneWidget);
+    expect(find.text('Job 5'), findsNothing);
+    final all = find.byKey(const ValueKey('browse-all-jobs'));
+    await tester.ensureVisible(all);
+    await tester.pumpAndSettle();
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(find.text('Job 6'), findsOneWidget);
+    expect(all, findsNothing);
+  });
+
   testWidgets('loads the next page', (tester) async {
     final api = _api()
       ..onRequest(

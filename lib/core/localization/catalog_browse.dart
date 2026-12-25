@@ -69,7 +69,6 @@ const browseTranslations = <String, String>{
   "কে কত টাকা বাকি রেখেছে, মনে রাখা": "Remember who still owes you",
   "ওভারটাইম আর খরচ লেখা": "Write down overtime and costs",
   "মাস শেষে মোট আয় দেখা": "See what the month brought in",
-  "ওয়ার্ক কার্ড": "Work card",
   "আপনার কাজের পরিচয়পত্র": "Your ID for work",
   "নিজের কার্ড বানান": "Make my own card",
   "ইলেকট্রিশিয়ান": "Electrician",
@@ -108,6 +107,6 @@ const browseTranslations = <String, String>{
   "প্রোফাইলে ব্যাজ": "A badge on your profile",
   "কাজ দেওয়ার সময় সবাই দেখেন": "Seen by people who give work",
   "বাংলায় সহজ পাঠ": "Easy lessons in Bangla",
-  "সার্টিফিকেট ওয়ার্ক কার্ডে যোগ হয়": "Certificates go on your work card",
+  "সার্টিফিকেট কাজের কার্ডে যোগ হয়": "Certificates go on your work card",
   "শেখা কাজের নতুন সুযোগ দেখা": "See new work for what you learned",
 };

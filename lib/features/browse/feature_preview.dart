@@ -34,7 +34,7 @@ enum GuestFeature {
   ),
   workCard(
     icon: Icons.badge_outlined,
-    title: 'ওয়ার্ক কার্ড',
+    title: 'কাজের কার্ড',
     line: 'আপনার কাজের পরিচয়পত্র',
     route: AppRoutes.workCard,
     action: 'নিজের কার্ড বানান',
@@ -93,7 +93,7 @@ enum GuestFeature {
     ],
     points: [
       'বাংলায় সহজ পাঠ',
-      'সার্টিফিকেট ওয়ার্ক কার্ডে যোগ হয়',
+      'সার্টিফিকেট কাজের কার্ডে যোগ হয়',
       'শেখা কাজের নতুন সুযোগ দেখা',
     ],
   );
