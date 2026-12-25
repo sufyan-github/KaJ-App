@@ -486,6 +486,11 @@ class JobDraftPublishFailure implements Exception {
   final Failure cause;
   final String draftId;
 
+  /// This kind of work asks the poster to verify who they are first.
+  bool get needsIdentity =>
+      cause.code == 'CATEGORY_POLICY_UNMET' &&
+      cause.details.any((detail) => detail['type'] == 'POSTER_IDENTITY');
+
   @override
   String toString() => 'JobDraftPublishFailure($draftId, $cause)';
 }

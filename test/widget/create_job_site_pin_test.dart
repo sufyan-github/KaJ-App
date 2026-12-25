@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kaaj/core/errors/failure.dart';
 import 'package:kaaj/core/location/location_gateway.dart';
 import 'package:kaaj/core/permissions/permission_gateway.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
+import 'package:kaaj/core/widgets/k_localized_text.dart';
 import 'package:kaaj/core/widgets/k_primary_button.dart';
 import 'package:kaaj/core/widgets/k_text_field.dart';
 import 'package:kaaj/features/catalog/domain/entities/catalog_category.dart';
@@ -51,8 +53,34 @@ void main() {
     await harness.pump(tester);
     await harness.publish(tester);
 
-    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('My work'), findsOneWidget);
+    expect(harness.said(tester), 'কাজটি প্রকাশ করা হয়েছে।');
+  });
+
+  testWidgets('a draft held for identity says so and opens verification', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      reading: _reading(accuracyM: 12, mockLocation: false),
+      failure: const JobDraftPublishFailure(
+        draftId: 'job-1',
+        cause: Failure(
+          kind: FailureKind.validation,
+          message: 'refused',
+          code: 'CATEGORY_POLICY_UNMET',
+          details: [
+            {'type': 'POSTER_IDENTITY'},
+          ],
+        ),
+      ),
+    );
+    await harness.pump(tester);
+    await harness.publish(tester);
+
+    expect(harness.said(tester), contains('পরিচয় যাচাই'));
+    await tester.tap(find.byType(SnackBarAction));
+    await tester.pumpAndSettle();
+    expect(find.text('Verification'), findsOneWidget);
   });
 
   testWidgets('a mocked location is refused and nothing is pinned', (
@@ -159,6 +187,7 @@ class _Harness {
     required this.reading,
     this.permission = KPermissionStatus.granted,
     this.accepts = false,
+    this.failure,
   });
 
   final KLocation reading;
@@ -166,6 +195,7 @@ class _Harness {
 
   /// The server takes the post, and the form was opened from a link.
   final bool accepts;
+  final Object? failure;
   final repository = _MockJobsRepository();
   Map<String, dynamic> payload = const {};
   final keys = <String?>[];
@@ -190,7 +220,7 @@ class _Harness {
       payload = Map.of(call.positionalArguments.first as Map<String, dynamic>);
       keys.add(call.namedArguments[#actionKey] as String?);
       if (accepts) return (id: 'job-1', awaitingApproval: false);
-      throw StateError('captured');
+      throw failure ?? StateError('captured');
     });
     const size = Size(360, 2000);
     await tester.binding.setSurfaceSize(size);
@@ -241,6 +271,11 @@ class _Harness {
                 ),
               ),
               GoRoute(
+                path: '/verification',
+                builder: (context, state) =>
+                    const Scaffold(body: Text('Verification')),
+              ),
+              GoRoute(
                 path: '/activity',
                 builder: (context, state) =>
                     const Scaffold(body: Text('My work')),
@@ -252,6 +287,11 @@ class _Harness {
     );
     await tester.pumpAndSettle();
   }
+
+  /// The Bangla source line of the snack bar now on screen.
+  String? said(WidgetTester tester) =>
+      (tester.widget<SnackBar>(find.byType(SnackBar)).content as KLocalizedText)
+          .data;
 
   Future<void> publish(WidgetTester tester) async {
     final fields = tester

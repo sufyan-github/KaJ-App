@@ -58,10 +58,14 @@ class OpportunityCard extends ConsumerWidget {
         Expanded(child: Text(text, style: style.bodySmall)),
       ],
     );
+    // Online work is near nobody and far from nobody.
+    final reason = job.matchReasons
+        .where((reason) => !job.isOnline || reason != 'Nearby service area')
+        .firstOrNull;
     final matches = <Widget>[
-      if (job.matchReasons.isNotEmpty)
+      if (reason != null)
         KLocalizedText(
-          matchReasonBn(job.matchReasons.first),
+          matchReasonBn(reason),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: style.bodySmall?.copyWith(

@@ -1104,14 +1104,16 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       ref.invalidate(jobFeedProvider);
       ref.invalidate(myJobsProvider);
       if (mounted) {
-        if (posted.awaitingApproval) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              duration: Duration(seconds: 8),
-              content: KLocalizedText(_awaitingApprovalText),
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          posted.awaitingApproval
+              ? const SnackBar(
+                  duration: Duration(seconds: 8),
+                  content: KLocalizedText(_awaitingApprovalText),
+                )
+              : const SnackBar(
+                  content: KLocalizedText('কাজটি প্রকাশ করা হয়েছে।'),
+                ),
+        );
         context.leaveScreen(AppRoutes.activity);
       }
     } on JobDraftPublishFailure catch (failure) {
@@ -1119,7 +1121,20 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       // retype the whole form or assume nothing was created, and let them
       // publish it right here or later from My jobs.
       ref.invalidate(myJobsProvider);
-      if (mounted) {
+      if (mounted && failure.needsIdentity) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 10),
+            content: const KLocalizedText(
+              'কাজটি খসড়া হিসেবে রাখা আছে। এই ধরনের কাজ পোস্ট করতে আগে পরিচয় যাচাই লাগবে।',
+            ),
+            action: SnackBarAction(
+              label: KaajLocalizations.text(context, 'পরিচয় যাচাই করুন'),
+              onPressed: () => context.push(AppRoutes.verification),
+            ),
+          ),
+        );
+      } else if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
         messenger.showSnackBar(
           SnackBar(

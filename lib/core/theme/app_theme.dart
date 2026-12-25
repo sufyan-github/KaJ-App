@@ -357,6 +357,7 @@ ThemeData buildAppTheme() {
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: KColors.surfaceAlt,
+      actionTextColor: KColors.primary,
       contentTextStyle: TextStyle(
         color: KColors.textPrimary,
         fontFamily: 'HindSiliguri',
