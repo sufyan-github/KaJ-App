@@ -102,6 +102,9 @@ android {
     }
 
     packaging {
+        // The APK is downloaded from the website over metered data, and it holds
+        // the native code of three processor types: keep that code compressed.
+        jniLibs { useLegacyPackaging = true }
         resources {
             excludes += setOf(
                 "META-INF/*.kotlin_module",
