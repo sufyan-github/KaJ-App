@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kaaj/core/formatting/money.dart';
 import 'package:kaaj/core/routing/app_router.dart';
+import 'package:kaaj/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:kaaj/features/homemade/domain/homemade_models.dart';
 import 'package:kaaj/features/homemade/homemade_routes.dart';
 import 'package:kaaj/features/homemade/presentation/homemade_providers.dart';
@@ -151,6 +152,27 @@ void main() {
     expect(guestPage('/homemade/products/p1/order'), isNull);
     expect(guestPage('/homemade/orders/o1'), isNull);
     expect(guestPage('/jobs/j1'), isNull);
+  });
+
+  test('a shared link opens the product for someone without an account', () {
+    const guest = AuthState(status: AuthStatus.unauthenticated);
+    String? opened(String at, String? link) =>
+        sharedPageForGuest(guest, at, link);
+    expect(opened('/', '/homemade/products/p1'), '/browse/homemade/p1');
+    expect(opened('/welcome', '/browse/homemade/p1'), '/browse/homemade/p1');
+    expect(opened('/welcome', null), isNull);
+    expect(opened('/welcome', '/jobs/j1'), isNull);
+    expect(opened('/browse', '/browse/homemade/p1'), isNull);
+    expect(authRedirect(guest, '/browse/homemade/p1'), isNull);
+    expect(authRedirect(guest, '/homemade/products/p1'), '/browse/homemade/p1');
+    expect(
+      sharedPageForGuest(
+        const AuthState(status: AuthStatus.authenticated),
+        '/',
+        '/browse/homemade/p1',
+      ),
+      isNull,
+    );
   });
 
   testWidgets('a buyer looks, answers the question and sends an order', (

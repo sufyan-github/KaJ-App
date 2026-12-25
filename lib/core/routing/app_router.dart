@@ -202,14 +202,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         onboarding: ref.read(onboardingControllerProvider),
       );
       final returnTo = ref.read(returnToProvider);
-      if (auth.status == AuthStatus.unauthenticated &&
-          location == AppRoutes.splash) {
-        // A shared product opens for a guest too, not only the front page.
-        final page = guestPage(returnTo.peek() ?? '');
-        if (page != null) {
-          returnTo.forget();
-          return page;
-        }
+      final shared = sharedPageForGuest(auth, location, returnTo.peek());
+      if (shared != null) {
+        returnTo.forget();
+        return shared;
       }
       if (auth.status == AuthStatus.initial && isReturnable(location)) {
         returnTo.remember(state.uri.toString());
@@ -697,6 +693,18 @@ String? guestPage(String location) {
   if (id != null) return HomemadePaths.guestProduct(id);
   return _under(location, HomemadePaths.guestList) ? location : null;
 }
+
+/// Someone without an account who came through a shared product link goes to
+/// that product instead of the front page they would otherwise land on.
+String? sharedPageForGuest(
+  AuthState auth,
+  String location,
+  String? remembered,
+) =>
+    auth.status == AuthStatus.unauthenticated &&
+        (location == AppRoutes.splash || location == AppRoutes.welcome)
+    ? guestPage(remembered ?? '')
+    : null;
 
 String? _memberPage(String location) {
   if (location == HomemadePaths.guestList) return HomemadePaths.list;
