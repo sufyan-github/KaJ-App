@@ -67,6 +67,13 @@ class HomemadeRepository {
     return HomemadeShop.fromJson(_data(response.data));
   });
 
+  Future<void> savePayout(HomemadePayout payout) => _guard(
+    () => _dio.put<Map<String, dynamic>>(
+      '/homemade/shop/payout',
+      data: payout.toJson(),
+    ),
+  );
+
   /// Creates a product, or replaces the one with [id].
   Future<void> saveProduct(
     Map<String, dynamic> body, {
@@ -150,7 +157,23 @@ class HomemadeRepository {
 
   Future<HomemadeOrder> received(String id) => _step(id, 'received');
 
-  Future<HomemadeOrder> handedOver(String id) => _step(id, 'handed-over');
+  Future<HomemadeOrder> handOver(String id) => _step(id, 'hand-over');
+
+  Future<HomemadeOrder> start(String id) => _step(id, 'start');
+
+  Future<HomemadeOrder> problem(String id, String note) =>
+      _step(id, 'problem', {'note': note});
+
+  Future<HomemadeOrder> pay(
+    String id,
+    HomemadePaymentKind kind, {
+    required String trxId,
+    required String senderNumber,
+  }) => _step(
+    id,
+    kind == HomemadePaymentKind.advance ? 'pay-advance' : 'pay-rest',
+    {'trxId': trxId, 'senderNumber': senderNumber},
+  );
 
   Future<HomemadeOrder> review(String id, int rating, String text) => _step(
     id,

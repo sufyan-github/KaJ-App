@@ -16,6 +16,7 @@ import '../../../core/widgets/k_section_title.dart';
 import '../../../core/widgets/k_text_field.dart';
 import '../domain/homemade_models.dart';
 import '../homemade_paths.dart';
+import 'homemade_payout.dart';
 import 'homemade_providers.dart';
 import 'homemade_widgets.dart';
 
@@ -153,6 +154,23 @@ class HomemadeShopScreen extends ConsumerWidget {
         trailing: KFormat.count(context, shop.inProgress),
         onTap: () => context.push(HomemadePaths.sales),
       ),
+      if (shop.payout.mostPercent > 0)
+        KFactTile(
+          key: const ValueKey('shop-payout'),
+          icon: Icons.account_balance_wallet_outlined,
+          title: KaajLocalizations.text(context, 'পেমেন্ট সেটিং'),
+          trailing: shop.payout.advancePercent == 0
+              ? KaajLocalizations.text(context, 'অগ্রিম নেন না')
+              : '${KFormat.count(context, shop.payout.advancePercent)}%',
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            constraints: const BoxConstraints(maxWidth: 560),
+            builder: (_) => PayoutSheet(payout: shop.payout),
+          ),
+        ),
+      if (shop.money.isNotEmpty) ShopMoney(shop: shop),
       const SizedBox(height: KSpacing.lg),
       const KSectionTitle('আমার পণ্য'),
       for (final product in shop.products)

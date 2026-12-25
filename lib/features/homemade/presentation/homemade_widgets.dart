@@ -549,10 +549,15 @@ Future<String?> askReason(
   required String title,
   required String message,
   required String confirm,
+  bool isRequired = false,
 }) => showDialog<String>(
   context: context,
-  builder: (_) =>
-      _ReasonDialog(title: title, message: message, confirm: confirm),
+  builder: (_) => _ReasonDialog(
+    title: title,
+    message: message,
+    confirm: confirm,
+    isRequired: isRequired,
+  ),
 );
 
 class _ReasonDialog extends StatefulWidget {
@@ -560,9 +565,11 @@ class _ReasonDialog extends StatefulWidget {
     required this.title,
     required this.message,
     required this.confirm,
+    required this.isRequired,
   });
 
   final String confirm;
+  final bool isRequired;
   final String message;
   final String title;
 
@@ -594,8 +601,12 @@ class _ReasonDialogState extends State<_ReasonDialog> {
           maxLength: 300,
           minLines: 1,
           maxLines: 3,
+          onChanged: widget.isRequired ? (_) => setState(() {}) : null,
           decoration: InputDecoration(
-            labelText: KaajLocalizations.text(context, 'কারণ (ঐচ্ছিক)'),
+            labelText: KaajLocalizations.text(
+              context,
+              widget.isRequired ? 'কী হয়েছে, লিখুন' : 'কারণ (ঐচ্ছিক)',
+            ),
           ),
         ),
       ],
@@ -608,7 +619,9 @@ class _ReasonDialogState extends State<_ReasonDialog> {
       FilledButton(
         key: const ValueKey('reason-confirm'),
         style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-        onPressed: () => Navigator.pop(context, _reason.text.trim()),
+        onPressed: widget.isRequired && _reason.text.trim().length < 5
+            ? null
+            : () => Navigator.pop(context, _reason.text.trim()),
         child: KLocalizedText(widget.confirm),
       ),
     ],

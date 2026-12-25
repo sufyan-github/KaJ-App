@@ -513,4 +513,264 @@ void main() {
       }
     });
   }
+
+  group('an advance through KAAJ', () {
+    const payTo = {
+      'advance': {'amountPoisha': '38000', 'feePoisha': '500'},
+      'restPoisha': '342000',
+      'payTo': {'bkashNumber': '01700000000', 'reference': 'KJ1042'},
+      ..._offer,
+    };
+    Map<String, dynamic> payment(
+      String status, {
+      String kind = 'ADVANCE',
+      String? reason,
+      String? sent,
+    }) => {
+      'id': 'pay-$kind',
+      'kind': kind,
+      'status': status,
+      'amountPoisha': '38000',
+      'trxId': 'TESTTRX001',
+      'senderNumber': '01800000001',
+      'rejectReason': reason,
+      'sentReference': sent,
+    };
+    FakeApi serving(
+      String status,
+      List<String> actions, {
+      String side = 'BUYER',
+      Map<String, dynamic> extra = const {},
+    }) => FakeApi()
+      ..on(
+        'GET /homemade/orders/o1',
+        FakeResponse.data(
+          order(status, actions, side: side, extra: {...payTo, ...extra}),
+        ),
+      );
+
+    testWidgets('the buyer sees it before agreeing', (tester) async {
+      final api = serving(
+        'OFFERED',
+        ['AGREE', 'CANCEL'],
+        extra: {'payTo': null},
+      );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('৳380'), findsOneWidget);
+      expect(find.text('৳5'), findsOneWidget);
+      expect(find.text('৳3,420'), findsOneWidget);
+      expect(find.byKey(const ValueKey('pay-advance')), findsNothing);
+    });
+
+    testWidgets("pays KAAJ's number and sends the transaction id", (
+      tester,
+    ) async {
+      final api = serving('AGREED', ['PAY_ADVANCE', 'CANCEL'])
+        ..on(
+          'POST /homemade/orders/o1/pay-advance',
+          FakeResponse.data(
+            order('AGREED', ['PAY_ADVANCE', 'CANCEL'], extra: payTo),
+          ),
+        );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('KAAJ payment number (bKash)'), findsOneWidget);
+      expect(find.text('01700000000'), findsOneWidget);
+      expect(find.text('Send ৳385 with bKash'), findsOneWidget);
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(api.called('POST /homemade/orders/o1/pay-advance'), isEmpty);
+      Finder box(String key) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(box('trx-id'), 'testtrx00১');
+      await tester.enterText(box('sender-number'), '০১৮০০০০০০০১');
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+      expect(sent(api, 'POST /homemade/orders/o1/pay-advance'), {
+        'trxId': 'TESTTRX001',
+        'senderNumber': '01800000001',
+      });
+    });
+
+    testWidgets('a payment being checked can be corrected', (tester) async {
+      final api = serving(
+        'AGREED',
+        ['PAY_ADVANCE', 'CANCEL'],
+        extra: {
+          'payments': [payment('SUBMITTED')],
+        },
+      );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('Checking your payment'), findsOneWidget);
+      expect(find.text('Submit'), findsNothing);
+      await tester.tap(find.text('Wrong TrxID, correct it'));
+      await tester.pumpAndSettle();
+      expect(find.text('TESTTRX001'), findsOneWidget);
+      expect(find.text('Submit'), findsOneWidget);
+    });
+
+    testWidgets('one that was not found says why', (tester) async {
+      final api = serving(
+        'AGREED',
+        ['PAY_ADVANCE', 'CANCEL'],
+        extra: {
+          'payments': [payment('REJECTED', reason: 'Not in the statement')],
+        },
+      );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('Not in the statement'), findsOneWidget);
+      expect(find.text('Submit'), findsOneWidget);
+    });
+
+    testWidgets('without payments switched on the buyer is not stuck', (
+      tester,
+    ) async {
+      final api = serving('AGREED', ['CANCEL'], extra: {'payTo': null});
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('KAAJ takes no advances right now'), findsOneWidget);
+      expect(find.text('Submit'), findsNothing);
+    });
+
+    testWidgets('the seller waits, then begins', (tester) async {
+      await pump(
+        tester,
+        serving('AGREED', ['CANCEL'], side: 'SELLER', extra: {'payTo': null}),
+        '/homemade/orders/o1',
+      );
+      expect(
+        find.text("Waiting for the buyer's advance"),
+        findsAtLeastNWidgets(1),
+      );
+    });
+
+    testWidgets('cancelling says who gets the advance', (tester) async {
+      final api = serving(
+        'CONFIRMED',
+        ['RECEIVED', 'CANCEL'],
+        extra: {
+          'payTo': null,
+          'ifCancelled': 'SELLER',
+          'payments': [payment('VERIFIED')],
+        },
+      );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('KAAJ holds it'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('order-out')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The work has begun, so the seller gets the advance if you cancel.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the rest: cash, the seller, or through KAAJ', (tester) async {
+      final api =
+          serving(
+            'READY',
+            ['RECEIVED', 'PAY_REST', 'PROBLEM'],
+            extra: {
+              'payments': [payment('VERIFIED')],
+              'sellerPay': {'bkashNumber': '01900000002'},
+              'handedOverAt': '2027-01-18T06:00:00.000Z',
+              'closesAt': '2027-01-21T06:00:00.000Z',
+            },
+          )..on(
+            'POST /homemade/orders/o1/problem',
+            FakeResponse.data(order('READY', ['RECEIVED'], extra: payTo)),
+          );
+      await pump(tester, api, '/homemade/orders/o1');
+      expect(find.text('Cash in hand'), findsOneWidget);
+      expect(find.text('01900000002'), findsOneWidget);
+      expect(find.byKey(const ValueKey('order-closes')), findsOneWidget);
+      expect(find.text('Submit'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('rest-through-kaaj')));
+      await tester.pumpAndSettle();
+      expect(find.text('Send ৳3,420 with bKash'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('order-out')));
+      await tester.pumpAndSettle();
+      // Something must be said before it can be sent.
+      await tester.tap(find.byKey(const ValueKey('reason-confirm')));
+      await tester.pumpAndSettle();
+      expect(api.called('POST /homemade/orders/o1/problem'), isEmpty);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'It never came',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('reason-confirm')));
+      await tester.pumpAndSettle();
+      expect(sent(api, 'POST /homemade/orders/o1/problem'), {
+        'note': 'It never came',
+      });
+    });
+
+    Map<String, dynamic> shop(int most) => {
+      'products': [product()],
+      'finishedOrders': 2,
+      'payout': {'advancePercent': 0, 'mostPercent': most},
+      'money': {
+        'heldPoisha': most == 0 ? '0' : '38000',
+        'items': [
+          if (most > 0)
+            {
+              ...payment('PAID_OUT', sent: 'SENT0001'),
+              'orderId': 'o1',
+              'title': 'Quilt',
+            },
+        ],
+      },
+    };
+
+    testWidgets('a seller sets the advance and where the money goes', (
+      tester,
+    ) async {
+      final api = FakeApi()
+        ..on('GET /homemade/shop', FakeResponse.data(shop(10)))
+        ..on('PUT /homemade/shop/payout', FakeResponse.data(shop(10)));
+      await pump(tester, api, '/homemade/shop');
+      expect(find.text('Held by KAAJ: ৳380'), findsOneWidget);
+      expect(find.text('TrxID SENT0001'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('shop-payout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('take-advance')));
+      await tester.pumpAndSettle();
+      expect(find.text('10%: ৳100 on a price of ৳1,000'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Give a bKash number or a bank account.'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('payout-bkash')),
+          matching: find.byType(TextFormField),
+        ),
+        '01900000002',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(sent(api, 'PUT /homemade/shop/payout'), {
+        'advancePercent': 10,
+        'contactNumber': null,
+        'bkashNumber': '01900000002',
+        'bankDetails': null,
+      });
+    });
+
+    testWidgets('nothing of it shows while it is switched off', (tester) async {
+      final api = FakeApi()
+        ..on('GET /homemade/shop', FakeResponse.data(shop(0)));
+      await pump(tester, api, '/homemade/shop');
+      expect(find.byKey(const ValueKey('shop-payout')), findsNothing);
+      expect(find.byKey(const ValueKey('shop-held')), findsNothing);
+    });
+  });
 }

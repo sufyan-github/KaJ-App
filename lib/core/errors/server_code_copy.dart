@@ -51,6 +51,26 @@ const serverCodeCopy = <String, ({String bn, String en})>{
     bn: "বিক্রেতা দাম বা দিন বদলেছেন। আবার দেখুন।",
     en: "The seller changed the offer. Look at it again.",
   ),
+  "HOMEMADE_PAYOUT_NUMBER_REQUIRED": (
+    bn: "অগ্রিম নিতে আগে বিকাশ নম্বর বা ব্যাংক হিসাব দিন।",
+    en: "Add your bKash number or bank account before asking an advance.",
+  ),
+  "HOMEMADE_ADVANCE_TOO_HIGH": (
+    bn: "অগ্রিম এত বেশি নেওয়া যায় না।",
+    en: "The advance can't be that high.",
+  ),
+  "HOMEMADE_PAYMENTS_OFF": (
+    bn: "KAAJ এখন পেমেন্ট নিচ্ছে না। বিক্রেতাকে সরাসরি দিন।",
+    en: "KAAJ is not taking payments right now. Pay the seller directly.",
+  ),
+  "HOMEMADE_TRX_USED": (
+    bn: "এই TrxID আগেই ব্যবহার হয়েছে। মিলিয়ে আবার দিন।",
+    en: "This transaction ID was already used. Check it and try again.",
+  ),
+  "HOMEMADE_PAYMENT_CHANGED": (
+    bn: "পেমেন্টটা এর মধ্যে বদলে গেছে। আবার লোড করুন।",
+    en: "This payment has moved on. Load the list again.",
+  ),
   "HOMEMADE_KIND_SLUG_TAKEN": (
     bn: "এই slug দিয়ে একটা ধরন আগেই আছে।",
     en: "A kind with this slug already exists.",

@@ -21,8 +21,15 @@ String orderStatusText(HomemadeOrder order) => switch (order.status) {
     order.isSelling ? 'আপনার জবাবের অপেক্ষায়' : 'বিক্রেতার জবাবের অপেক্ষায়',
   HomemadeOrderStatus.offered =>
     order.isSelling ? 'ক্রেতার রাজি হওয়ার অপেক্ষায়' : 'দাম দেখে জানান',
+  HomemadeOrderStatus.agreed =>
+    order.isSelling
+        ? 'ক্রেতার অগ্রিমের অপেক্ষায়'
+        : 'অগ্রিম দিলে অর্ডার কনফার্ম',
   HomemadeOrderStatus.confirmed =>
     order.isSelling ? 'বানাচ্ছেন' : 'বিক্রেতা বানাচ্ছেন',
+  HomemadeOrderStatus.ready when order.hasProblem => 'সমস্যা মেটানো হচ্ছে',
+  HomemadeOrderStatus.ready when order.isHandedOver =>
+    order.isSelling ? 'ক্রেতার উত্তরের অপেক্ষায়' : 'পণ্য হাতে পেয়েছেন?',
   HomemadeOrderStatus.ready =>
     order.isSelling ? 'তৈরি, দেওয়া বাকি' : 'তৈরি, নিয়ে নিন',
   HomemadeOrderStatus.received => 'শেষ হয়েছে',

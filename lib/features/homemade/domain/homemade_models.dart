@@ -234,6 +234,9 @@ class HomemadeShop {
     required this.finishedOrders,
     required this.rating,
     required this.products,
+    this.payout = const HomemadePayout(),
+    this.held = const Money(0),
+    this.money = const [],
   });
 
   factory HomemadeShop.fromJson(Map<String, dynamic> json) => HomemadeShop(
@@ -247,22 +250,130 @@ class HomemadeShop {
     finishedOrders: (json['finishedOrders'] as num?)?.toInt() ?? 0,
     rating: _rating(json['rating']),
     products: _list(json['products'], HomemadeProduct.fromJson),
+    payout: HomemadePayout.fromJson(_map(json['payout'])),
+    held: Money.tryParse(_map(json['money'])['heldPoisha']) ?? const Money(0),
+    money: _list(
+      _map(json['money'])['items'],
+      (item) => (
+        orderId: item['orderId'] as String? ?? '',
+        title: item['title'] as String? ?? '',
+        payment: HomemadePayment.fromJson(item),
+      ),
+    ),
   );
 
   final String about;
   final Money earnedThisMonth;
   final int finishedOrders;
+
+  /// What KAAJ holds for the seller now.
+  final Money held;
   final int inProgress;
+  final List<({String orderId, String title, HomemadePayment payment})> money;
   final DateTime? pausedUntil;
+  final HomemadePayout payout;
   final List<HomemadeProduct> products;
   final HomemadeRating? rating;
   final int toAnswer;
   final bool womenBuyersOnly;
 }
 
+/// The advance a seller asks, and where KAAJ sends their money.
+class HomemadePayout {
+  const HomemadePayout({
+    this.advancePercent = 0,
+    this.mostPercent = 0,
+    this.contactNumber = '',
+    this.bkashNumber = '',
+    this.bankDetails = '',
+  });
+
+  factory HomemadePayout.fromJson(Map<String, dynamic> json) => HomemadePayout(
+    advancePercent: (json['advancePercent'] as num?)?.toInt() ?? 0,
+    mostPercent: (json['mostPercent'] as num?)?.toInt() ?? 0,
+    contactNumber: json['contactNumber'] as String? ?? '',
+    bkashNumber: json['bkashNumber'] as String? ?? '',
+    bankDetails: json['bankDetails'] as String? ?? '',
+  );
+
+  final int advancePercent;
+  final String bankDetails;
+  final String bkashNumber;
+  final String contactNumber;
+
+  /// 0 while KAAJ takes no advances.
+  final int mostPercent;
+
+  Map<String, dynamic> toJson() => {
+    'advancePercent': advancePercent,
+    'contactNumber': contactNumber.isEmpty ? null : contactNumber,
+    'bkashNumber': bkashNumber.isEmpty ? null : bkashNumber,
+    'bankDetails': bankDetails.isEmpty ? null : bankDetails,
+  };
+}
+
+enum HomemadePaymentKind { advance, rest }
+
+enum HomemadePaymentStatus {
+  submitted('SUBMITTED'),
+  verified('VERIFIED'),
+  rejected('REJECTED'),
+  payoutDue('PAYOUT_DUE'),
+  paidOut('PAID_OUT'),
+  refundDue('REFUND_DUE'),
+  refunded('REFUNDED');
+
+  const HomemadePaymentStatus(this.wire);
+
+  final String wire;
+}
+
+/// Money the buyer sent to KAAJ's bKash number for an order.
+class HomemadePayment {
+  const HomemadePayment({
+    required this.id,
+    required this.kind,
+    required this.status,
+    required this.amount,
+    this.trxId,
+    this.senderNumber,
+    this.rejectReason,
+    this.sentReference,
+  });
+
+  factory HomemadePayment.fromJson(Map<String, dynamic> json) =>
+      HomemadePayment(
+        id: json['id'] as String? ?? '',
+        kind: json['kind'] == 'REST'
+            ? HomemadePaymentKind.rest
+            : HomemadePaymentKind.advance,
+        status: HomemadePaymentStatus.values.firstWhere(
+          (value) => value.wire == json['status'],
+          orElse: () => HomemadePaymentStatus.submitted,
+        ),
+        amount: Money.tryParse(json['amountPoisha']) ?? const Money(0),
+        trxId: json['trxId'] as String?,
+        senderNumber: json['senderNumber'] as String?,
+        rejectReason: json['rejectReason'] as String?,
+        sentReference: json['sentReference'] as String?,
+      );
+
+  final Money amount;
+  final String id;
+  final HomemadePaymentKind kind;
+  final String? rejectReason;
+  final String? senderNumber;
+  final String? sentReference;
+  final HomemadePaymentStatus status;
+  final String? trxId;
+}
+
 enum HomemadeOrderStatus {
   requested('REQUESTED'),
   offered('OFFERED'),
+
+  /// Both said yes; the advance is still to come.
+  agreed('AGREED'),
   confirmed('CONFIRMED'),
   ready('READY'),
   received('RECEIVED'),
@@ -281,9 +392,13 @@ enum HomemadeAction {
   agree('AGREE'),
   decline('DECLINE'),
   cancel('CANCEL'),
+  payAdvance('PAY_ADVANCE'),
+  payRest('PAY_REST'),
+  start('START'),
   ready('READY'),
+  handOver('HAND_OVER'),
   received('RECEIVED'),
-  handedOver('HANDED_OVER'),
+  problem('PROBLEM'),
   review('REVIEW');
 
   const HomemadeAction(this.wire);
@@ -322,6 +437,15 @@ class HomemadeOrder {
     this.closedByMe = false,
     this.closeReason,
     this.review,
+    this.advance,
+    this.rest = const Money(0),
+    this.payments = const [],
+    this.payTo,
+    this.sellerBkash,
+    this.closesAt,
+    this.isHandedOver = false,
+    this.hasProblem = false,
+    this.advanceIfCancelled,
   });
 
   factory HomemadeOrder.fromJson(Map<String, dynamic> json) {
@@ -330,6 +454,8 @@ class HomemadeOrder {
     final offer = _map(json['offer']);
     final closed = _map(json['closed']);
     final review = _map(json['review']);
+    final advance = _map(json['advance']);
+    final payTo = _map(json['payTo']);
     final actions = json['actions'];
     return HomemadeOrder(
       id: json['id'] as String,
@@ -383,31 +509,65 @@ class HomemadeOrder {
               rating: (review['rating'] as num?)?.toInt() ?? 0,
               text: review['text'] as String? ?? '',
             ),
+      advance: advance.isEmpty
+          ? null
+          : (
+              amount: Money.tryParse(advance['amountPoisha']) ?? const Money(0),
+              fee: Money.tryParse(advance['feePoisha']) ?? const Money(0),
+            ),
+      rest: Money.tryParse(json['restPoisha']) ?? const Money(0),
+      payments: _list(json['payments'], HomemadePayment.fromJson),
+      payTo: payTo.isEmpty
+          ? null
+          : (
+              bkashNumber: payTo['bkashNumber'] as String? ?? '',
+              reference: payTo['reference'] as String? ?? '',
+            ),
+      sellerBkash: _map(json['sellerPay'])['bkashNumber'] as String?,
+      closesAt: DateTime.tryParse(json['closesAt'] as String? ?? '')?.toLocal(),
+      isHandedOver: json['handedOverAt'] != null,
+      hasProblem: json['problem'] != null,
+      advanceIfCancelled: json['ifCancelled'] as String?,
     );
   }
 
   /// What the person may do now; the server decides.
   final Set<HomemadeAction> actions;
+  final ({Money amount, Money fee})? advance;
+
+  /// `BUYER` or `SELLER`: who gets the advance if this person cancels now.
+  final String? advanceIfCancelled;
   final List<HomemadeAnswer> answers;
   final HomemadeName area;
   final String? closeReason;
   final bool closedByMe;
+
+  /// When a handed-over order closes by itself.
+  final DateTime? closesAt;
   final String? conversationId;
   final String? icon;
+  final bool hasProblem;
   final String id;
   final bool isDelivery;
+  final bool isHandedOver;
   final bool isPersonVerified;
   final bool isSelling;
   final DateTime neededBy;
   final int number;
   final HomemadeOffer? offer;
+  final List<HomemadePayment> payments;
+
+  /// KAAJ's own bKash number, while something is to be paid to it.
+  final ({String bkashNumber, String reference})? payTo;
   final String personId;
   final String personName;
   final String? photoUrl;
   final List<HomemadePhoto> photos;
   final String productId;
   final int quantity;
+  final Money rest;
   final ({int rating, String text})? review;
+  final String? sellerBkash;
   final HomemadeOrderStatus status;
   final String title;
   final String unit;
@@ -415,6 +575,10 @@ class HomemadeOrder {
   final String? wishes;
 
   Money get estimate => Money(unitPrice.poisha * quantity);
+
+  /// The latest one of that kind; an earlier one may have been refused.
+  HomemadePayment? paymentOf(HomemadePaymentKind kind) =>
+      payments.where((payment) => payment.kind == kind).lastOrNull;
 }
 
 /// The least a maker should ask: what it costs plus the hours at the wage

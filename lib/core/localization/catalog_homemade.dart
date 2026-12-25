@@ -207,4 +207,106 @@ const homemadeTranslations = <String, String>{
   "পাউন্ড": "pound",
   "ছোট": "Small",
   "বড়": "Large",
+  // An advance through KAAJ
+  "বাকি দাম": "Rest of the price",
+  "KAAJ এখন অগ্রিম নিচ্ছে না": "KAAJ takes no advances right now",
+  "এই অর্ডার বাতিল করে নতুন করে অর্ডার দিন, দাম পণ্য পেয়ে দেবেন।":
+      "Cancel this order and send a new one; you pay when you have the product.",
+  "অগ্রিম": "Advance",
+  "টাকা পাঠানোর খরচ": "Cost of sending it on",
+  "পণ্য পেয়ে বাকি": "Rest, when you have it",
+  "১১ সংখ্যার মোবাইল নম্বর দিন।": "Enter an 11-digit mobile number.",
+  "অগ্রিম KAAJ-এর কাছে থাকবে": "KAAJ keeps the advance",
+  "পণ্য হাতে পেলে বিক্রেতা পাবেন। বিক্রেতা না দিলে আপনি ফেরত পাবেন।":
+      "The seller gets it once you have the product. If they don't deliver, you get it back.",
+  "ক্রেতা অগ্রিম পাঠিয়েছেন, KAAJ মিলিয়ে দেখছে":
+      "The buyer sent the advance, KAAJ is checking it",
+  "ক্রেতার অগ্রিমের অপেক্ষায়": "Waiting for the buyer's advance",
+  "নিশ্চিত হলে জানাব। তার আগে বানানো শুরু করবেন না।":
+      "We will tell you when it is confirmed. Don't begin before that.",
+  "অর্ডার কনফার্ম! অগ্রিম KAAJ পেয়েছে।":
+      "Order confirmed! KAAJ has the advance.",
+  "এবার বানানো শুরু করুন। ক্রেতা পণ্য পেলে অগ্রিম আপনাকে পাঠাব।":
+      "You can begin. We send you the advance once the buyer has the product.",
+  "পেমেন্ট মিলিয়ে দেখছি": "Checking your payment",
+  "মিললেই নোটিফিকেশন পাবেন।": "You will be told as soon as it matches.",
+  "TrxID ভুল দিয়েছি, ঠিক করব": "Wrong TrxID, correct it",
+  "আগের পেমেন্টটা মেলেনি। TrxID দেখে আবার দিন।":
+      "That payment was not found. Check the TrxID and send it again.",
+  "KAAJ পেমেন্ট নম্বর (বিকাশ)": "KAAJ payment number (bKash)",
+  "কপি হয়েছে": "Copied",
+  "কপি": "Copy",
+  "রেফারেন্স": "Reference",
+  "ট্রানজেকশন আইডি (TrxID)": "Transaction ID (TrxID)",
+  "বিকাশের SMS বা অ্যাপে পাবেন।": "It is in the bKash SMS or app.",
+  "SMS থেকে পুরো TrxID দিন।": "Enter the whole TrxID from the SMS.",
+  "যে বিকাশ নম্বর থেকে পাঠিয়েছেন": "The bKash number you sent it from",
+  "ফেরত দিতে হলে এই নম্বরেই যাবে। বিক্রেতা দেখেন না।":
+      "A refund goes back to this number. The seller does not see it.",
+  "বিক্রেতা বাতিল করলে": "If the seller cancels",
+  "পুরো অগ্রিম ফেরত": "The whole advance comes back",
+  "বিক্রেতা সময়ে না দিলে": "If the seller is late",
+  "বাতিল করলে পুরো অগ্রিম ফেরত": "Cancel, and the whole advance comes back",
+  "বানানো শুরুর আগে আপনি বাতিল করলে": "If you cancel before the work begins",
+  "বানানো শুরুর পর আপনি বাতিল করলে": "If you cancel after the work began",
+  "অগ্রিম বিক্রেতা পাবেন": "The seller gets the advance",
+  "অর্ডার বাতিল হলে টাকার কী হবে?": "What if the order is cancelled?",
+  "মত না মিললে": "If you can't agree",
+  "KAAJ টিম দুই পক্ষের কথা শুনে ঠিক করবে":
+      "The KAAJ team hears both sides and decides",
+  "হাতে নগদ": "Cash in hand",
+  "পণ্য নেওয়ার সময়": "When you take the product",
+  "বিক্রেতার বিকাশে": "To the seller's bKash",
+  "পণ্য হাতে পেয়ে, সামনে দাঁড়িয়ে দিন":
+      "Pay it in person, with the product in your hands",
+  "KAAJ-এর মাধ্যমে": "Through KAAJ",
+  "KAAJ পৌঁছে দেবে বিক্রেতাকে": "KAAJ passes it on to the seller",
+  "KAAJ মিলিয়ে দেখছে": "KAAJ is checking it",
+  "KAAJ-এর কাছে জমা আছে": "KAAJ holds it",
+  "মেলেনি": "Not found",
+  "আপনাকে পাঠানো হবে": "Will be sent to you",
+  "বিক্রেতাকে পাঠানো হবে": "Will be sent to the seller",
+  "আপনাকে পাঠানো হয়েছে": "Sent to you",
+  "বিক্রেতা পেয়েছেন": "The seller has it",
+  "ক্রেতা ফেরত পাবেন": "The buyer gets it back",
+  "আপনি ফেরত পাবেন": "You get it back",
+  "ক্রেতা ফেরত পেয়েছেন": "The buyer got it back",
+  "আপনাকে ফেরত দেওয়া হয়েছে": "Sent back to you",
+  "আমার টাকা": "My money",
+  "KAAJ-এর কাছে জমা": "Held by KAAJ",
+  "পেমেন্ট সেটিং": "Payment settings",
+  "অর্ডার কনফার্মে অগ্রিম নেব": "Ask an advance to confirm an order",
+  "না নিলে পুরো দাম পণ্য দেওয়ার সময়":
+      "Otherwise the whole price is paid at the hand-over",
+  "টাকা কোথায় পাবেন?": "Where should your money go?",
+  "আপনার বিকাশ নম্বর": "Your bKash number",
+  "বিকাশ নম্বর বা ব্যাংক হিসাব, একটা দিন।":
+      "Give a bKash number or a bank account.",
+  "ব্যাংক হিসাব (ঐচ্ছিক)": "Bank account (optional)",
+  "ব্যাংক, শাখা, নাম আর হিসাব নম্বর": "Bank, branch, name and account number",
+  "৩০০ অক্ষরের মধ্যে লিখুন।": "Write up to 300 characters.",
+  "যোগাযোগের নম্বর (ঐচ্ছিক)": "Contact number (optional)",
+  "পণ্য তৈরি হলে শুধু ওই অর্ডারের ক্রেতা বিকাশ নম্বরটা দেখবেন। বাকিগুলো শুধু KAAJ দেখে।":
+      "Only the buyer of an order sees the bKash number, once the product is ready. The rest only KAAJ sees.",
+  "অগ্রিম দিলে অর্ডার কনফার্ম": "Pay the advance to confirm",
+  "সমস্যা মেটানো হচ্ছে": "A problem is being settled",
+  "ক্রেতার উত্তরের অপেক্ষায়": "Waiting for the buyer's answer",
+  "কী হয়েছে, লিখুন": "Say what happened",
+  "বানানো শুরু হয়ে গেছে, তাই বাতিল করলে অগ্রিম বিক্রেতা পাবেন।":
+      "The work has begun, so the seller gets the advance if you cancel.",
+  "বাতিল করলে ক্রেতা পুরো অগ্রিম ফেরত পাবেন।":
+      "If you cancel, the buyer gets the whole advance back.",
+  "বাতিল করলে পুরো অগ্রিম ফেরত পাবেন, যে বিকাশ নম্বর থেকে দিয়েছিলেন সেখানে।":
+      "If you cancel, the whole advance goes back to the bKash number you paid from.",
+  "কী সমস্যা হয়েছে?": "What went wrong?",
+  "বিক্রেতাকে জানাব, আর অর্ডারটা নিজে থেকে শেষ হবে না। না মিটলে KAAJ টিম দেখবে।":
+      "We tell the seller, and the order will not close by itself. If you can't settle it, the KAAJ team steps in.",
+  "জানান": "Report",
+  "পরিমাণ আর মান মিলিয়ে, বাকি টাকা দিয়ে তারপর হ্যাঁ চাপুন। চাপলে অগ্রিম বিক্রেতার কাছে যাবে।":
+      "Check the amount and quality, pay the rest, then press yes. The advance then goes to the seller.",
+  "পেয়েছি। মিলিয়ে দেখে জানাব।": "Got it. We will check it and tell you.",
+  "এবার অগ্রিম দিলেই অর্ডার কনফার্ম।": "Pay the advance to confirm the order.",
+  "বানানো শুরু করলাম": "I have begun",
+  "সমস্যা আছে": "There is a problem",
+  "অগ্রিম নেন না": "No advance",
 };

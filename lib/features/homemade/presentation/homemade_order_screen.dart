@@ -20,6 +20,7 @@ import '../data/homemade_repository.dart';
 import '../domain/homemade_models.dart';
 import '../homemade_paths.dart';
 import 'homemade_orders_screen.dart';
+import 'homemade_payment.dart';
 import 'homemade_providers.dart';
 import 'homemade_widgets.dart';
 
@@ -102,7 +103,16 @@ class _HomemadeOrderScreenState extends ConsumerState<HomemadeOrderScreen> {
       title: decline ? 'এই অর্ডার নেবেন না?' : 'অর্ডার বাতিল করবেন?',
       message: decline
           ? 'ক্রেতা অন্য কারও কাছ থেকে নিতে পারবেন। কারণ বললে তাঁর সুবিধা হয়।'
-          : 'বাতিল করলে আর ফেরানো যাবে না। কারণ বললে অপর পক্ষের সুবিধা হয়।',
+          : switch (order.advanceIfCancelled) {
+              'SELLER' =>
+                'বানানো শুরু হয়ে গেছে, তাই বাতিল করলে অগ্রিম বিক্রেতা পাবেন।',
+              'BUYER' when order.isSelling =>
+                'বাতিল করলে ক্রেতা পুরো অগ্রিম ফেরত পাবেন।',
+              'BUYER' =>
+                'বাতিল করলে পুরো অগ্রিম ফেরত পাবেন, যে বিকাশ নম্বর থেকে দিয়েছিলেন সেখানে।',
+              _ =>
+                'বাতিল করলে আর ফেরানো যাবে না। কারণ বললে অপর পক্ষের সুবিধা হয়।',
+            },
       confirm: decline ? 'এবার না' : 'বাতিল করুন',
     );
     if (reason == null) return;
@@ -113,13 +123,28 @@ class _HomemadeOrderScreenState extends ConsumerState<HomemadeOrderScreen> {
     );
   }
 
+  Future<void> _problem(HomemadeOrder order) async {
+    final note = await askReason(
+      context,
+      title: 'কী সমস্যা হয়েছে?',
+      message:
+          'বিক্রেতাকে জানাব, আর অর্ডারটা নিজে থেকে শেষ হবে না। না মিটলে KAAJ টিম দেখবে।',
+      confirm: 'জানান',
+      isRequired: true,
+    );
+    if (note == null) return;
+    await _run((repository) => repository.problem(order.id, note));
+  }
+
   Future<void> _received(HomemadeOrder order) async {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: const KLocalizedText('পণ্য হাতে পেয়েছেন?'),
-        content: const KLocalizedText(
-          'পরিমাণ আর মান মিলিয়ে, টাকা দিয়ে তারপর হ্যাঁ চাপুন। এরপর অর্ডারটা শেষ হয়ে যাবে।',
+        content: KLocalizedText(
+          order.advance == null
+              ? 'পরিমাণ আর মান মিলিয়ে, টাকা দিয়ে তারপর হ্যাঁ চাপুন। এরপর অর্ডারটা শেষ হয়ে যাবে।'
+              : 'পরিমাণ আর মান মিলিয়ে, বাকি টাকা দিয়ে তারপর হ্যাঁ চাপুন। চাপলে অগ্রিম বিক্রেতার কাছে যাবে।',
         ),
         actions: [
           TextButton(
@@ -265,12 +290,41 @@ class _HomemadeOrderScreenState extends ConsumerState<HomemadeOrderScreen> {
                 Text('"$note"'),
               ],
               const SizedBox(height: 6),
-              KLocalizedText(
-                'টাকা সরাসরি বিক্রেতাকে, পণ্য হাতে পেয়ে।',
-                style: style.bodySmall,
-              ),
+              if (order.advance != null) ...[
+                const Divider(),
+                AdvanceBreakdown(order: order),
+              ] else
+                KLocalizedText(
+                  'টাকা সরাসরি বিক্রেতাকে, পণ্য হাতে পেয়ে।',
+                  style: style.bodySmall,
+                ),
             ],
           ),
+        ),
+      ],
+      if (order.advance != null && order.status != HomemadeOrderStatus.offered)
+        PaymentSection(
+          order: order,
+          isBusy: _isBusy,
+          onPay: (kind, trxId, sender) => _run(
+            (repository) => repository.pay(
+              order.id,
+              kind,
+              trxId: trxId,
+              senderNumber: sender,
+            ),
+            done: 'পেয়েছি। মিলিয়ে দেখে জানাব।',
+          ),
+        ),
+      if (order.closesAt case final closesAt?) ...[
+        const SizedBox(height: KSpacing.sm),
+        Text(
+          KaajLocalizations.isEnglish(context)
+              ? 'Without an answer the order closes on ${KFormat.weekdayAndDay(context, closesAt)}.'
+              : 'কিছু না জানালে ${KFormat.weekdayAndDay(context, closesAt)} অর্ডারটা নিজে থেকে শেষ হবে।',
+          key: const ValueKey('order-closes'),
+          textAlign: TextAlign.center,
+          style: style.bodySmall,
         ),
       ],
       const SizedBox(height: KSpacing.md),
@@ -391,15 +445,28 @@ class _HomemadeOrderScreenState extends ConsumerState<HomemadeOrderScreen> {
             'রাজি',
             () => _run(
               (repository) => repository.agree(order.id, order.offer!),
-              done: 'অর্ডার পাকা। এবার বানানো শুরু হবে।',
+              done: order.advance == null
+                  ? 'অর্ডার পাকা। এবার বানানো শুরু হবে।'
+                  : 'এবার অগ্রিম দিলেই অর্ডার কনফার্ম।',
             ),
           )
         : can(HomemadeAction.received)
         ? ('পণ্য পেয়েছি', () => _received(order))
-        : can(HomemadeAction.handedOver)
+        : can(HomemadeAction.handOver)
         ? (
             'পণ্য দিয়ে দিয়েছি',
-            () => _run((repository) => repository.handedOver(order.id)),
+            () => _run(
+              (repository) => repository.handOver(order.id),
+              done: 'ক্রেতাকে জানানো হয়েছে।',
+            ),
+          )
+        : can(HomemadeAction.start)
+        ? (
+            'বানানো শুরু করলাম',
+            () => _run(
+              (repository) => repository.start(order.id),
+              done: 'ক্রেতাকে জানানো হয়েছে।',
+            ),
           )
         : can(HomemadeAction.ready)
         ? (
@@ -417,6 +484,8 @@ class _HomemadeOrderScreenState extends ConsumerState<HomemadeOrderScreen> {
         : null;
     final (String, VoidCallback)? out = can(HomemadeAction.decline)
         ? ('এবার না', () => _close(order, decline: true))
+        : can(HomemadeAction.problem)
+        ? ('সমস্যা আছে', () => _problem(order))
         : can(HomemadeAction.cancel)
         ? ('বাতিল', () => _close(order, decline: false))
         : null;
@@ -482,6 +551,7 @@ class _Steps extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = switch (status) {
       HomemadeOrderStatus.requested || HomemadeOrderStatus.offered => 1,
+      HomemadeOrderStatus.agreed => 2,
       HomemadeOrderStatus.confirmed => 3,
       HomemadeOrderStatus.ready => 4,
       _ => 5,
