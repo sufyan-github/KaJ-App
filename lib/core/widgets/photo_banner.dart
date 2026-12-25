@@ -34,7 +34,7 @@ class PhotoBanner extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [

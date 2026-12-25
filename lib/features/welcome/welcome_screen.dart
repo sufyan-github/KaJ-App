@@ -16,7 +16,7 @@ class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   /// Room the words and buttons need below the pictures, at normal text.
-  static const _wordsHeight = 336.0;
+  static const _wordsHeight = 300.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +60,7 @@ class WelcomeScreen extends ConsumerWidget {
             }
             final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
             final pictures = (constraints.maxHeight - 60 - _wordsHeight * scale)
-                .clamp(230.0, 480.0);
+                .clamp(230.0, 640.0);
             return SingleChildScrollView(
               child: Center(
                 child: ConstrainedBox(

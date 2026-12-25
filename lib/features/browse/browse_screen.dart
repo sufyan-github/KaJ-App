@@ -184,7 +184,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   }
 
   Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 6),
+    padding: const EdgeInsets.only(top: 22, bottom: 10),
     child: Semantics(
       header: true,
       child: KLocalizedText(
