@@ -23,6 +23,14 @@ class JobSummary {
     this.availabilityCoverage,
     this.awaitingApproval = false,
     this.approvalNote,
+    this.jobType = 'ONE_TIME',
+    this.paymentModel = 'FIXED',
+    this.workArrangement = 'ON_SITE',
+    this.dueAt,
+    this.beginsAt,
+    this.daysPerWeek,
+    this.hoursPerDay,
+    this.studentFriendly = false,
   });
 
   factory JobSummary.fromJson(Map<String, dynamic> json) {
@@ -56,6 +64,14 @@ class JobSummary {
       availabilityCoverage: (json['availabilityCoverage'] as num?)?.toDouble(),
       awaitingApproval: json['approval_requested_at'] != null,
       approvalNote: json['approval_note'] as String?,
+      jobType: json['job_type'] as String? ?? 'ONE_TIME',
+      paymentModel: json['payment_model'] as String? ?? 'FIXED',
+      workArrangement: json['work_arrangement'] as String? ?? 'ON_SITE',
+      dueAt: DateTime.tryParse(json['due_at'] as String? ?? ''),
+      beginsAt: DateTime.tryParse(json['begins_at'] as String? ?? ''),
+      daysPerWeek: (json['days_per_week'] as num?)?.toInt(),
+      hoursPerDay: (json['hours_per_day'] as num?)?.toInt(),
+      studentFriendly: json['student_friendly'] == true,
       matchReasons:
           (json['matchReasons'] as List?)?.whereType<String>().toList(
             growable: false,
@@ -96,6 +112,18 @@ class JobSummary {
 
   /// Why KAAJ did not show the post, in its own words.
   final String? approvalNote;
+
+  /// Part-time work: the first day.
+  final DateTime? beginsAt;
+  final int? daysPerWeek;
+
+  /// Work without a slot: when it must be finished.
+  final DateTime? dueAt;
+  final int? hoursPerDay;
+  final String jobType;
+  final String paymentModel;
+  final bool studentFriendly;
+  final String workArrangement;
   final String id;
   final String locationName;
   final String? locationNameEn;

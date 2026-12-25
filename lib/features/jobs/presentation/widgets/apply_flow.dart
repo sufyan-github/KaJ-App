@@ -17,7 +17,9 @@ import '../../../onboarding/presentation/controllers/onboarding_controller.dart'
 import '../../../trust_safety/domain/trust_models.dart';
 import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../domain/job_models.dart';
+import '../../domain/open_work.dart';
 import '../controllers/jobs_providers.dart';
+import 'job_timing_view.dart';
 import 'opportunity_listing.dart';
 
 /// The apply flow shared by the job feed and the job detail page.
@@ -83,9 +85,11 @@ Future<void> showJobApplyFlow(
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: KLocalizedText(
-                  'কাজের সময়: ${KFormat.dateTime(context, start)} – ${KFormat.time(context, end)}',
-                ),
+                child: job.isOpenWork
+                    ? Text(openWorkTiming(context, job) ?? '')
+                    : KLocalizedText(
+                        'কাজের সময়: ${KFormat.dateTime(context, start)} – ${KFormat.time(context, end)}',
+                      ),
               ),
               if (job.isTimeAvailable)
                 const ListTile(
@@ -210,8 +214,8 @@ Future<void> showJobApplyFlow(
                             .read(jobsRepositoryProvider)
                             .apply(
                               jobId: job.id,
-                              startsAt: start,
-                              endsAt: end,
+                              startsAt: job.isOpenWork ? null : start,
+                              endsAt: job.isOpenWork ? null : end,
                               proposedPricePoisha: taka * 100,
                               message: message.text,
                             );

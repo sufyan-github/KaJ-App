@@ -14,6 +14,8 @@ import '../../../../core/widgets/k_localized_text.dart';
 import '../../../catalog/presentation/category_icon.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../domain/job_models.dart';
+import '../../domain/open_work.dart';
+import 'job_timing_view.dart';
 
 class OpportunityCard extends ConsumerWidget {
   const OpportunityCard({
@@ -37,11 +39,8 @@ class OpportunityCard extends ConsumerWidget {
     final color = categoryColor(icon);
     // Beside large text there is no room for a price; it goes below.
     final isLarge = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
-    final amount = KFormat.moneyRange(
-      context,
-      job.budgetMinPoisha,
-      job.budgetMaxPoisha,
-    );
+    final amount = jobPrice(context, job);
+    final timing = openWorkTiming(context, job);
     final price = amount == null
         ? null
         : Text(
@@ -98,7 +97,7 @@ class OpportunityCard extends ConsumerWidget {
           );
     final place = [
       job.categoryNameFor(language),
-      job.locationNameFor(language),
+      if (!job.isOnline) job.locationNameFor(language),
     ].where((part) => part.trim().isNotEmpty).join(' · ');
     return Card(
       margin: EdgeInsets.zero,
@@ -140,7 +139,9 @@ class OpportunityCard extends ConsumerWidget {
                           fact(
                             Icons.schedule_rounded,
                             KFormat.dayAndTime(context, startsAt),
-                          ),
+                          )
+                        else if (timing != null)
+                          fact(Icons.schedule_rounded, timing),
                       ],
                     ),
                   ),
@@ -162,6 +163,7 @@ class OpportunityCard extends ConsumerWidget {
                   style: style.bodyMedium,
                 ),
               ],
+              JobMarks(job: job),
               if (job.awaitingApproval)
                 const Padding(
                   padding: EdgeInsets.only(top: 10),

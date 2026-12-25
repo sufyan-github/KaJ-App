@@ -7,6 +7,8 @@ import '../../../../core/widgets/k_fact_tile.dart';
 import '../../../catalog/presentation/category_icon.dart';
 import '../../../diary/domain/diary_models.dart';
 import '../../../diary/presentation/diary_providers.dart';
+import '../../../jobs/domain/open_work.dart';
+import '../../../jobs/presentation/widgets/job_timing_view.dart';
 import '../../domain/today_jobs.dart';
 
 /// One open job: what, where, when and how much.
@@ -36,22 +38,21 @@ class JobTile extends ConsumerWidget {
     final job = item.job;
     final language = Localizations.localeOf(context).languageCode;
     final distance = item.distanceKm;
-    final place = job.locationNameFor(language).trim();
+    final place = job.isOnline
+        ? KaajLocalizations.text(context, 'অনলাইনে')
+        : job.locationNameFor(language).trim();
+    final timing = openWorkTiming(context, job);
     return KFactTile(
       key: ValueKey('home-job-${job.id}'),
       icon: categoryIcon(item.categoryIcon),
       color: categoryColor(item.categoryIcon),
       // Written by the poster, so it is shown as written.
       title: job.title,
-      trailing: KFormat.moneyRange(
-        context,
-        job.budgetMinPoisha,
-        job.budgetMaxPoisha,
-      ),
+      trailing: jobPrice(context, job),
       facts: [
         if (place.isNotEmpty || (distance ?? 0) > 0)
           (
-            icon: Icons.place_outlined,
+            icon: job.isOnline ? Icons.wifi_rounded : Icons.place_outlined,
             text: [
               if (place.isNotEmpty) place,
               if (distance != null && distance > 0)
@@ -62,6 +63,13 @@ class JobTile extends ConsumerWidget {
           (
             icon: Icons.schedule_rounded,
             text: _start(context, startsAt, ref.watch(diaryClockProvider)()),
+          )
+        else if (timing != null)
+          (icon: Icons.schedule_rounded, text: timing),
+        if (job.studentFriendly)
+          (
+            icon: Icons.school_outlined,
+            text: KaajLocalizations.text(context, 'ছাত্ররাও পারবেন'),
           ),
       ],
       checks: [

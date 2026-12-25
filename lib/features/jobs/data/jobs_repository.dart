@@ -22,12 +22,18 @@ class JobsRepository {
     bool forMe = true,
     String? locationId,
     String? query,
+    bool forStudents = false,
+    bool online = false,
+    bool partTime = false,
     String? cursor,
   }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
         '/jobs',
         queryParameters: {
+          if (forStudents) 'studentFriendly': 'true',
+          if (online) 'workArrangement': 'REMOTE',
+          if (partTime) 'jobType': 'MONTHLY_PART_TIME',
           'scope': forMe ? 'for-me' : 'all',
           'categoryId': ?categoryId,
           'skillId': ?skillId,
@@ -172,9 +178,10 @@ class JobsRepository {
 
   Future<void> apply({
     required String jobId,
-    required DateTime startsAt,
-    required DateTime endsAt,
     required int proposedPricePoisha,
+    // Left out for work without a slot.
+    DateTime? startsAt,
+    DateTime? endsAt,
     String? message,
   }) async {
     try {
@@ -183,8 +190,8 @@ class JobsRepository {
         data: {
           'message': message,
           'proposedPricePoisha': proposedPricePoisha.toString(),
-          'proposedStartsAt': startsAt.toUtc().toIso8601String(),
-          'proposedEndsAt': endsAt.toUtc().toIso8601String(),
+          'proposedStartsAt': ?startsAt?.toUtc().toIso8601String(),
+          'proposedEndsAt': ?endsAt?.toUtc().toIso8601String(),
         },
       );
     } on Object catch (error) {

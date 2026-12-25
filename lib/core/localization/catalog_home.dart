@@ -11,6 +11,23 @@ const homeTranslations = <String, String>{
   "কাজের তালিকা আনা যায়নি।": "Couldn't load jobs.",
   "সব কাজ দেখুন": "See all jobs",
   "দ্রুত যান": "Shortcuts",
+  "কোথায় হবে?": "Where?",
+  "সামনাসামনি": "In person",
+  "কেমন কাজ?": "What kind?",
+  "একবার": "Once",
+  "পার্ট-টাইম": "Part-time",
+  "প্রজেক্ট": "Project",
+  "সপ্তাহে কত দিন": "Days a week",
+  "দিনে কত ঘণ্টা": "Hours a day",
+  "কবে থেকে": "From",
+  "কবের মধ্যে লাগবে": "Needed by",
+  "মাসে পারিশ্রমিক (টাকা)": "Pay a month (taka)",
+  "/মাস": "a month",
+  "ছাত্ররাও পারবেন": "Students welcome",
+  "বিশ্ববিদ্যালয়ের ছাত্ররা সহজে খুঁজে পাবেন":
+      "University students will find it easily",
+  "ছাত্রদের কাজ": "For students",
+  "এই ফিল্টারে এখন কোনো কাজ নেই।": "No jobs match these filters right now.",
   "কাজটা জমা হয়েছে। এই ধরনের কাজ KAAJ টিম আগে দেখে নেয়, তারপর সবাই দেখতে পায়।":
       "Your job was sent. The KAAJ team reads jobs of this kind before others see them.",
   "অনুমোদনের অপেক্ষায়। KAAJ টিম দেখে প্রকাশ করবে।":

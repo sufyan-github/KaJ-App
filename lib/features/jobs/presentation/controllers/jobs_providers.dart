@@ -19,11 +19,17 @@ class JobFeedFilter {
     this.availableOnly = false,
     this.forMe = true,
     this.query,
+    this.forStudents = false,
+    this.online = false,
+    this.partTime = false,
   });
 
   final bool availableOnly;
   final String? categoryId;
   final bool forMe;
+  final bool forStudents;
+  final bool online;
+  final bool partTime;
 
   /// Only jobs in this area (the person's own area for "Near you").
   final String? locationId;
@@ -40,11 +46,23 @@ class JobFeedFilter {
       other.skillId == skillId &&
       other.locationId == locationId &&
       other.availableOnly == availableOnly &&
-      other.forMe == forMe;
+      other.forMe == forMe &&
+      other.forStudents == forStudents &&
+      other.online == online &&
+      other.partTime == partTime;
 
   @override
-  int get hashCode =>
-      Object.hash(categoryId, skillId, locationId, availableOnly, forMe, query);
+  int get hashCode => Object.hash(
+    categoryId,
+    skillId,
+    locationId,
+    availableOnly,
+    forMe,
+    query,
+    forStudents,
+    online,
+    partTime,
+  );
 }
 
 final jobFeedProvider = FutureProvider.family<List<JobSummary>, JobFeedFilter>(
@@ -57,6 +75,9 @@ final jobFeedProvider = FutureProvider.family<List<JobSummary>, JobFeedFilter>(
         availableOnly: filter.availableOnly,
         forMe: filter.forMe,
         query: filter.query,
+        forStudents: filter.forStudents,
+        online: filter.online,
+        partTime: filter.partTime,
       ),
 );
 

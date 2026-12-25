@@ -13,7 +13,9 @@ import '../../../onboarding/domain/onboarding_state.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../trust_safety/presentation/report_action.dart';
 import '../../domain/job_models.dart';
+import '../../domain/open_work.dart';
 import '../controllers/jobs_providers.dart';
+import '../widgets/job_timing_view.dart';
 import 'jobs_screens.dart';
 
 class JobDetailScreen extends ConsumerWidget {
@@ -59,11 +61,7 @@ class _JobDetailBody extends ConsumerWidget {
     final isWorker = ref.watch(meRoleProvider) == KaajRole.worker;
     final subcategory = detail.subcategoryNameFor(language);
     final skills = job.skillsFor(language);
-    final pay = KFormat.moneyRange(
-      context,
-      job.budgetMinPoisha,
-      job.budgetMaxPoisha,
-    );
+    final pay = jobPrice(context, job);
     return ListView(
       padding: const EdgeInsets.all(KSpacing.md),
       children: [
@@ -96,11 +94,12 @@ class _JobDetailBody extends ConsumerWidget {
                   label: 'দক্ষতা',
                   value: skills.join(', '),
                 ),
-              _InfoRow(
-                icon: Icons.location_on_outlined,
-                label: 'এলাকা',
-                value: job.locationNameFor(language),
-              ),
+              if (!job.isOnline)
+                _InfoRow(
+                  icon: Icons.location_on_outlined,
+                  label: 'এলাকা',
+                  value: job.locationNameFor(language),
+                ),
               if (job.startsAt != null)
                 _InfoRow(
                   icon: Icons.schedule_outlined,
@@ -109,6 +108,19 @@ class _JobDetailBody extends ConsumerWidget {
                       ? KFormat.dayAndTime(context, job.startsAt!)
                       : '${KFormat.dayAndTime(context, job.startsAt!)} – ${KFormat.time(context, job.endsAt!)}',
                 ),
+              if (openWorkTiming(context, job) case final timing?)
+                _InfoRow(
+                  icon: Icons.schedule_outlined,
+                  label: 'সময়',
+                  value: timing,
+                ),
+              if (job.beginsAt case final begins?)
+                _InfoRow(
+                  icon: Icons.event_outlined,
+                  label: 'কবে থেকে',
+                  value: KFormat.date(context, begins.toLocal()),
+                ),
+              JobMarks(job: job),
               if (pay != null)
                 _InfoRow(
                   icon: Icons.payments_outlined,

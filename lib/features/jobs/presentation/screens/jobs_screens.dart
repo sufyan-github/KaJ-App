@@ -16,13 +16,16 @@ import '../../../../core/permissions/permission_gateway.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/routing/route_arguments.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/k_choice_row.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../../core/widgets/k_primary_button.dart';
 import '../../../../core/widgets/k_text_field.dart';
 import '../../../../core/widgets/load_more.dart';
 import '../../../catalog/domain/entities/catalog_category.dart';
 import '../../../catalog/domain/entities/catalog_skill.dart';
+import '../../../catalog/domain/entities/service_location.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
+import '../../../catalog/presentation/widgets/area_picker.dart';
 import '../../../chat/presentation/controllers/chat_providers.dart';
 import '../../../onboarding/domain/onboarding_state.dart';
 import '../../../profile/domain/public_worker_profile.dart';
@@ -33,6 +36,7 @@ import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../data/jobs_repository.dart';
 import '../../domain/job_alert_errors.dart';
 import '../../domain/job_models.dart';
+import '../../domain/open_work.dart';
 import '../controllers/jobs_providers.dart';
 import '../widgets/applicant_card.dart';
 import '../widgets/apply_flow.dart';
@@ -80,6 +84,9 @@ class JobFeedScreen extends ConsumerStatefulWidget {
 
 class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
   late bool _availableOnly = widget.initialAvailableOnly;
+  bool _forStudents = false;
+  bool _online = false;
+  bool _partTime = false;
   bool _creatingAlert = false;
   final _more = MorePages<JobSummary>();
 
@@ -157,6 +164,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
       availableOnly: isWorker && _availableOnly,
       forMe: isWorker,
       query: _serverQuery,
+      forStudents: isWorker && _forStudents,
+      online: isWorker && _online,
+      partTime: isWorker && _partTime,
     );
     final feed = jobFeedProvider(filter);
     final jobs = showOpenJobs ? ref.watch(feed) : ref.watch(myJobsProvider);
@@ -206,7 +216,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
             ),
       body: Column(
         children: [
-          if (browsingType || isWorker)
+          if (browsingType)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 KSpacing.md,
@@ -214,38 +224,80 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 KSpacing.md,
                 0,
               ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: KLocalizedText(
+                  widget.skillName == null
+                      ? '${widget.categoryName} বিভাগের সব পোস্ট'
+                      : '${widget.categoryName} › ${widget.skillName}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ),
+          if (isWorker)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                KSpacing.md,
+                KSpacing.sm,
+                KSpacing.md,
+                0,
+              ),
               child: Row(
+                spacing: KSpacing.sm,
                 children: [
-                  if (browsingType)
-                    Expanded(
-                      child: KLocalizedText(
-                        widget.skillName == null
-                            ? '${widget.categoryName} বিভাগের সব পোস্ট'
-                            : '${widget.categoryName} › ${widget.skillName}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  if (isWorker) ...[
-                    const SizedBox(width: KSpacing.sm),
+                  for (final (key, icon, label, selected, choose)
+                      in <
+                        (String, IconData, String, bool, void Function(bool))
+                      >[
+                        (
+                          'students',
+                          Icons.school_outlined,
+                          'ছাত্রদের কাজ',
+                          _forStudents,
+                          (value) => _forStudents = value,
+                        ),
+                        (
+                          'online',
+                          Icons.wifi_rounded,
+                          'অনলাইনে',
+                          _online,
+                          (value) => _online = value,
+                        ),
+                        (
+                          'part-time',
+                          Icons.update_rounded,
+                          'পার্ট-টাইম',
+                          _partTime,
+                          (value) => _partTime = value,
+                        ),
+                        (
+                          'my-time',
+                          Icons.schedule_outlined,
+                          _availableOnly ? 'আমার সময়ে মেলে' : 'সব সময়',
+                          _availableOnly,
+                          (value) => _availableOnly = value,
+                        ),
+                      ])
                     FilterChip(
+                      key: ValueKey('job-filter-$key'),
                       avatar: Icon(
-                        _availableOnly
-                            ? Icons.event_available
-                            : Icons.schedule_outlined,
+                        icon,
                         size: 18,
+                        color: selected ? KColors.onPrimary : KColors.primary,
                       ),
-                      label: KLocalizedText(
-                        _availableOnly ? 'আমার সময়ে মেলে' : 'সব সময়',
-                      ),
-                      selected: _availableOnly,
-                      onSelected: (value) =>
-                          setState(() => _availableOnly = value),
+                      label: KLocalizedText(label),
+                      selected: selected,
+                      labelStyle: selected
+                          ? const TextStyle(
+                              fontFamily: 'HindSiliguri',
+                              color: KColors.onPrimary,
+                            )
+                          : null,
+                      onSelected: (value) => setState(() => choose(value)),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -307,7 +359,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                             const SizedBox(height: 240),
                             Center(
                               child: KLocalizedText(
-                                _availableOnly
+                                _forStudents || _online || _partTime
+                                    ? 'এই ফিল্টারে এখন কোনো কাজ নেই।'
+                                    : _availableOnly
                                     ? 'এই ধরনে আপনার সময়ের সঙ্গে মেলা কাজ নেই।'
                                     : 'এই ধরনে এখনো কোনো কাজ প্রকাশিত হয়নি।',
                                 textAlign: TextAlign.center,
@@ -332,6 +386,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                                         availableOnly: filter.availableOnly,
                                         forMe: filter.forMe,
                                         query: filter.query,
+                                        forStudents: filter.forStudents,
+                                        online: filter.online,
+                                        partTime: filter.partTime,
                                         cursor: cursor,
                                       ),
                                   () {
@@ -586,7 +643,21 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
   DateTime _date = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 11, minute: 0);
+  JobPlace _place = JobPlace.onSite;
+  JobKind _kind = JobKind.once;
+  DateTime _dueOn = DateTime.now().add(const Duration(days: 7));
+  DateTime _beginsOn = DateTime.now().add(const Duration(days: 3));
+  int _daysPerWeek = 3;
+  int _hoursPerDay = 2;
+  bool _studentFriendly = false;
+
+  /// Another area than the poster's own.
+  ServiceLocation? _area;
   bool _saving = false;
+
+  /// Agreed for a day and an hour, like most work at home.
+  bool get _hasSlot => _kind == JobKind.once && _place == JobPlace.onSite;
+
   // Optional work-site pin. Worker GPS check-in is measured against it;
   // without one, attendance needs a manual override.
   KLocation? _site;
@@ -610,6 +681,8 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
     final skills = allSkills
         .where((item) => item.categoryId == _categoryId)
         .toList();
+    final language = Localizations.localeOf(context).languageCode;
+    final me = ref.watch(meProvider).valueOrNull;
     return Scaffold(
       appBar: AppBar(
         title: KLocalizedText(
@@ -654,6 +727,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
             const SizedBox(height: KSpacing.md),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               // A kind chosen before the list arrived is shown once it does.
               key: ValueKey(categories.isEmpty),
               initialValue: categories.any((item) => item.id == _categoryId)
@@ -684,6 +758,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
             const SizedBox(height: KSpacing.md),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _skillId,
               decoration: InputDecoration(
                 labelText: KaajLocalizations.text(context, 'কাজের উপধরন'),
@@ -704,62 +779,172 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
             const SizedBox(height: KSpacing.md),
             KLocalizedText(
-              'কোথায় এবং কখন?',
+              'কোথায় হবে?',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: KSpacing.sm),
-            Card(
-              child: _DateTimeRow(
-                date: _date,
-                start: _start,
-                end: _end,
-                onDate: () async {
-                  final value = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                    initialDate: _date,
+            KChoiceRow<JobPlace>(
+              value: _place,
+              onChanged: (value) => setState(() => _place = value),
+              options: const [
+                (
+                  icon: Icons.place_outlined,
+                  label: 'সামনাসামনি',
+                  value: JobPlace.onSite,
+                ),
+                (
+                  icon: Icons.wifi_rounded,
+                  label: 'অনলাইনে',
+                  value: JobPlace.online,
+                ),
+              ],
+            ),
+            if (_place == JobPlace.onSite) ...[
+              const SizedBox(height: KSpacing.sm),
+              _FieldTile(
+                key: const ValueKey('job-area'),
+                icon: Icons.expand_more_rounded,
+                label: 'এলাকা',
+                value:
+                    (_area?.nameFor(language) ?? me?.area?.nameFor(language)) ??
+                    KaajLocalizations.text(context, 'এখনো বেছে নেওয়া হয়নি'),
+                onTap: () async {
+                  final place = await showAreaPickerSheet(
+                    context,
+                    selectedId: _area?.id ?? me?.areaId,
                   );
-                  if (value != null) setState(() => _date = value);
+                  if (place != null) setState(() => _area = place);
                 },
-                onStart: () => _pickTime(true),
-                onEnd: () => _pickTime(false),
               ),
+            ],
+            const SizedBox(height: KSpacing.md),
+            KLocalizedText(
+              'কেমন কাজ?',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: KSpacing.sm),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  _site == null
-                      ? Icons.add_location_alt_outlined
-                      : Icons.where_to_vote_outlined,
+            KChoiceRow<JobKind>(
+              value: _kind,
+              onChanged: (value) => setState(() => _kind = value),
+              options: const [
+                (
+                  icon: Icons.bolt_outlined,
+                  label: 'একবার',
+                  value: JobKind.once,
                 ),
-                title: KLocalizedText(
-                  _site == null
-                      ? 'কাজের জায়গা পিন করুন'
-                      : 'কাজের জায়গা পিন করা হয়েছে',
+                (
+                  icon: Icons.update_rounded,
+                  label: 'পার্ট-টাইম',
+                  value: JobKind.partTime,
                 ),
-                subtitle: KLocalizedText(
-                  _site == null
-                      // Without a pin nothing can measure the arrival of the
-                      // worker, so the poster confirms start and end.
-                      ? 'পিন না করলে কর্মী আপনার এলাকার কেন্দ্র ধরে চেক-ইন করবেন, তাই অবস্থান কম নির্ভুল হবে। কাজের জায়গায় থাকলে এখনই পিন করুন।'
-                      : 'কর্মী এই জায়গায় পৌঁছে চেক-ইন করবেন। এখন কাজের জায়গায় থাকলে তবেই পিন করুন।',
+                (
+                  icon: Icons.folder_open_rounded,
+                  label: 'প্রজেক্ট',
+                  value: JobKind.project,
                 ),
-                trailing: _pinning
-                    ? const SizedBox.square(
-                        dimension: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : _site == null
-                    ? null
-                    : TextButton(
-                        onPressed: () => setState(() => _site = null),
-                        child: const KLocalizedText('পিন সরান'),
-                      ),
-                onTap: _pinning || _site != null ? null : _pinSite,
-              ),
+              ],
             ),
+            const SizedBox(height: KSpacing.sm),
+            if (_kind == JobKind.partTime) ...[
+              Row(
+                spacing: KSpacing.sm,
+                children: [
+                  Expanded(
+                    child: _CountField(
+                      key: const ValueKey('days-per-week'),
+                      label: 'সপ্তাহে কত দিন',
+                      max: 7,
+                      value: _daysPerWeek,
+                      onChanged: (value) => _daysPerWeek = value,
+                    ),
+                  ),
+                  Expanded(
+                    child: _CountField(
+                      key: const ValueKey('hours-per-day'),
+                      label: 'দিনে কত ঘণ্টা',
+                      max: 12,
+                      value: _hoursPerDay,
+                      onChanged: (value) => _hoursPerDay = value,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: KSpacing.sm),
+              _FieldTile(
+                key: const ValueKey('begins-on'),
+                icon: Icons.event_outlined,
+                label: 'কবে থেকে',
+                value: KFormat.date(context, _beginsOn),
+                onTap: () async {
+                  final value = await _pickDay(_beginsOn);
+                  if (value != null) setState(() => _beginsOn = value);
+                },
+              ),
+            ] else if (!_hasSlot)
+              _FieldTile(
+                key: const ValueKey('due-on'),
+                icon: Icons.event_outlined,
+                label: 'কবের মধ্যে লাগবে',
+                value: KFormat.date(context, _dueOn),
+                onTap: () async {
+                  final value = await _pickDay(_dueOn);
+                  if (value != null) setState(() => _dueOn = value);
+                },
+              ),
+            if (_hasSlot)
+              Card(
+                child: _DateTimeRow(
+                  date: _date,
+                  start: _start,
+                  end: _end,
+                  onDate: () async {
+                    final value = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate: _date,
+                    );
+                    if (value != null) setState(() => _date = value);
+                  },
+                  onStart: () => _pickTime(true),
+                  onEnd: () => _pickTime(false),
+                ),
+              ),
+            if (_place == JobPlace.onSite) const SizedBox(height: KSpacing.sm),
+            if (_place == JobPlace.onSite)
+              Card(
+                child: ListTile(
+                  leading: Icon(
+                    _site == null
+                        ? Icons.add_location_alt_outlined
+                        : Icons.where_to_vote_outlined,
+                  ),
+                  title: KLocalizedText(
+                    _site == null
+                        ? 'কাজের জায়গা পিন করুন'
+                        : 'কাজের জায়গা পিন করা হয়েছে',
+                  ),
+                  subtitle: KLocalizedText(
+                    _site == null
+                        // Without a pin nothing can measure the arrival of the
+                        // worker, so the poster confirms start and end.
+                        ? 'পিন না করলে কর্মী আপনার এলাকার কেন্দ্র ধরে চেক-ইন করবেন, তাই অবস্থান কম নির্ভুল হবে। কাজের জায়গায় থাকলে এখনই পিন করুন।'
+                        : 'কর্মী এই জায়গায় পৌঁছে চেক-ইন করবেন। এখন কাজের জায়গায় থাকলে তবেই পিন করুন।',
+                  ),
+                  trailing: _pinning
+                      ? const SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : _site == null
+                      ? null
+                      : TextButton(
+                          onPressed: () => setState(() => _site = null),
+                          child: const KLocalizedText('পিন সরান'),
+                        ),
+                  onTap: _pinning || _site != null ? null : _pinSite,
+                ),
+              ),
             const SizedBox(height: KSpacing.md),
             KLocalizedText(
               'পারিশ্রমিক',
@@ -767,13 +952,30 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
             const SizedBox(height: KSpacing.sm),
             KTextField(
-              label: 'পারিশ্রমিক (টাকা)',
+              label: _kind == JobKind.partTime
+                  ? 'মাসে পারিশ্রমিক (টাকা)'
+                  : 'পারিশ্রমিক (টাকা)',
               controller: _amount,
               keyboardType: TextInputType.number,
               prefixIcon: Icons.payments_outlined,
               validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0
                   ? 'সঠিক টাকার পরিমাণ লিখুন'
                   : null,
+            ),
+            const SizedBox(height: KSpacing.md),
+            Material(
+              color: KColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(KRadius.lg),
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                key: const ValueKey('student-friendly'),
+                value: _studentFriendly,
+                onChanged: (value) => setState(() => _studentFriendly = value),
+                title: const KLocalizedText('ছাত্ররাও পারবেন'),
+                subtitle: const KLocalizedText(
+                  'বিশ্ববিদ্যালয়ের ছাত্ররা সহজে খুঁজে পাবেন',
+                ),
+              ),
             ),
             const SizedBox(height: KSpacing.lg),
             KPrimaryButton(
@@ -818,6 +1020,13 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
     ).showSnackBar(SnackBar(content: KLocalizedText(message)));
   }
 
+  Future<DateTime?> _pickDay(DateTime current) => showDatePicker(
+    context: context,
+    firstDate: DateTime.now().add(const Duration(days: 1)),
+    lastDate: DateTime.now().add(const Duration(days: 365)),
+    initialDate: current,
+  );
+
   Future<void> _pickTime(bool start) async {
     final value = await showTimePicker(
       context: context,
@@ -830,7 +1039,9 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
     if (!_form.currentState!.validate()) return;
     // The area comes from the server profile, so changing it in Edit profile
     // is what fixes a missing area, on any phone.
-    final locationId = await _serverAreaId(ref);
+    final locationId = _place == JobPlace.onSite && _area != null
+        ? _area!.id
+        : await _serverAreaId(ref);
     if (!mounted) return;
     if (locationId == null) {
       showMissingAreaMessage(
@@ -841,7 +1052,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
     }
     final startsAt = _combine(_date, _start);
     final endsAt = _combine(_date, _end);
-    if (!endsAt.isAfter(startsAt)) {
+    if (_hasSlot && !endsAt.isAfter(startsAt)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: KLocalizedText('শেষ সময় শুরুর সময়ের পরে হতে হবে।'),
@@ -855,19 +1066,27 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       'description': _description.text.trim(),
       'categoryId': _categoryId,
       'skillIds': _skillId == null ? <String>[] : [_skillId],
-      'jobType': 'ONE_TIME',
-      'paymentModel': 'FIXED',
+      ...jobTimingPayload(
+        place: _place,
+        kind: _kind,
+        startsAt: startsAt,
+        endsAt: endsAt,
+        dueOn: _dueOn,
+        beginsOn: _beginsOn,
+        daysPerWeek: _daysPerWeek,
+        hoursPerDay: _hoursPerDay,
+      ),
+      if (_studentFriendly) 'studentFriendly': true,
       'budgetMinPoisha': '${int.parse(_amount.text) * 100}',
       'budgetMaxPoisha': '${int.parse(_amount.text) * 100}',
       'locationId': locationId,
-      'startsAt': startsAt.toUtc().toIso8601String(),
-      'endsAt': endsAt.toUtc().toIso8601String(),
       'businessProfileId': ?widget.businessProfileId,
       // Stored with 6 decimal places (~0.1 m) by the API.
-      if (_site case final site?) ...{
-        'lat': double.parse(site.latitude.toStringAsFixed(6)),
-        'lng': double.parse(site.longitude.toStringAsFixed(6)),
-      },
+      if (_place == JobPlace.onSite)
+        if (_site case final site?) ...{
+          'lat': double.parse(site.latitude.toStringAsFixed(6)),
+          'lng': double.parse(site.longitude.toStringAsFixed(6)),
+        },
     };
     // One key per post: a retry of the same post (after a lost answer on a
     // weak connection) reuses it, so the server never creates it twice; an
@@ -2201,6 +2420,71 @@ class _FavoriteWorkersScreenState extends ConsumerState<FavoriteWorkersScreen> {
       ),
     );
   }
+}
+
+/// One answer that opens a picker.
+class _FieldTile extends StatelessWidget {
+  const _FieldTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      title: KLocalizedText(
+        label,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
+      trailing: Icon(icon, color: KColors.textSecondary),
+      onTap: onTap,
+    ),
+  );
+}
+
+/// A small number, from one to [max].
+class _CountField extends StatelessWidget {
+  const _CountField({
+    required this.label,
+    required this.max,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final int max;
+  final ValueChanged<int> onChanged;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<int>(
+    initialValue: value,
+    isExpanded: true,
+    decoration: InputDecoration(
+      labelText: KaajLocalizations.text(context, label),
+    ),
+    items: [
+      for (var count = 1; count <= max; count++)
+        DropdownMenuItem(
+          value: count,
+          child: Text(KFormat.count(context, count)),
+        ),
+    ],
+    onChanged: (value) {
+      if (value != null) onChanged(value);
+    },
+  );
 }
 
 class _DateTimeRow extends StatelessWidget {
