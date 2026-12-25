@@ -248,6 +248,8 @@ class _Picture extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
+        // Seen while the picture is on its way over a slow connection.
+        const ColoredBox(color: KColors.surfaceAlt),
         Image.asset(
           'assets/images/welcome/$file.webp',
           fit: BoxFit.cover,
