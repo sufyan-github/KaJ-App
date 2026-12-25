@@ -129,14 +129,11 @@ void main() {
     );
   });
 
-  testWidgets('edits only what changed and deletes after confirming', (
-    tester,
-  ) async {
+  testWidgets('edits only what changed', (tester) async {
     final api = FakeApi()
       ..on('GET /business-categories', FakeResponse.data(_sectors))
       ..on('GET /ideas/idea-1', FakeResponse.data(_owned()))
-      ..on('PATCH /ideas/idea-1', FakeResponse.data(_owned()))
-      ..on('DELETE /ideas/idea-1', FakeResponse.data({'deleted': true}));
+      ..on('PATCH /ideas/idea-1', FakeResponse.data(_owned()));
     await pumpRouted(
       tester,
       api: api,
@@ -149,6 +146,19 @@ void main() {
     expect(api.called('PATCH /ideas/idea-1').single.data, {
       'summary': 'Sun-dried mangoes all year round.',
     });
+  });
+
+  testWidgets('deletes after confirming', (tester) async {
+    final api = FakeApi()
+      ..on('GET /business-categories', FakeResponse.data(_sectors))
+      ..on('GET /ideas/idea-1', FakeResponse.data(_owned()))
+      ..on('DELETE /ideas/idea-1', FakeResponse.data({'deleted': true}));
+    await pumpRouted(
+      tester,
+      api: api,
+      home: const IdeaEditorScreen(ideaId: 'idea-1'),
+      size: const Size(400, 3000),
+    );
 
     await _tapKey(tester, 'idea-delete');
     expect(find.text('Delete this idea?'), findsOneWidget);
