@@ -7,6 +7,9 @@ import '../../../core/network/paged_list.dart';
 import '../domain/job_models.dart';
 import '../domain/past_worker.dart';
 
+/// A new post, and whether KAAJ reads it before others see it.
+typedef PostedJob = ({String id, bool awaitingApproval});
+
 class JobsRepository {
   const JobsRepository(this._dio);
 
@@ -113,7 +116,7 @@ class JobsRepository {
   /// The caller passes [actionKey] to make a retry of the same post reuse
   /// the key: the server then replays the first answer instead of creating
   /// a second job (IDEMPOTENCY_KEY_REUSED if the body changed).
-  Future<String> createAndPublishJob(
+  Future<PostedJob> createAndPublishJob(
     Map<String, dynamic> payload, {
     String? actionKey,
   }) async {
@@ -126,11 +129,11 @@ class JobsRepository {
         options: Options(headers: {'Idempotency-Key': 'job-create-$key'}),
       );
       draftId = _data(created.data)['id'] as String;
-      await _dio.post<Map<String, dynamic>>(
+      final published = await _dio.post<Map<String, dynamic>>(
         '/jobs/$draftId/publish',
         options: Options(headers: {'Idempotency-Key': 'job-publish-$key'}),
       );
-      return draftId;
+      return (id: draftId, awaitingApproval: _awaits(published.data));
     } on Object catch (error) {
       final failure = ErrorMapper.from(error);
       throw draftId == null
@@ -139,10 +142,19 @@ class JobsRepository {
     }
   }
 
+  static bool _awaits(Map<String, dynamic>? body) => switch (body?['data']) {
+    {'approval_requested_at': final Object _} => true,
+    _ => false,
+  };
+
   /// Publishes a job that was saved as a draft.
-  Future<void> publishJob(String jobId) async {
+  /// True when KAAJ reads it first.
+  Future<bool> publishJob(String jobId) async {
     try {
-      await _dio.post<Map<String, dynamic>>('/jobs/$jobId/publish');
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/jobs/$jobId/publish',
+      );
+      return _awaits(response.data);
     } on Object catch (error) {
       throw ErrorMapper.from(error);
     }

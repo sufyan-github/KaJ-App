@@ -11,6 +11,12 @@ const homeTranslations = <String, String>{
   "কাজের তালিকা আনা যায়নি।": "Couldn't load jobs.",
   "সব কাজ দেখুন": "See all jobs",
   "দ্রুত যান": "Shortcuts",
+  "কাজটা জমা হয়েছে। এই ধরনের কাজ KAAJ টিম আগে দেখে নেয়, তারপর সবাই দেখতে পায়।":
+      "Your job was sent. The KAAJ team reads jobs of this kind before others see them.",
+  "অনুমোদনের অপেক্ষায়। KAAJ টিম দেখে প্রকাশ করবে।":
+      "Waiting for approval. The KAAJ team will read it and publish it.",
+  "KAAJ টিম এটা প্রকাশ করেনি। কারণ:":
+      "The KAAJ team did not publish this. Reason:",
   "এই মাসের আয়": "Earned this month",
   "কাজের মানুষ": "People to book",
   "পোস্ট করুন": "Post",

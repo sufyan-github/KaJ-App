@@ -162,6 +162,29 @@ class OpportunityCard extends ConsumerWidget {
                   style: style.bodyMedium,
                 ),
               ],
+              if (job.awaitingApproval)
+                const Padding(
+                  padding: EdgeInsets.only(top: 10),
+                  child: KLocalizedText(
+                    'অনুমোদনের অপেক্ষায়। KAAJ টিম দেখে প্রকাশ করবে।',
+                    style: TextStyle(
+                      color: KColors.warning,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else if (job.approvalNote case final note?) ...[
+                const SizedBox(height: 10),
+                const KLocalizedText(
+                  'KAAJ টিম এটা প্রকাশ করেনি। কারণ:',
+                  style: TextStyle(
+                    color: KColors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                // Written by a person, so it is shown as written.
+                Text(note),
+              ],
               if (actionLabel != null || matches.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 if (isLarge) ...[

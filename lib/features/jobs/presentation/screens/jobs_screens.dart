@@ -133,7 +133,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
 
   Future<void> _publishDraft(String jobId) async {
     final published = await publishDraftJob(context, ref, jobId);
-    if (published && mounted) _feedSnack('কাজটি প্রকাশ করা হয়েছে।');
+    if (published == null || !mounted) return;
+    _feedSnack(
+      published.awaitingApproval
+          ? _awaitingApprovalText
+          : 'কাজটি প্রকাশ করা হয়েছে।',
+    );
   }
 
   void _feedSnack(String message) => ScaffoldMessenger.of(context)
@@ -345,6 +350,8 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                               actionLabel: isWorker
                                   ? 'আবেদন'
                                   : browsingType
+                                  ? null
+                                  : ownDraft && job.awaitingApproval
                                   ? null
                                   : ownDraft
                                   ? 'প্রকাশ করুন'
@@ -871,12 +878,22 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       _submitKey = const Uuid().v4();
     }
     try {
-      await ref
+      final posted = await ref
           .read(jobsRepositoryProvider)
           .createAndPublishJob(payload, actionKey: _submitKey);
       ref.invalidate(jobFeedProvider);
       ref.invalidate(myJobsProvider);
-      if (mounted) context.pop();
+      if (mounted) {
+        if (posted.awaitingApproval) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 8),
+              content: KLocalizedText(_awaitingApprovalText),
+            ),
+          );
+        }
+        context.pop();
+      }
     } on JobDraftPublishFailure catch (failure) {
       // The job was saved but not published. Say so, so the poster does not
       // retype the whole form or assume nothing was created, and let them
@@ -898,7 +915,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
                   ref,
                   failure.draftId,
                 );
-                if (published && mounted) context.pop();
+                if (published != null && mounted) context.pop();
               },
             ),
           ),
@@ -2278,6 +2295,9 @@ class _AmountDialogState extends State<_AmountDialog> {
   );
 }
 
+const _awaitingApprovalText =
+    'কাজটা জমা হয়েছে। এই ধরনের কাজ KAAJ টিম আগে দেখে নেয়, তারপর সবাই দেখতে পায়।';
+
 DateTime _combine(DateTime date, TimeOfDay time) =>
     DateTime(date.year, date.month, date.day, time.hour, time.minute);
 
@@ -2343,17 +2363,18 @@ void showMissingAreaMessage(BuildContext context, String message) {
 
 /// Publishes a saved draft and refreshes the poster's lists. Shows why it
 /// failed and returns false when it could not be published.
-Future<bool> publishDraftJob(
+/// Null when it failed (and the person was told).
+Future<PostedJob?> publishDraftJob(
   BuildContext context,
   WidgetRef ref,
   String jobId,
 ) async {
   try {
-    await ref.read(jobsRepositoryProvider).publishJob(jobId);
+    final awaits = await ref.read(jobsRepositoryProvider).publishJob(jobId);
     ref
       ..invalidate(myJobsProvider)
       ..invalidate(jobFeedProvider);
-    return true;
+    return (id: jobId, awaitingApproval: awaits);
   } on Object catch (error) {
     if (context.mounted) {
       showFailureSnack(
@@ -2362,6 +2383,6 @@ Future<bool> publishDraftJob(
         'খসড়াটি প্রকাশ করা যায়নি। আবার চেষ্টা করুন।',
       );
     }
-    return false;
+    return null;
   }
 }

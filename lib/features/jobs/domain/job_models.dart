@@ -21,6 +21,8 @@ class JobSummary {
     this.matchReasons = const [],
     this.timeCompatibility,
     this.availabilityCoverage,
+    this.awaitingApproval = false,
+    this.approvalNote,
   });
 
   factory JobSummary.fromJson(Map<String, dynamic> json) {
@@ -52,6 +54,8 @@ class JobSummary {
       matchScore: (json['matchScore'] as num?)?.toInt(),
       timeCompatibility: json['timeCompatibility'] as String?,
       availabilityCoverage: (json['availabilityCoverage'] as num?)?.toDouble(),
+      awaitingApproval: json['approval_requested_at'] != null,
+      approvalNote: json['approval_note'] as String?,
       matchReasons:
           (json['matchReasons'] as List?)?.whereType<String>().toList(
             growable: false,
@@ -86,6 +90,12 @@ class JobSummary {
   final String? categoryNameEn;
   final String description;
   final DateTime? endsAt;
+
+  /// Sent to KAAJ, which reads posts of this kind before they are shown.
+  final bool awaitingApproval;
+
+  /// Why KAAJ did not show the post, in its own words.
+  final String? approvalNote;
   final String id;
   final String locationName;
   final String? locationNameEn;

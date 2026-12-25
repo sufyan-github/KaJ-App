@@ -72,7 +72,9 @@ class AppNotification {
     'ASSIGNMENT_CONFIRMED' ||
     'ASSIGNMENT_CANCELLED' ||
     'ASSIGNMENT_DECLINED' ||
-    'BOOKING_REQUESTED' => NotificationGroup.work,
+    'BOOKING_REQUESTED' ||
+    'JOB_APPROVED' ||
+    'JOB_NOT_APPROVED' => NotificationGroup.work,
     'APPLICATION_RECEIVED' ||
     'JOB_APPLICATION_RECEIVED' ||
     'APPLICATION_ACCEPTED' ||
