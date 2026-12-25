@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
+import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../../core/widgets/k_network_image.dart';
@@ -27,6 +29,18 @@ String daysText(BuildContext context, int days) =>
     KaajLocalizations.isEnglish(context)
     ? '${KFormat.count(context, days)} ${days == 1 ? 'day' : 'days'}'
     : '${KFormat.count(context, days)} দিন';
+
+/// For a guest who came by a link: nothing is behind the page, so the way on
+/// is the page where they can look around. Null leaves the usual arrow.
+Widget? guestHomeButton(BuildContext context, {required bool isGuest}) =>
+    isGuest && !context.canPop()
+    ? IconButton(
+        key: const ValueKey('guest-home'),
+        tooltip: KaajLocalizations.text(context, 'হোম'),
+        onPressed: () => context.go(AppRoutes.browse),
+        icon: const Icon(Icons.home_outlined),
+      )
+    : null;
 
 /// The product's first photo, or the picture of its kind.
 class HomemadePicture extends StatelessWidget {

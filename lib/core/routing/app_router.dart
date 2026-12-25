@@ -203,9 +203,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       );
       final returnTo = ref.read(returnToProvider);
       final shared = sharedPageForGuest(auth, location, returnTo.peek());
-      if (shared != null) {
+      // Kept until the guest looks around: while the app starts, both the
+      // session check and the first screen send people to the front page.
+      if (shared != null) return shared;
+      if (auth.status == AuthStatus.unauthenticated &&
+          location == AppRoutes.browse) {
         returnTo.forget();
-        return shared;
       }
       if (auth.status == AuthStatus.initial && isReturnable(location)) {
         returnTo.remember(state.uri.toString());

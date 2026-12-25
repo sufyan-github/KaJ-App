@@ -6,6 +6,7 @@ import 'package:kaaj/core/routing/app_router.dart';
 import 'package:kaaj/core/routing/return_to.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
 import 'package:kaaj/core/widgets/k_primary_button.dart';
+import 'package:kaaj/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/browse/browse_screen.dart';
 import 'package:kaaj/features/browse/feature_preview.dart';
@@ -271,6 +272,49 @@ void main() {
     await tester.tap(find.text('Paint two rooms'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a cold start on a shared product stays on it for a guest', (
+    tester,
+  ) async {
+    final repository = MockAuthRepository();
+    when(repository.restoreSession).thenAnswer((_) async => false);
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWith((_) => AuthController(repository)),
+        onboardingControllerProvider.overrideWith(
+          (_) => onboardingFor(KaajRole.customer),
+        ),
+        dioProvider.overrideWithValue(_api().dio()),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(returnToProvider).remember('/homemade/products/p1');
+    final router = container.read(appRouterProvider);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: buildAppTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(router.state.uri.path, '/browse/homemade/p1');
+
+    // From there one can look around, and the front page is itself again.
+    await tester.tap(find.byKey(const ValueKey('guest-home')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(router.state.uri.path, AppRoutes.browse);
+    router.go(AppRoutes.welcome);
+    await tester.pump(const Duration(seconds: 1));
+    expect(router.state.uri.path, AppRoutes.welcome);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('after signing in, home opens with the remembered page on top', (

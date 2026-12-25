@@ -54,6 +54,7 @@ class _HomemadeListScreenState extends ConsumerState<HomemadeListScreen> {
     final language = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(
+        leading: guestHomeButton(context, isGuest: widget.isGuest),
         title: const KLocalizedText('ঘরে তৈরি'),
         actions: [
           if (!widget.isGuest)

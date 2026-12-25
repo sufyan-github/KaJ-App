@@ -41,6 +41,7 @@ class HomemadeProductScreen extends ConsumerWidget {
     final product = loaded.valueOrNull;
     return Scaffold(
       appBar: AppBar(
+        leading: guestHomeButton(context, isGuest: isGuest),
         title: const KLocalizedText('ঘরে তৈরি'),
         actions: [
           if (product != null)
