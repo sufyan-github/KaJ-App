@@ -11,6 +11,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import { HomemadePaymentKind } from "@prisma/client";
 
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Idempotent } from "../../common/idempotency/idempotency";
@@ -31,8 +32,11 @@ import {
   HomemadeListQueryDto,
   HomemadeOfferDto,
   HomemadeOrdersQueryDto,
+  HomemadeProblemDto,
   HomemadeReviewDto,
+  SaveHomemadePayoutDto,
   SaveHomemadeShopDto,
+  SubmitHomemadePaymentDto,
   UpdateHomemadeProductDto,
 } from "./dto/homemade.dto";
 import { HomemadeOrdersService } from "./homemade-orders.service";
@@ -124,6 +128,15 @@ export class HomemadeController {
     @Body() body: SaveHomemadeShopDto,
   ) {
     return this.products.saveShop(claims.sub, body);
+  }
+
+  @Put("shop/payout")
+  @Policy(Policies.authenticated())
+  savePayout(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Body() body: SaveHomemadePayoutDto,
+  ) {
+    return this.products.savePayout(claims.sub, body);
   }
 
   @Post("products/:id/orders")
@@ -222,14 +235,58 @@ export class HomemadeController {
     return this.orders.received(claims.sub, id);
   }
 
-  @Post("orders/:id/handed-over")
+  /** The transaction id of the advance the buyer sent to KAAJ. */
+  @Post("orders/:id/pay-advance")
   @Policy(Policies.authenticated())
   @HttpCode(200)
-  handedOver(
+  payAdvance(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: SubmitHomemadePaymentDto,
+  ) {
+    return this.orders.pay(claims.sub, id, HomemadePaymentKind.ADVANCE, body);
+  }
+
+  @Post("orders/:id/pay-rest")
+  @Policy(Policies.authenticated())
+  @HttpCode(200)
+  payRest(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: SubmitHomemadePaymentDto,
+  ) {
+    return this.orders.pay(claims.sub, id, HomemadePaymentKind.REST, body);
+  }
+
+  @Post("orders/:id/start")
+  @Policy(Policies.authenticated())
+  @HttpCode(200)
+  start(
     @CurrentUser() claims: AccessTokenClaims,
     @Param("id", new ParseUUIDPipe()) id: string,
   ) {
-    return this.orders.handedOver(claims.sub, id);
+    return this.orders.start(claims.sub, id);
+  }
+
+  @Post("orders/:id/hand-over")
+  @Policy(Policies.authenticated())
+  @HttpCode(200)
+  handOver(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.orders.handOver(claims.sub, id);
+  }
+
+  @Post("orders/:id/problem")
+  @Policy(Policies.authenticated())
+  @HttpCode(200)
+  problem(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: HomemadeProblemDto,
+  ) {
+    return this.orders.problem(claims.sub, id, body);
   }
 
   @Post("orders/:id/review")

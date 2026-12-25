@@ -1,25 +1,33 @@
 import {
+  advanceAfterCancel,
+  advanceOf,
   checkAnswers,
   dhakaMonth,
   isComingDay,
   KindQuestion,
   kindQuestions,
   orderActions,
+  paymentConfig,
 } from "../src/modules/homemade/homemade.rules";
 
 const now = new Date("2026-12-26T06:00:00Z");
 const order = (status: string, extra = {}) => ({
   status: status as never,
-  readyAt: null,
   reviewed: false,
+  hasAdvance: false,
+  started: false,
+  handedOver: false,
+  hasProblem: false,
+  canPay: false,
+  canPayRest: false,
   ...extra,
 });
 
 describe("home-made order rules", () => {
   it("says what each side may do", () => {
     const both = (status: string, extra = {}) => [
-      orderActions(order(status, extra), "BUYER", now),
-      orderActions(order(status, extra), "SELLER", now),
+      orderActions(order(status, extra), "BUYER"),
+      orderActions(order(status, extra), "SELLER"),
     ];
     expect(both("REQUESTED")).toEqual([["CANCEL"], ["OFFER", "DECLINE"]]);
     expect(both("OFFERED")).toEqual([
@@ -36,11 +44,74 @@ describe("home-made order rules", () => {
     expect(both("DECLINED")).toEqual([[], []]);
   });
 
-  it("lets the seller close an order only after three silent days", () => {
-    const ready = (at: string) =>
-      orderActions(order("READY", { readyAt: new Date(at) }), "SELLER", now);
-    expect(ready("2026-12-23T06:00:01Z")).toEqual(["CANCEL"]);
-    expect(ready("2026-12-23T06:00:00Z")).toEqual(["HANDED_OVER", "CANCEL"]);
+  it("after the hand-over only the buyer, or KAAJ, ends an order", () => {
+    const both = (extra = {}) => [
+      orderActions(order("READY", extra), "BUYER"),
+      orderActions(order("READY", extra), "SELLER"),
+    ];
+    expect(both()).toEqual([
+      ["RECEIVED", "CANCEL"],
+      ["HAND_OVER", "CANCEL"],
+    ]);
+    expect(both({ handedOver: true })).toEqual([["RECEIVED", "PROBLEM"], []]);
+    expect(both({ handedOver: true, hasProblem: true })).toEqual([
+      ["RECEIVED"],
+      [],
+    ]);
+  });
+
+  it("asks for the advance only while KAAJ takes payments", () => {
+    expect(orderActions(order("AGREED"), "BUYER")).toEqual(["CANCEL"]);
+    expect(orderActions(order("AGREED", { canPay: true }), "BUYER")).toEqual([
+      "PAY_ADVANCE",
+      "CANCEL",
+    ]);
+    expect(orderActions(order("AGREED", { canPay: true }), "SELLER")).toEqual([
+      "CANCEL",
+    ]);
+    const paid = { hasAdvance: true, canPay: true };
+    expect(orderActions(order("CONFIRMED", paid), "SELLER")[0]).toBe("START");
+    expect(
+      orderActions(order("CONFIRMED", { ...paid, started: true }), "SELLER"),
+    ).toEqual(["READY", "CANCEL"]);
+  });
+
+  it("rounds an advance down to whole taka", () => {
+    expect(advanceOf(380000n, 10)).toBe(38000n);
+    expect(advanceOf(99900n, 10)).toBe(9900n);
+    expect(advanceOf(380000n, 0)).toBe(0n);
+    expect(advanceOf(900n, 10)).toBe(0n);
+  });
+
+  it("gives the seller the advance only if the buyer leaves after the start", () => {
+    const whose = (extra = {}) =>
+      advanceAfterCancel({
+        by: "BUYER",
+        started: true,
+        isReady: false,
+        readyBy: "2027-01-10",
+        today: "2027-01-10",
+        ...extra,
+      });
+    expect(whose()).toBe("SELLER");
+    expect(whose({ started: false })).toBe("BUYER");
+    expect(whose({ by: "SELLER" })).toBe("BUYER");
+    expect(whose({ by: null })).toBe("BUYER");
+    // The seller is a day late.
+    expect(whose({ today: "2027-01-11" })).toBe("BUYER");
+    // Ready in time, the buyer never came.
+    expect(whose({ today: "2027-01-11", isReady: true })).toBe("SELLER");
+  });
+
+  it("reads broken payment settings as switched off", () => {
+    expect(paymentConfig(null)).toEqual({
+      bkashNumber: "",
+      maxAdvancePercent: 10,
+      sendFeeTaka: 0,
+    });
+    expect(paymentConfig({ maxAdvancePercent: 500 }).maxAdvancePercent).toBe(
+      100,
+    );
   });
 
   const size: KindQuestion = {

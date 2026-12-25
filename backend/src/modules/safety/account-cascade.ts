@@ -95,6 +95,7 @@ export async function cancelHomemadeOrders(
       in: [
         HomemadeOrderStatus.REQUESTED,
         HomemadeOrderStatus.OFFERED,
+        HomemadeOrderStatus.AGREED,
         HomemadeOrderStatus.CONFIRMED,
         HomemadeOrderStatus.READY,
       ],
@@ -124,6 +125,11 @@ export async function cancelHomemadeOrders(
     });
     if (changed.count !== 1) continue;
     cancelled.push(order.id);
+    // Staff can still send it to the seller if that is fair.
+    await prisma.homemadePayment.updateMany({
+      where: { order_id: order.id, status: "VERIFIED" },
+      data: { status: "REFUND_DUE" },
+    });
     await prisma.notification.create({
       data: {
         user_id:

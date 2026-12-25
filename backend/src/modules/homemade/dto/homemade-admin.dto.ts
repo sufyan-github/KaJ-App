@@ -122,6 +122,44 @@ export class HomemadeKindOrderDto extends HomemadeReasonDto {
   ids!: string[];
 }
 
+export class HomemadePaymentsQueryDto extends CursorQueryDto {
+  /** CHECK: did the money come? SEND: to pay out or back. DONE: the rest. */
+  @IsIn(["CHECK", "SEND", "DONE"])
+  state!: "CHECK" | "SEND" | "DONE";
+}
+
+/** The id staff looked at: the buyer may have corrected it meanwhile. */
+export class HomemadeVerifyDto {
+  @IsString()
+  @MinLength(4)
+  @MaxLength(40)
+  trxId!: string;
+}
+
+export class HomemadeRejectDto extends HomemadeReasonDto {
+  @IsString()
+  @MinLength(4)
+  @MaxLength(40)
+  trxId!: string;
+}
+
+export class HomemadeSentDto {
+  @IsIn(["BUYER", "SELLER"])
+  to!: "BUYER" | "SELLER";
+
+  /** Of the transfer KAAJ made: a bKash id or a bank reference. */
+  @Transform(trim)
+  @IsString()
+  @MinLength(4)
+  @MaxLength(40)
+  reference!: string;
+}
+
+export class HomemadeSettleDto extends HomemadeReasonDto {
+  @IsIn(["BUYER", "SELLER"])
+  to!: "BUYER" | "SELLER";
+}
+
 export class AdminHomemadeQueryDto extends CursorQueryDto {
   @IsOptional()
   @Transform(trim)

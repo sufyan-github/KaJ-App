@@ -137,6 +137,10 @@ const SWITCH_TEXT: Record<string, [name: string, note: string]> = {
     "Home-made products",
     "When off, nothing new can be offered or ordered. Orders already sent continue.",
   ],
+  homemade_advance_enabled: [
+    "Advance for home-made orders",
+    "Buyers pay the advance to KAAJ's bKash number. Set the number in Fees and rules first, and turn this on only after legal advice.",
+  ],
   ai_features_enabled: [
     "AI features",
     "Idea analysis, suggestions and tips. AI must also be set up on the server.",
@@ -395,8 +399,10 @@ async function saveSetting(
 
 const withUnit = (item: SettingField, value: string) =>
   value.trim() === ""
-    ? tr("No limit")
-    : `${formatNumber(Number(value))} ${tr(item.unit)}`;
+    ? tr(item.text ? "Not set" : "No limit")
+    : item.text
+      ? value
+      : `${formatNumber(Number(value))} ${tr(item.unit)}`;
 
 const settingName = (key: string) =>
   key === "app.notice"
@@ -663,6 +669,21 @@ function NumberInput({
   value: string;
   onChange: (value: string) => void;
 }) {
+  if (item.text)
+    return (
+      <Input
+        type="text"
+        inputMode="tel"
+        label={tr(item.label)}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        error={
+          fieldIsValid(item, value)
+            ? undefined
+            : `${tr("Allowed")}: ${item.unit}`
+        }
+      />
+    );
   return (
     <Input
       type="number"

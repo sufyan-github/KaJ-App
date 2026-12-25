@@ -12,6 +12,8 @@ export type SettingField = {
   max: number;
   step: number;
   optional?: boolean;
+  /** Text of this shape instead of a number; `unit` is an example of it. */
+  text?: RegExp;
 };
 
 export type SettingForm = {
@@ -126,6 +128,26 @@ export const SETTING_FORMS: readonly SettingForm[] = [
     ],
   },
   {
+    key: "homemade.payment",
+    name: "Advance for home-made orders",
+    note: "Used only while its switch is on. Buyers see this number as KAAJ's own. Without a number no advance is asked.",
+    risky: true,
+    fields: [
+      field("bkashNumber", "KAAJ's bKash number", "01XXXXXXXXX", 0, 0, {
+        text: /^01[3-9]\d{8}$/u,
+        optional: true,
+      }),
+      field("maxAdvancePercent", "Highest advance", "%", 0, 100),
+      field(
+        "sendFeeTaka",
+        "Cost of sending the money on, paid by the buyer",
+        "BDT",
+        0,
+        500,
+      ),
+    ],
+  },
+  {
     key: "matching.weights",
     name: "Worker matching",
     note: "Applies from the next search. A larger number counts more.",
@@ -146,10 +168,12 @@ export const SETTING_FORMS: readonly SettingForm[] = [
 const clean = (value: number) => Number(value.toFixed(6));
 
 export function toFormValue(item: SettingField, stored: unknown): string {
+  if (item.text) return typeof stored === "string" ? stored : "";
   return typeof stored === "number" ? String(clean(stored * item.scale)) : "";
 }
 
 export function fromFormValue(item: SettingField, shown: string) {
+  if (item.text) return shown.trim();
   if (item.optional && shown.trim() === "") return null;
   return clean(Number(shown) / item.scale);
 }
@@ -157,6 +181,7 @@ export function fromFormValue(item: SettingField, shown: string) {
 /** Whether the typed value may be saved. */
 export function fieldIsValid(item: SettingField, shown: string): boolean {
   if (shown.trim() === "") return item.optional === true;
+  if (item.text) return item.text.test(shown.trim());
   const value = Number(shown);
   if (!Number.isFinite(value) || value < item.min || value > item.max)
     return false;

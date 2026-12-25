@@ -4,6 +4,7 @@ import { AdminRole, Gender, RoleMode, TrustLevel } from "@prisma/client";
 import type { Response } from "supertest";
 
 import { STORAGE_PORT } from "../src/infra/storage/storage.port";
+import { HomemadeOrdersService } from "../src/modules/homemade/homemade-orders.service";
 import { adminSession } from "./support/admin-session";
 import { Actor, HttpHarness } from "./support/http-harness";
 import { MemoryStorage } from "./support/memory-storage";
@@ -204,7 +205,7 @@ databaseDescribe("home-made products and orders (real HTTP)", () => {
     ).toBe(2);
 
     await ok(step(seller, asked.id, "ready"));
-    expect(await refusal(step(seller, asked.id, "handed-over"))).toBe(
+    expect(await refusal(step(buyer, asked.id, "hand-over"))).toBe(
       "409 HOMEMADE_ORDER_CHANGED",
     );
     await ok(step(buyer, asked.id, "received"));
@@ -256,14 +257,300 @@ databaseDescribe("home-made products and orders (real HTTP)", () => {
     ).toBe(1);
   });
 
-  it("the seller can finish it when the buyer is silent for three days", async () => {
-    const id = await agreed();
-    await ok(step(seller, id, "ready"));
+  /** As if the seller had handed it over that many days ago. */
+  const handedOver = async (id: string, days: number) => {
     await api.db.homemadeOrder.update({
       where: { id },
-      data: { ready_at: new Date(Date.now() - 3 * DAY - 1000) },
+      data: { handed_over_at: new Date(Date.now() - days * DAY - 1000) },
     });
-    expect((await ok(step(seller, id, "handed-over"))).status).toBe("RECEIVED");
+    return api.app.get(HomemadeOrdersService).closeSilent();
+  };
+  const statusOf = async (id: string) =>
+    (await ok(api.get(`homemade/orders/${id}`, buyer))).status;
+
+  it("a silent buyer is reminded twice, then the order closes itself", async () => {
+    const id = await agreed();
+    await ok(step(seller, id, "ready"));
+    const given = await ok(step(seller, id, "hand-over"));
+    expect(given.actions).toEqual([]);
+    expect(given.closesAt).toBeTruthy();
+    expect(await handedOver(id, 0)).toEqual({ closed: 0, reminded: 0 });
+    expect(await handedOver(id, 1)).toEqual({ closed: 0, reminded: 1 });
+    expect(await handedOver(id, 1)).toEqual({ closed: 0, reminded: 0 });
+    expect(await handedOver(id, 2)).toEqual({ closed: 0, reminded: 1 });
+    expect(await statusOf(id)).toBe("READY");
+    expect(await handedOver(id, 3)).toEqual({ closed: 1, reminded: 0 });
+    expect(await statusOf(id)).toBe("RECEIVED");
+  });
+
+  it("a reported problem stops the clock until staff decide", async () => {
+    const id = await agreed();
+    await ok(step(seller, id, "ready"));
+    await ok(step(seller, id, "hand-over"));
+    await ok(step(buyer, id, "problem", { note: "It never came to me" }));
+    expect(await handedOver(id, 5)).toEqual({ closed: 0, reminded: 0 });
+    const open = await ok(api.get("admin/homemade-orders/problems", admin));
+    expect(
+      open.items.find((item: { id: string }) => item.id === id),
+    ).toMatchObject({ note: "It never came to me", sellerId: seller.id });
+    await ok(
+      api.post(`admin/homemade-orders/${id}/decide`, admin, {
+        to: "BUYER",
+        reason: REASON,
+      }),
+    );
+    expect(await statusOf(id)).toBe("CANCELLED");
+  });
+
+  describe("with an advance", () => {
+    let trx = 0;
+    const PAY_TO = "01700000000";
+    const PAYS_FROM = "01800000001";
+    const PAYOUT = "01900000002";
+    const settings = (value: object) =>
+      api.db.configSetting.update({
+        where: { key: "homemade.payment" },
+        data: { value_json: value },
+      });
+    const turn = (is_enabled: boolean) =>
+      api.db.featureFlag.update({
+        where: { key: "homemade_advance_enabled" },
+        data: { is_enabled },
+      });
+    const payout = (extra: object = {}) =>
+      api.put("homemade/shop/payout", seller, {
+        advancePercent: 10,
+        contactNumber: PAYOUT,
+        bkashNumber: PAYOUT,
+        ...extra,
+      });
+    const money = (id = `TRX${process.pid}${1000 + trx++}`) => ({
+      trxId: id,
+      senderNumber: PAYS_FROM,
+    });
+    const listed = async (state: string, orderId: string) =>
+      (
+        await ok(
+          api.get(`admin/homemade-payments?state=${state}&limit=50`, admin),
+        )
+      ).items.filter((item: { orderId: string }) => item.orderId === orderId);
+    const act = (id: string, name: string, body: object) =>
+      api.post(`admin/homemade-payments/${id}/${name}`, admin, body);
+    /** Paid and checked, so the seller can begin. */
+    const confirmed = async () => {
+      const id = await agreed();
+      const body = money();
+      await ok(step(buyer, id, "pay-advance", body));
+      const [payment] = await listed("CHECK", id);
+      await ok(act(payment.id, "verify", { trxId: body.trxId }));
+      return { id, paymentId: payment.id as string };
+    };
+
+    beforeEach(async () => {
+      await settings({
+        bkashNumber: PAY_TO,
+        maxAdvancePercent: 10,
+        sendFeeTaka: 5,
+      });
+      await turn(true);
+      await ok(payout());
+    });
+    afterEach(async () => {
+      await turn(false);
+      await api.db.homemadePayment.deleteMany({
+        where: { order: { seller_user_id: seller.id } },
+      });
+    });
+
+    it("is off until an administrator turns it on and sets a number", async () => {
+      await turn(false);
+      expect(await statusOf(await agreed())).toBe("CONFIRMED");
+      const shop = await ok(api.get("homemade/shop", seller));
+      expect(shop.payout.mostPercent).toBe(0);
+      await turn(true);
+      await settings({
+        bkashNumber: "",
+        maxAdvancePercent: 10,
+        sendFeeTaka: 5,
+      });
+      expect(await statusOf(await agreed())).toBe("CONFIRMED");
+    });
+
+    it("the seller sets a share within the limit, and where the money goes", async () => {
+      expect(await refusal(payout({ advancePercent: 11 }))).toBe(
+        "400 HOMEMADE_ADVANCE_TOO_HIGH",
+      );
+      expect(await refusal(payout({ bkashNumber: null }))).toBe(
+        "409 HOMEMADE_PAYOUT_NUMBER_REQUIRED",
+      );
+      expect(await refusal(payout({ bkashNumber: "12345" }))).toBe(
+        "400 VALIDATION_FAILED",
+      );
+      const saved = await ok(
+        payout({ bkashNumber: null, bankDetails: "Bank" }),
+      );
+      expect(saved.payout).toMatchObject({
+        advancePercent: 10,
+        mostPercent: 10,
+      });
+    });
+
+    it("goes from the advance to the money the seller gets", async () => {
+      const id = await agreed();
+      const waiting = await ok(api.get(`homemade/orders/${id}`, buyer));
+      expect(waiting).toMatchObject({
+        status: "AGREED",
+        actions: ["PAY_ADVANCE", "CANCEL"],
+        advance: { amountPoisha: "38000", feePoisha: "500" },
+        restPoisha: "342000",
+        payTo: { bkashNumber: PAY_TO },
+        sellerPay: null,
+      });
+      expect(JSON.stringify(waiting)).not.toContain(PAYOUT);
+      expect(await refusal(step(seller, id, "ready"))).toBe(
+        "409 HOMEMADE_ORDER_CHANGED",
+      );
+
+      const wrong = money();
+      const right = money();
+      await ok(step(buyer, id, "pay-advance", wrong));
+      await ok(step(buyer, id, "pay-advance", right));
+      const forSeller = await ok(api.get(`homemade/orders/${id}`, seller));
+      expect(forSeller.payments).toHaveLength(1);
+      expect(JSON.stringify(forSeller)).not.toContain(right.trxId);
+      expect(JSON.stringify(forSeller)).not.toContain(PAYS_FROM);
+
+      const [payment] = await listed("CHECK", id);
+      expect(payment).toMatchObject({ paidPoisha: "38500", isRepeated: false });
+      // Staff had the page open since before the buyer corrected it.
+      expect(
+        await refusal(act(payment.id, "verify", { trxId: wrong.trxId })),
+      ).toBe("409 HOMEMADE_PAYMENT_CHANGED");
+      const taps = await Promise.all([
+        act(payment.id, "verify", { trxId: right.trxId }),
+        act(payment.id, "verify", { trxId: right.trxId }),
+      ]);
+      expect(taps.map((item) => item.status).sort()).toEqual([200, 409]);
+      expect(await statusOf(id)).toBe("CONFIRMED");
+
+      await ok(step(seller, id, "start"));
+      await ok(step(seller, id, "ready"));
+      const ready = await ok(api.get(`homemade/orders/${id}`, buyer));
+      expect(ready.sellerPay.bkashNumber).toBe(PAYOUT);
+      expect(await listed("SEND", id)).toEqual([]);
+      await ok(step(buyer, id, "received"));
+
+      const shop = await ok(api.get("homemade/shop", seller));
+      expect(shop.money.heldPoisha).toBe("38000");
+      const [due] = await listed("SEND", id);
+      expect(due.sendTo).toMatchObject({ side: "SELLER", bkashNumber: PAYOUT });
+      expect(
+        await refusal(
+          act(due.id, "sent", { to: "BUYER", reference: "SENT0001" }),
+        ),
+      ).toBe("409 HOMEMADE_PAYMENT_CHANGED");
+      await ok(act(due.id, "sent", { to: "SELLER", reference: "SENT0001" }));
+      expect(
+        await refusal(
+          act(due.id, "sent", { to: "SELLER", reference: "SENT0002" }),
+        ),
+      ).toBe("409 HOMEMADE_PAYMENT_CHANGED");
+      const paid = await ok(api.get("homemade/shop", seller));
+      expect(paid.money).toMatchObject({
+        heldPoisha: "0",
+        items: [{ status: "PAID_OUT", sentReference: "SENT0001" }],
+      });
+      expect(
+        await api.db.auditLog.count({
+          where: {
+            entity_id: due.id,
+            action: { startsWith: "ADMIN_HOMEMADE_PAYMENT_" },
+          },
+        }),
+      ).toBe(2);
+    });
+
+    it("one bKash payment backs one order; a refused one can be sent again", async () => {
+      const first = await agreed();
+      const second = await agreed();
+      const body = money();
+      await ok(step(buyer, first, "pay-advance", body));
+      expect(await refusal(step(buyer, second, "pay-advance", body))).toBe(
+        "409 HOMEMADE_TRX_USED",
+      );
+      const [payment] = await listed("CHECK", first);
+      await ok(
+        act(payment.id, "reject", { trxId: body.trxId, reason: REASON }),
+      );
+      expect(await statusOf(first)).toBe("AGREED");
+      await ok(step(buyer, second, "pay-advance", body));
+      // Seen before, so staff are warned.
+      expect((await listed("CHECK", second))[0].isRepeated).toBe(true);
+      await ok(step(buyer, first, "pay-advance", money()));
+    });
+
+    it("who gets the advance depends on who leaves, and when", async () => {
+      const before = await confirmed();
+      await ok(step(buyer, before.id, "cancel"));
+      expect((await listed("SEND", before.id))[0].sendTo).toMatchObject({
+        side: "BUYER",
+        bkashNumber: PAYS_FROM,
+      });
+      const after = await confirmed();
+      await ok(step(seller, after.id, "start"));
+      await ok(step(buyer, after.id, "cancel"));
+      const [kept] = await listed("SEND", after.id);
+      expect(kept.sendTo.side).toBe("SELLER");
+      // Staff can turn it round, with a reason.
+      await ok(act(kept.id, "redirect", { to: "BUYER", reason: REASON }));
+      expect((await listed("SEND", after.id))[0].sendTo.side).toBe("BUYER");
+      const left = await confirmed();
+      await ok(step(seller, left.id, "start"));
+      await ok(step(seller, left.id, "cancel"));
+      expect((await listed("SEND", left.id))[0].sendTo.side).toBe("BUYER");
+    });
+
+    it("money checked after the order was cancelled goes back", async () => {
+      const id = await agreed();
+      const body = money();
+      await ok(step(buyer, id, "pay-advance", body));
+      await ok(step(seller, id, "cancel"));
+      const [payment] = await listed("CHECK", id);
+      expect(
+        (await ok(act(payment.id, "verify", { trxId: body.trxId }))).status,
+      ).toBe("REFUND_DUE");
+      expect(await statusOf(id)).toBe("CANCELLED");
+    });
+
+    it("the rest can be paid through KAAJ too", async () => {
+      const { id } = await confirmed();
+      await ok(step(seller, id, "ready"));
+      const body = money();
+      await ok(step(buyer, id, "pay-rest", body));
+      await ok(step(buyer, id, "received"));
+      const [payment] = await listed("CHECK", id);
+      expect(payment).toMatchObject({ kind: "REST", amountPoisha: "342000" });
+      await ok(act(payment.id, "verify", { trxId: body.trxId }));
+      expect(await listed("SEND", id)).toHaveLength(2);
+    });
+
+    it("money already taken still moves after the switch goes off", async () => {
+      const { id } = await confirmed();
+      await turn(false);
+      await ok(step(seller, id, "ready"));
+      await ok(step(buyer, id, "received"));
+      const [due] = await listed("SEND", id);
+      await ok(act(due.id, "sent", { to: "SELLER", reference: "SENT0009" }));
+    });
+
+    it("only administrators and finance see payments", async () => {
+      const support = await adminSession(api, AdminRole.SUPPORT);
+      expect(
+        (await api.get("admin/homemade-payments?state=CHECK", support)).status,
+      ).toBe(403);
+      const finance = await adminSession(api, AdminRole.FINANCE);
+      await ok(api.get("admin/homemade-payments?state=CHECK", finance));
+    });
   });
 
   it("either side can leave, with the reason shown to the other", async () => {

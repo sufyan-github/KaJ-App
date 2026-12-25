@@ -134,6 +134,46 @@ export class SaveHomemadeShopDto {
   pausedUntil?: string | null;
 }
 
+/** A Bangladeshi mobile number as people write it. */
+const MOBILE = /^01[3-9]\d{8}$/u;
+
+/** How the seller wants an advance, and where KAAJ sends their money. */
+export class SaveHomemadePayoutDto {
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  advancePercent!: number;
+
+  @IsOptional()
+  @ValidateIf((body: SaveHomemadePayoutDto) => !!body.contactNumber)
+  @Matches(MOBILE)
+  contactNumber?: string | null;
+
+  @IsOptional()
+  @ValidateIf((body: SaveHomemadePayoutDto) => !!body.bkashNumber)
+  @Matches(MOBILE)
+  bkashNumber?: string | null;
+
+  /** Bank, branch, account name and number, in the seller's words. */
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(300)
+  bankDetails?: string | null;
+}
+
+export class SubmitHomemadePaymentDto {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.trim().toUpperCase() : value,
+  )
+  @Matches(/^[A-Z0-9]{8,14}$/u)
+  trxId!: string;
+
+  /** The bKash number it was sent from; a refund goes back there. */
+  @Matches(MOBILE)
+  senderNumber!: string;
+}
+
 export class CreateHomemadeOrderDto {
   @IsInt()
   @Min(1)
@@ -194,6 +234,14 @@ export class HomemadeCloseDto {
   @IsString()
   @MaxLength(300)
   reason?: string;
+}
+
+export class HomemadeProblemDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(500)
+  note!: string;
 }
 
 export class HomemadeReviewDto {

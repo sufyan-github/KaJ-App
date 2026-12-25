@@ -46,6 +46,7 @@ import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
 import { CategoryOrder } from "./views/category-order";
 import { HomemadeKinds, HomemadeProducts } from "./views/homemade";
 import { CategoryPicture } from "./views/icon-picker";
+import { OrderPayments } from "./views/order-payments";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
 import {
@@ -186,6 +187,7 @@ function ClassicView({
   if (active === "disputes") return <Disputes />;
   if (active === "subscriptions") return <Subscriptions />;
   if (active === "jobPayments") return <JobPayments />;
+  if (active === "orderPayments") return <OrderPayments />;
   if (active === "notifications") return <Notifications />;
   if (active === "analytics") return <Analytics />;
   if (active === "learn")

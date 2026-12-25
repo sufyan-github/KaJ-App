@@ -100,6 +100,43 @@ export const homemadeErrors = {
       message: "The seller changed the offer. Look at it again.",
       messageKey: "error.homemade.offer_changed",
     }),
+  payoutNeeded: () =>
+    new ConflictException({
+      code: "HOMEMADE_PAYOUT_NUMBER_REQUIRED",
+      message:
+        "Add your bKash number or bank account before asking an advance.",
+      messageKey: "error.homemade.payout_number_required",
+      field: "bkashNumber",
+    }),
+  advanceTooHigh: (most: number) =>
+    new BadRequestException({
+      code: "HOMEMADE_ADVANCE_TOO_HIGH",
+      message: `The advance can be at most ${most}% of the price.`,
+      messageKey: "error.homemade.advance_too_high",
+      field: "advancePercent",
+      details: [{ most }],
+    }),
+  paymentsOff: () =>
+    new ConflictException({
+      code: "HOMEMADE_PAYMENTS_OFF",
+      message:
+        "KAAJ is not taking payments right now. Pay the seller directly.",
+      messageKey: "error.homemade.payments_off",
+    }),
+  trxUsed: () =>
+    new ConflictException({
+      code: "HOMEMADE_TRX_USED",
+      message: "This transaction ID was already used. Check it and try again.",
+      messageKey: "error.homemade.trx_used",
+      field: "trxId",
+    }),
+  paymentMoved: (status: string) =>
+    new ConflictException({
+      code: "HOMEMADE_PAYMENT_CHANGED",
+      message: "This payment has moved on. Load the list again.",
+      messageKey: "error.homemade.payment_changed",
+      details: [{ status }],
+    }),
   slugTaken: () =>
     new ConflictException({
       code: "HOMEMADE_KIND_SLUG_TAKEN",

@@ -67,3 +67,14 @@ test("cancellation tiers survive the form unchanged", () => {
   for (const tier of tiers)
     assert.deepEqual(formToTier(tierToForm(tier), tier), tier);
 });
+
+test("KAAJ's bKash number is a phone number, or empty for none", () => {
+  const number = SETTING_FORMS.find((form) => form.key === "homemade.payment")!
+    .fields[0]!;
+  assert.equal(fieldIsValid(number, "01700000000"), true);
+  assert.equal(fieldIsValid(number, ""), true);
+  assert.equal(fieldIsValid(number, "0170000000"), false);
+  // The leading zero stays.
+  assert.equal(fromFormValue(number, " 01700000000 "), "01700000000");
+  assert.equal(fromFormValue(number, ""), "");
+});

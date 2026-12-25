@@ -130,9 +130,41 @@ export const ENGLISH_BY_TYPE: Record<string, { title: string; body: string }> =
       title: "Not this time",
       body: "The seller can't take this order. Look at similar products.",
     },
-    HOMEMADE_ORDER_HANDED_OVER: {
+    HOMEMADE_ORDER_AGREED: {
+      title: "The buyer agreed",
+      body: "The advance is on its way to KAAJ. Wait for it before you begin.",
+    },
+    HOMEMADE_ORDER_CLOSED: {
       title: "Order finished",
-      body: "The seller says you have it. Report the order if you don't.",
+      body: "Three days passed without word from you, so the order was closed.",
+    },
+    HOMEMADE_ORDER_DECIDED: {
+      title: "KAAJ settled the order",
+      body: "Open the order to see what the team decided.",
+    },
+    HOMEMADE_ORDER_HANDED_OVER: {
+      title: "Do you have it?",
+      body: "The seller says it was handed over. Confirm it, or report a problem.",
+    },
+    HOMEMADE_ORDER_PROBLEM: {
+      title: "The buyer reports a problem",
+      body: "Talk it over in the chat. The KAAJ team steps in if you can't agree.",
+    },
+    HOMEMADE_ORDER_STARTED: {
+      title: "Work has begun",
+      body: "The seller has started. If you cancel now, the advance is theirs.",
+    },
+    HOMEMADE_PAYMENT_REJECTED: {
+      title: "Payment not found",
+      body: "Your transaction could not be matched. Check the ID and send it again.",
+    },
+    HOMEMADE_PAYMENT_SENT: {
+      title: "Money sent",
+      body: "KAAJ sent your money. The order shows the reference.",
+    },
+    HOMEMADE_PAYMENT_VERIFIED: {
+      title: "Payment received",
+      body: "KAAJ has your payment. The order is confirmed.",
     },
     HOMEMADE_ORDER_NEW: {
       title: "New order",

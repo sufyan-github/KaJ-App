@@ -474,6 +474,8 @@ const BADGE_TONES: Record<string, "success" | "warning" | "error"> = {
   BUSINESS: "success",
   PUBLISHED: "success",
   PAID: "success",
+  PAID_OUT: "success",
+  VERIFIED: "success",
   SUSPENDED: "warning",
   PENDING: "warning",
   UNDER_REVIEW: "warning",

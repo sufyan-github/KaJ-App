@@ -50,6 +50,7 @@ export type ModuleKey =
   | "disputes"
   | "subscriptions"
   | "jobPayments"
+  | "orderPayments"
   | "notifications"
   | "analytics"
   | "learn"
@@ -189,6 +190,13 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
     name: "Job payments",
     note: "Offline cash payment oversight",
     requires: ["GET job-payments/overview"],
+  },
+  {
+    key: "orderPayments",
+    group: "daily",
+    name: "Order payments",
+    note: "Advances for home-made orders",
+    requires: ["GET homemade-payments", "GET homemade-orders/problems"],
   },
   {
     key: "users",

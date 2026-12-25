@@ -5,7 +5,7 @@
 CREATE TYPE "HomemadeFulfilment" AS ENUM ('PICKUP', 'DELIVERY');
 
 -- CreateEnum
-CREATE TYPE "HomemadeOrderStatus" AS ENUM ('REQUESTED', 'OFFERED', 'CONFIRMED', 'READY', 'RECEIVED', 'DECLINED', 'CANCELLED');
+CREATE TYPE "HomemadeOrderStatus" AS ENUM ('REQUESTED', 'OFFERED', 'AGREED', 'CONFIRMED', 'READY', 'RECEIVED', 'DECLINED', 'CANCELLED');
 
 -- CreateTable
 CREATE TABLE "homemade_kinds" (

@@ -1,6 +1,7 @@
 "use client";
 import { Button, Sidebar, useSidebar } from "@cloudflare/kumo";
 import {
+  BasketIcon,
   BellIcon,
   BriefcaseIcon,
   CaretDownIcon,
@@ -55,6 +56,7 @@ const ICONS: Record<ModuleKey, typeof TagIcon> = {
   attendance: FingerprintIcon,
   disputes: ScalesIcon,
   jobPayments: HandCoinsIcon,
+  orderPayments: BasketIcon,
   users: UsersIcon,
   verification: ShieldCheckIcon,
   reports: WarningIcon,

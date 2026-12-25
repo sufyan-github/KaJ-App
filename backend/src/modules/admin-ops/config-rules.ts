@@ -166,6 +166,15 @@ const RULES: Record<string, (value: unknown) => string[]> = {
       consentVersion: text,
       areaGeofenceRadiusM: optional(integer(100, 10_000)),
     }),
+  "homemade.payment": (value) =>
+    object(value, {
+      bkashNumber: (item) =>
+        typeof item === "string" && /^(?:01[3-9]\d{8})?$/u.test(item)
+          ? null
+          : "a bKash number such as 01XXXXXXXXX, or empty",
+      maxAdvancePercent: integer(0, 100),
+      sendFeeTaka: integer(0, 500),
+    }),
   [APP_NOTICE_KEY]: (value) => {
     const problems = object(value, {
       enabled: (item) => (typeof item === "boolean" ? null : "true or false"),

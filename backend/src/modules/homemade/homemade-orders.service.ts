@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { HomemadeOrderStatus, Prisma } from "@prisma/client";
+import {
+  HomemadeOrderStatus,
+  HomemadePaymentKind,
+  HomemadePaymentStatus,
+  Prisma,
+} from "@prisma/client";
 
 import { pageArgs, pageResult } from "../../common/api/cursor-page";
 import { CLOCK, Clock } from "../../common/time/clock";
@@ -16,21 +21,30 @@ import {
   HomemadeCloseDto,
   HomemadeOfferDto,
   HomemadeOrdersQueryDto,
+  HomemadeProblemDto,
   HomemadeReviewDto,
+  SubmitHomemadePaymentDto,
 } from "./dto/homemade.dto";
 import { HomemadeProductsService, ON_OFFER } from "./homemade-products.service";
 import { homemadeErrors } from "./homemade.errors";
 import {
+  HomemadePaymentsService,
+  serializePayment,
+} from "./homemade-payments.service";
+import {
+  advanceAfterCancel,
   AGREED_ORDERS,
   asDate,
   asDay,
   checkAnswers,
+  DAY_MS,
   isComingDay,
   kindQuestions,
   OPEN_ORDERS,
   OrderAction,
   orderActions,
   OrderSide,
+  SILENT_BUYER_DAYS,
 } from "./homemade.rules";
 
 const PAGE = 20;
@@ -54,7 +68,19 @@ const photoSelect = {
 } as const;
 const orderInclude = {
   buyer: person,
-  seller: person,
+  seller: {
+    select: {
+      ...person.select,
+      homemade_shop: {
+        select: {
+          advance_percent: true,
+          contact_number: true,
+          bkash_number: true,
+        },
+      },
+    },
+  },
+  payments: { orderBy: { created_at: "asc" } },
   photos: photoSelect,
   product: {
     select: {
@@ -74,8 +100,8 @@ type OrderChange = Prisma.HomemadeOrderUncheckedUpdateManyInput;
 /**
  * Orders for home-made products. The buyer asks, the seller answers with a
  * price and a day (which opens their chat), the buyer agrees; then it is
- * made, ready and received. KAAJ takes no part in the money here: the buyer
- * pays the seller on receiving it.
+ * made, ready and received. Unless the seller asks an advance (and an
+ * administrator has turned that on), the buyer pays the seller directly.
  */
 @Injectable()
 export class HomemadeOrdersService {
@@ -84,6 +110,7 @@ export class HomemadeOrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly products: HomemadeProductsService,
+    private readonly payments: HomemadePaymentsService,
     private readonly notifications: NotificationsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
@@ -252,21 +279,60 @@ export class HomemadeOrdersService {
     )
       throw homemadeErrors.offerChanged();
     const now = this.clock.now();
+    const due = await this.payments.advanceFor(
+      row.offer_total_poisha,
+      row.seller.homemade_shop?.advance_percent ?? 0,
+    );
     // The offer is part of the condition: a change made meanwhile wins.
     await this.move(
       row,
-      async () => ({
-        status: HomemadeOrderStatus.CONFIRMED,
-        confirmed_at: now,
-      }),
+      async () =>
+        due
+          ? {
+              status: HomemadeOrderStatus.AGREED,
+              advance_poisha: due.advance,
+              send_fee_poisha: due.fee,
+            }
+          : { status: HomemadeOrderStatus.CONFIRMED, confirmed_at: now },
       {
         offer_total_poisha: row.offer_total_poisha,
         offer_ready_by: row.offer_ready_by,
       },
     );
-    await this.tell(row.seller_user_id, id, "HOMEMADE_ORDER_CONFIRMED", {
-      title: "অর্ডার পাকা",
-      body: `${row.product_title}, ${row.quantity} ${row.unit}। এবার বানানো শুরু করুন।`,
+    if (due)
+      await this.tell(row.seller_user_id, id, "HOMEMADE_ORDER_AGREED", {
+        title: "ক্রেতা রাজি, অগ্রিম আসছে",
+        body: `${row.product_title}: অগ্রিম KAAJ-এ জমা হলে জানাব। তার আগে বানানো শুরু করবেন না।`,
+      });
+    else await this.tellConfirmed(row);
+    return this.get(userId, id);
+  }
+
+  /** The buyer's transaction id for the advance or the rest. */
+  async pay(
+    userId: string,
+    id: string,
+    kind: HomemadePaymentKind,
+    input: SubmitHomemadePaymentDto,
+  ) {
+    const row = await this.allowed(
+      userId,
+      id,
+      kind === HomemadePaymentKind.ADVANCE ? "PAY_ADVANCE" : "PAY_REST",
+    );
+    await this.payments.submit(row, kind, input);
+    return this.get(userId, id);
+  }
+
+  async start(userId: string, id: string) {
+    const row = await this.allowed(userId, id, "START");
+    const now = this.clock.now();
+    await this.move(row, async () => ({ started_at: now }), {
+      started_at: null,
+    });
+    await this.tell(row.buyer_user_id, id, "HOMEMADE_ORDER_STARTED", {
+      title: "বানানো শুরু হয়েছে",
+      body: `${row.product_title}। এখন বাতিল করলে অগ্রিম বিক্রেতা পাবেন।`,
     });
     return this.get(userId, id);
   }
@@ -283,7 +349,20 @@ export class HomemadeOrdersService {
 
   async cancel(userId: string, id: string, input: HomemadeCloseDto) {
     const row = await this.allowed(userId, id, "CANCEL");
-    await this.close(row, userId, HomemadeOrderStatus.CANCELLED, input.reason);
+    const advance = advanceAfterCancel({
+      by: sideOf(row, userId),
+      started: row.started_at !== null,
+      isReady: row.status === HomemadeOrderStatus.READY,
+      readyBy: asDay(row.offer_ready_by),
+      today: dhakaDay(this.clock.now()),
+    });
+    await this.close(
+      row,
+      userId,
+      HomemadeOrderStatus.CANCELLED,
+      input.reason,
+      advance,
+    );
     await this.tell(otherOf(row, userId), id, "HOMEMADE_ORDER_CANCELLED", {
       title: "অর্ডার বাতিল হয়েছে",
       body: `${row.product_title}, ${row.quantity} ${row.unit}। কারণ দেখতে খুলুন।`,
@@ -308,22 +387,144 @@ export class HomemadeOrdersService {
   async received(userId: string, id: string) {
     const row = await this.allowed(userId, id, "RECEIVED");
     await this.finish(row);
-    await this.tell(row.seller_user_id, id, "HOMEMADE_ORDER_RECEIVED", {
-      title: "ক্রেতা পণ্য পেয়েছেন",
-      body: `${row.product_title}: ৳${taka(row.offer_total_poisha!.toString())} আপনার কাজের খাতায় যোগ হয়েছে।`,
+    await this.tellReceived(row);
+    return this.get(userId, id);
+  }
+
+  /**
+   * The seller says the buyer has it. The buyer is asked; three days without
+   * an answer close the order (see closeSilent).
+   */
+  async handOver(userId: string, id: string) {
+    const row = await this.allowed(userId, id, "HAND_OVER");
+    const now = this.clock.now();
+    await this.move(row, async () => ({ handed_over_at: now }), {
+      handed_over_at: null,
+    });
+    await this.tellHandedOver(row, "পণ্য হাতে পেয়েছেন?");
+    return this.get(userId, id);
+  }
+
+  /** The buyer objects: nothing closes by itself until it is settled. */
+  async problem(userId: string, id: string, input: HomemadeProblemDto) {
+    const row = await this.allowed(userId, id, "PROBLEM");
+    const now = this.clock.now();
+    await this.move(
+      row,
+      async () => ({ problem_at: now, problem_note: input.note }),
+      { problem_at: null },
+    );
+    await this.tell(row.seller_user_id, id, "HOMEMADE_ORDER_PROBLEM", {
+      title: "ক্রেতা সমস্যার কথা জানিয়েছেন",
+      body: `${row.product_title}: চ্যাটে কথা বলে মিটিয়ে নিন। না মিটলে KAAJ টিম দেখবে।`,
     });
     return this.get(userId, id);
   }
 
-  /** For a buyer who took it and says nothing for three days. */
-  async handedOver(userId: string, id: string) {
-    const row = await this.allowed(userId, id, "HANDED_OVER");
-    await this.finish(row);
-    await this.tell(row.buyer_user_id, id, "HOMEMADE_ORDER_HANDED_OVER", {
-      title: "অর্ডার শেষ হয়েছে",
-      body: `${row.product_title}: বিক্রেতা জানিয়েছেন, আপনি পেয়ে গেছেন। না পেলে রিপোর্ট করুন।`,
+  /**
+   * Handed-over orders whose buyer says nothing: a reminder after one and
+   * after two days, and after three the order is closed as received.
+   */
+  async closeSilent(): Promise<{ closed: number; reminded: number }> {
+    const now = this.clock.now();
+    const waiting = await this.prisma.homemadeOrder.findMany({
+      where: {
+        status: HomemadeOrderStatus.READY,
+        problem_at: null,
+        handed_over_at: { lte: new Date(now.getTime() - DAY_MS) },
+      },
+      include: orderInclude,
+      orderBy: { handed_over_at: "asc" },
+      take: 200,
     });
-    return this.get(userId, id);
+    let closed = 0;
+    let reminded = 0;
+    for (const row of waiting) {
+      const days = Math.floor(
+        (now.getTime() - row.handed_over_at!.getTime()) / DAY_MS,
+      );
+      if (days >= SILENT_BUYER_DAYS) {
+        const reported = await this.prisma.report.count({
+          where: {
+            target_type: "HOMEMADE_ORDER",
+            target_id: row.id,
+            reporter_user_id: row.buyer_user_id,
+            status: { in: ["OPEN", "UNDER_REVIEW"] },
+          },
+        });
+        if (reported) continue;
+        try {
+          await this.finish(row);
+        } catch {
+          // The buyer answered at this very moment.
+          continue;
+        }
+        closed += 1;
+        await this.tell(row.buyer_user_id, row.id, "HOMEMADE_ORDER_CLOSED", {
+          title: "অর্ডার শেষ হয়েছে",
+          body: `${row.product_title}: ৩ দিন কিছু না জানানোয় অর্ডারটা শেষ ধরা হয়েছে।`,
+        });
+        await this.tellReceived(row);
+        continue;
+      }
+      if (days <= row.reminders) continue;
+      const marked = await this.prisma.homemadeOrder.updateMany({
+        where: { id: row.id, reminders: row.reminders },
+        data: { reminders: days },
+      });
+      if (!marked.count) continue;
+      reminded += 1;
+      await this.tellHandedOver(row, "এখনো জানাননি, পণ্য পেয়েছেন?");
+    }
+    return { closed, reminded };
+  }
+
+  /** Staff decide an order the two could not settle. */
+  async decide(id: string, to: "BUYER" | "SELLER", reason: string) {
+    const row = await this.prisma.homemadeOrder.findFirst({
+      where: { id, status: { in: ["CONFIRMED", "READY"] } },
+      include: orderInclude,
+    });
+    if (!row) throw homemadeErrors.notFound();
+    if (to === "SELLER") await this.finish(row);
+    else
+      await this.close(
+        row,
+        null,
+        HomemadeOrderStatus.CANCELLED,
+        reason,
+        "BUYER",
+      );
+    for (const userId of [row.buyer_user_id, row.seller_user_id])
+      await this.tell(userId, id, "HOMEMADE_ORDER_DECIDED", {
+        title: "KAAJ টিম অর্ডারটা মিটিয়ে দিয়েছে",
+        body: `${row.product_title}: ${to === "SELLER" ? "অর্ডার শেষ ধরা হয়েছে।" : "অর্ডার বাতিল করা হয়েছে।"} বিস্তারিত দেখতে খুলুন।`,
+      });
+    return { id, to };
+  }
+
+  /** The advance has arrived: called with the payment, in one transaction. */
+  async confirmPaid(transaction: Prisma.TransactionClient, id: string) {
+    const changed = await transaction.homemadeOrder.updateMany({
+      where: { id, status: HomemadeOrderStatus.AGREED },
+      data: {
+        status: HomemadeOrderStatus.CONFIRMED,
+        confirmed_at: this.clock.now(),
+      },
+    });
+    return changed.count === 1;
+  }
+
+  async tellPaid(id: string) {
+    const row = await this.prisma.homemadeOrder.findUniqueOrThrow({
+      where: { id },
+      include: orderInclude,
+    });
+    await this.tellConfirmed(row);
+    await this.tell(row.buyer_user_id, id, "HOMEMADE_PAYMENT_VERIFIED", {
+      title: "অর্ডার কনফার্ম",
+      body: `${row.product_title}: অগ্রিম KAAJ পেয়েছে। এবার বানানো শুরু হবে।`,
+    });
   }
 
   async review(userId: string, id: string, input: HomemadeReviewDto) {
@@ -365,6 +566,10 @@ export class HomemadeOrdersService {
         ],
         skipDuplicates: true,
       });
+      await this.payments.settle(transaction, row.id, {
+        advance: "SELLER",
+        rest: "SELLER",
+      });
       return {
         status: HomemadeOrderStatus.RECEIVED,
         received_at: now,
@@ -375,16 +580,44 @@ export class HomemadeOrdersService {
 
   private close(
     row: OrderRow,
-    userId: string,
+    userId: string | null,
     status: HomemadeOrderStatus,
     reason: string | undefined,
+    advance: "BUYER" | "SELLER" = "BUYER",
   ) {
-    return this.move(row, async () => ({
-      status,
-      closed_at: this.clock.now(),
-      closed_by_user_id: userId,
-      close_reason: reason || null,
-    }));
+    return this.move(row, async (transaction) => {
+      await this.payments.settle(transaction, row.id, {
+        advance,
+        rest: "BUYER",
+      });
+      return {
+        status,
+        closed_at: this.clock.now(),
+        closed_by_user_id: userId,
+        close_reason: reason || null,
+      };
+    });
+  }
+
+  private tellConfirmed(row: OrderRow) {
+    return this.tell(row.seller_user_id, row.id, "HOMEMADE_ORDER_CONFIRMED", {
+      title: "অর্ডার কনফার্ম",
+      body: `${row.product_title}, ${row.quantity} ${row.unit}। এবার বানানো শুরু করুন।`,
+    });
+  }
+
+  private tellReceived(row: OrderRow) {
+    return this.tell(row.seller_user_id, row.id, "HOMEMADE_ORDER_RECEIVED", {
+      title: "ক্রেতা পণ্য পেয়েছেন",
+      body: `${row.product_title}: ৳${taka(row.offer_total_poisha!.toString())} আপনার কাজের খাতায় যোগ হয়েছে।`,
+    });
+  }
+
+  private tellHandedOver(row: OrderRow, title: string) {
+    return this.tell(row.buyer_user_id, row.id, "HOMEMADE_ORDER_HANDED_OVER", {
+      title,
+      body: `${row.product_title}: বিক্রেতা জানিয়েছেন দিয়ে দিয়েছেন। পেলে "পেয়েছি" চাপুন, না পেলে সমস্যা জানান।`,
+    });
   }
 
   /** Changes the order only if nobody moved it since it was read. */
@@ -442,11 +675,8 @@ export class HomemadeOrdersService {
 
   private async allowed(userId: string, id: string, action: OrderAction) {
     const row = await this.participant(userId, id);
-    if (
-      !orderActions(state(row), sideOf(row, userId), this.clock.now()).includes(
-        action,
-      )
-    )
+    const paying = (await this.payments.active()) !== null;
+    if (!orderActions(state(row, paying), sideOf(row, userId)).includes(action))
       throw homemadeErrors.notAllowedNow(row.status);
     // Getting out of an order stays possible; going on with it does not.
     if (action === "OFFER" || action === "AGREE")
@@ -455,7 +685,13 @@ export class HomemadeOrdersService {
   }
 
   private async serialize(row: OrderRow, side: OrderSide) {
-    const other = side === "BUYER" ? row.seller : row.buyer;
+    const isBuyer = side === "BUYER";
+    const other = isBuyer ? row.seller : row.buyer;
+    const config = await this.payments.active();
+    const actions = orderActions(state(row, config !== null), side);
+    const isPaying =
+      actions.includes("PAY_ADVANCE") || actions.includes("PAY_REST");
+    const shop = row.seller.homemade_shop;
     const agreed = AGREED_ORDERS.includes(row.status);
     // Until the seller answers, a number typed into the wishes stays hidden.
     const text = (value: string | null) =>
@@ -470,7 +706,7 @@ export class HomemadeOrdersService {
       number: row.number,
       side,
       status: row.status,
-      actions: orderActions(state(row), side, this.clock.now()),
+      actions,
       product: {
         id: row.product_id,
         title: row.product_title,
@@ -512,6 +748,37 @@ export class HomemadeOrdersService {
             note: row.offer_note,
           }
         : null,
+      advance: row.advance_poisha
+        ? {
+            amountPoisha: row.advance_poisha.toString(),
+            feePoisha: (row.send_fee_poisha ?? 0n).toString(),
+          }
+        : null,
+      restPoisha: this.payments
+        .dueFor(row, HomemadePaymentKind.REST)
+        .amount.toString(),
+      payments: row.payments.map((item) => serializePayment(item, isBuyer)),
+      // KAAJ's own number, and said to be KAAJ's.
+      payTo:
+        isBuyer && isPaying && config
+          ? { bkashNumber: config.bkashNumber, reference: `KJ${row.number}` }
+          : null,
+      sellerPay:
+        isBuyer && row.status === HomemadeOrderStatus.READY && shop
+          ? {
+              contactNumber: shop.contact_number,
+              bkashNumber: shop.bkash_number,
+            }
+          : null,
+      startedAt: row.started_at?.toISOString() ?? null,
+      handedOverAt: row.handed_over_at?.toISOString() ?? null,
+      closesAt:
+        row.handed_over_at && !row.problem_at && row.status === "READY"
+          ? new Date(
+              row.handed_over_at.getTime() + SILENT_BUYER_DAYS * DAY_MS,
+            ).toISOString()
+          : null,
+      problem: row.problem_at ? { note: row.problem_note } : null,
       conversationId: row.conversation_id,
       closed:
         row.status === "CANCELLED" || row.status === "DECLINED"
@@ -549,10 +816,25 @@ export class HomemadeOrdersService {
   }
 }
 
-const state = (row: OrderRow) => ({
+const state = (row: OrderRow, isPaying: boolean) => ({
+  canPay: isPaying,
   status: row.status,
-  readyAt: row.ready_at,
   reviewed: row.reviewed_at !== null,
+  hasAdvance: row.advance_poisha !== null,
+  started: row.started_at !== null,
+  handedOver: row.handed_over_at !== null,
+  hasProblem: row.problem_at !== null,
+  // Only the rest of an order that began with an advance goes through KAAJ,
+  // and only until staff have seen it.
+  canPayRest:
+    isPaying &&
+    row.advance_poisha !== null &&
+    !row.payments.some(
+      (item) =>
+        item.kind === HomemadePaymentKind.REST &&
+        item.status !== HomemadePaymentStatus.SUBMITTED &&
+        item.status !== HomemadePaymentStatus.REJECTED,
+    ),
 });
 const sideOf = (row: OrderRow, userId: string): OrderSide =>
   row.seller_user_id === userId ? "SELLER" : "BUYER";

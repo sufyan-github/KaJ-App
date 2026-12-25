@@ -32,6 +32,7 @@ export const FeatureSwitches = {
   community: "community_module_enabled",
   ai: "ai_features_enabled",
   homemade: "homemade_enabled",
+  homemadeAdvance: "homemade_advance_enabled",
 } as const;
 
 export type FeatureSwitchKey =
@@ -60,6 +61,8 @@ export const FEATURE_SWITCHES: readonly FeatureSwitchDefinition[] = [
   define(FeatureSwitches.planEntitlements, "MONEY", {
     needsConfirmation: true,
   }),
+  // KAAJ takes the buyer's advance and passes it on.
+  define(FeatureSwitches.homemadeAdvance, "MONEY", { needsConfirmation: true }),
   define(FeatureSwitches.checkin, "WORK", { needsConfirmation: true }),
   define(FeatureSwitches.recurringJobs, "WORK"),
   define(FeatureSwitches.featuredJobs, "WORK", { defaultOn: true }),

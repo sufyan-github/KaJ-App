@@ -2865,11 +2865,13 @@ enum HomemadeFulfilment {
   DELIVERY
 }
 
-/// REQUESTED (buyer) -> OFFERED (seller's price and day) -> CONFIRMED (buyer
-/// agrees) -> READY -> RECEIVED; or DECLINED / CANCELLED on the way.
+/// REQUESTED (buyer) -> OFFERED (seller's price and day) -> AGREED (buyer said
+/// yes, the advance is still to come; skipped without one) -> CONFIRMED ->
+/// READY -> RECEIVED; or DECLINED / CANCELLED on the way.
 enum HomemadeOrderStatus {
   REQUESTED
   OFFERED
+  AGREED
   CONFIRMED
   READY
   RECEIVED
@@ -2905,6 +2907,13 @@ model HomemadeShop {
   women_buyers_only Boolean   @default(false)
   /// No new orders up to and including this day.
   paused_until      DateTime? @db.Date
+  /// Part of the price paid before the work begins, 0 for none.
+  advance_percent   Int       @default(0)
+  /// Where KAAJ sends the seller's money. A buyer sees the bKash number only
+  /// once the product is ready and the rest can be paid straight to it.
+  contact_number    String?
+  bkash_number      String?
+  bank_details      String?
   created_at        DateTime  @default(now())
   updated_at        DateTime  @updatedAt
   user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -2980,12 +2989,24 @@ model HomemadeOrder {
   offer_total_poisha BigInt?
   offer_ready_by     DateTime?            @db.Date
   offer_note         String?
+  /// Set when the buyer agrees while advances are on; the buyer pays the fee
+  /// for sending the money on.
+  advance_poisha     BigInt?
+  send_fee_poisha    BigInt?
   conversation_id    String?              @unique @db.Uuid
   closed_by_user_id  String?              @db.Uuid
   close_reason       String?
   offered_at         DateTime?
   confirmed_at       DateTime?
+  /// The seller has begun: from here a buyer who leaves gives up the advance.
+  started_at         DateTime?
   ready_at           DateTime?
+  /// The seller says it was handed over; the order closes itself three days
+  /// later unless the buyer reports a problem.
+  handed_over_at     DateTime?
+  reminders          Int                  @default(0)
+  problem_at         DateTime?
+  problem_note       String?
   received_at        DateTime?
   closed_at          DateTime?
   rating             Int?
@@ -2998,10 +3019,12 @@ model HomemadeOrder {
   seller             User                 @relation("HomemadeSeller", fields: [seller_user_id], references: [id], onDelete: Cascade)
   conversation       Conversation?        @relation(fields: [conversation_id], references: [id], onDelete: SetNull)
   photos             HomemadeOrderPhoto[]
+  payments           HomemadePayment[]
 
   @@index([buyer_user_id, created_at(sort: Desc)])
   @@index([seller_user_id, status, created_at(sort: Desc)])
   @@index([product_id, status])
+  @@index([status, handed_over_at])
   @@map("homemade_orders")
 }
 
@@ -3016,4 +3039,54 @@ model HomemadeOrderPhoto {
 
   @@index([order_id, sort_order])
   @@map("homemade_order_photos")
+}
+
+enum HomemadePaymentKind {
+  ADVANCE
+  REST
+}
+
+/// SUBMITTED (buyer) -> VERIFIED or REJECTED (staff saw the money or not) ->
+/// PAYOUT_DUE -> PAID_OUT to the seller, or REFUND_DUE -> REFUNDED.
+enum HomemadePaymentStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  PAYOUT_DUE
+  PAID_OUT
+  REFUND_DUE
+  REFUNDED
+}
+
+/// Money a buyer sent to KAAJ's own bKash number for an order, by hand.
+model HomemadePayment {
+  id             String                @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  order_id       String                @db.Uuid
+  kind           HomemadePaymentKind
+  /// What the seller is to get.
+  amount_poisha  BigInt
+  /// Paid on top by the buyer, for sending it on.
+  fee_poisha     BigInt                @default(0)
+  status         HomemadePaymentStatus @default(SUBMITTED)
+  trx_id         String
+  /// The same id while it counts, null once rejected: one bKash payment can
+  /// back only one order.
+  active_trx_id  String?               @unique
+  /// "<order>:<kind>" while it counts: one advance and one rest per order.
+  active_key     String?               @unique
+  /// The bKash number it came from, and where a refund goes.
+  sender_number  String
+  reject_reason  String?
+  verified_at    DateTime?
+  verified_by_id String?               @db.Uuid
+  sent_trx_id    String?
+  sent_at        DateTime?
+  sent_by_id     String?               @db.Uuid
+  created_at     DateTime              @default(now())
+  updated_at     DateTime              @updatedAt
+  order          HomemadeOrder         @relation(fields: [order_id], references: [id], onDelete: Restrict)
+
+  @@index([status, created_at])
+  @@index([order_id])
+  @@map("homemade_payments")
 }

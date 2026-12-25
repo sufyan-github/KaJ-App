@@ -14,10 +14,15 @@ import { visibleDisplayName } from "../users/public-profile.projection";
 import {
   CreateHomemadeProductDto,
   HomemadeListQueryDto,
+  SaveHomemadePayoutDto,
   SaveHomemadeShopDto,
   UpdateHomemadeProductDto,
 } from "./dto/homemade.dto";
 import { homemadeErrors } from "./homemade.errors";
+import {
+  HomemadePaymentsService,
+  serializePayment,
+} from "./homemade-payments.service";
 import {
   AGREED_ORDERS,
   asDate,
@@ -79,6 +84,7 @@ export class HomemadeProductsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly payments: HomemadePaymentsService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {
@@ -274,9 +280,18 @@ export class HomemadeProductsService {
         : null,
       earnedThisMonthPoisha: (earned._sum.offer_total_poisha ?? 0n).toString(),
       toAnswer: count("REQUESTED"),
-      inProgress: count("CONFIRMED", "READY"),
+      inProgress: count("AGREED", "CONFIRMED", "READY"),
       finishedOrders: received,
       rating: rating.get(userId) ?? null,
+      payout: {
+        advancePercent: shop?.advance_percent ?? 0,
+        contactNumber: shop?.contact_number ?? null,
+        bkashNumber: shop?.bkash_number ?? null,
+        bankDetails: shop?.bank_details ?? null,
+        /** 0 while KAAJ takes no advances. */
+        mostPercent: (await this.payments.active())?.maxAdvancePercent ?? 0,
+      },
+      money: await this.money(userId),
       products: await this.cards(products, { own: true }),
     };
   }
@@ -301,6 +316,59 @@ export class HomemadeProductsService {
       update: data,
     });
     return this.shop(userId);
+  }
+
+  /** What the seller asks in advance, and where their money goes. */
+  async savePayout(userId: string, input: SaveHomemadePayoutDto) {
+    const config = await this.payments.active();
+    const most = config?.maxAdvancePercent ?? 0;
+    // While advances are off only the numbers can be changed.
+    if (config && input.advancePercent > most)
+      throw homemadeErrors.advanceTooHigh(most);
+    const data = {
+      ...(config ? { advance_percent: input.advancePercent } : {}),
+      contact_number: input.contactNumber || null,
+      bkash_number: input.bkashNumber || null,
+      bank_details: input.bankDetails || null,
+    };
+    if (
+      config &&
+      input.advancePercent > 0 &&
+      !data.bkash_number &&
+      !data.bank_details
+    )
+      throw homemadeErrors.payoutNeeded();
+    await this.prisma.homemadeShop.upsert({
+      where: { user_id: userId },
+      create: { user_id: userId, ...data },
+      update: data,
+    });
+    return this.shop(userId);
+  }
+
+  /** Money KAAJ holds for, or has sent to, this seller. */
+  private async money(userId: string) {
+    const rows = await this.prisma.homemadePayment.findMany({
+      where: {
+        order: { seller_user_id: userId },
+        status: { in: ["VERIFIED", "PAYOUT_DUE", "PAID_OUT"] },
+      },
+      include: { order: { select: { number: true, product_title: true } } },
+      orderBy: { updated_at: "desc" },
+      take: 30,
+    });
+    const held = rows
+      .filter((row) => row.status !== "PAID_OUT")
+      .reduce((sum, row) => sum + row.amount_poisha, 0n);
+    return {
+      heldPoisha: held.toString(),
+      items: rows.map((row) => ({
+        ...serializePayment(row, false),
+        orderId: row.order_id,
+        orderNumber: row.order.number,
+        title: row.order.product_title,
+      })),
+    };
   }
 
   async create(userId: string, input: CreateHomemadeProductDto) {
