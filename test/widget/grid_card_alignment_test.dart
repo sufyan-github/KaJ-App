@@ -46,7 +46,7 @@ void main() {
         textScale: 1,
         // Tall enough that every field of the form is built, including the
         // optional work-site card above the price.
-        surfaceSize: const Size(360, 1200),
+        surfaceSize: const Size(360, 2000),
         overrides: [
           categoryTreeProvider.overrideWith(
             (ref) async => const [

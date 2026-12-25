@@ -173,7 +173,7 @@ class _Harness {
       keys.add(call.namedArguments[#actionKey] as String?);
       throw StateError('captured');
     });
-    const size = Size(360, 1400);
+    const size = Size(360, 2000);
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
