@@ -9,6 +9,7 @@ const generatedEnglishTranslations = <String, String>{
   "কর্মী এই জায়গায় পৌঁছে চেক-ইন করবেন। এখন কাজের জায়গায় থাকলে তবেই পিন করুন।":
       "The worker checks in at this spot. Pin it only while you are at the work site.",
   "পিন সরান": "Remove pin",
+  "যাচাই করুন": "Verify",
   "কাজটি খসড়া হিসেবে রাখা আছে। এই ধরনের কাজ পোস্ট করতে আগে পরিচয় যাচাই লাগবে।":
       "The job is kept as a draft. This kind of work needs your identity verified before you post it.",
   "লোকেশন অনুমতি দিন, তারপর আবার চেষ্টা করুন।":

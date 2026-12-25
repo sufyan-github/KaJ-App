@@ -1129,7 +1129,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
               'কাজটি খসড়া হিসেবে রাখা আছে। এই ধরনের কাজ পোস্ট করতে আগে পরিচয় যাচাই লাগবে।',
             ),
             action: SnackBarAction(
-              label: KaajLocalizations.text(context, 'পরিচয় যাচাই করুন'),
+              label: KaajLocalizations.text(context, 'যাচাই করুন'),
               onPressed: () => context.push(AppRoutes.verification),
             ),
           ),
