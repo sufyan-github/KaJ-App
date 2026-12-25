@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -24,7 +23,6 @@ import {
   AdminHomemadeQueryDto,
   HomemadeKindDto,
   HomemadeKindOrderDto,
-  HomemadeVisibilityDto,
 } from "./dto/homemade-admin.dto";
 import { HomemadeAdminService } from "./homemade-admin.service";
 
@@ -81,18 +79,5 @@ export class HomemadeAdminController {
   @AdminRoles(AdminRole.ADMIN, AdminRole.MODERATOR, AdminRole.SUPPORT)
   products(@Query() query: AdminHomemadeQueryDto) {
     return this.admin.products(query);
-  }
-
-  @Post("homemade-products/:id/visibility")
-  @HttpCode(200)
-  @Policy(Policies.public())
-  @AdminRoles(AdminRole.ADMIN, AdminRole.MODERATOR)
-  setHidden(
-    @Param("id", new ParseUUIDPipe()) id: string,
-    @Body() body: HomemadeVisibilityDto,
-    @CurrentAdmin() actor: AdminActor,
-    @Req() request: Request,
-  ) {
-    return this.admin.setHidden(id, body, actor, context(request));
   }
 }

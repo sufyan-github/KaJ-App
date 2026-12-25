@@ -44,6 +44,7 @@ import {
 import { AddContent } from "./views/add-content";
 import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
 import { CategoryOrder } from "./views/category-order";
+import { HomemadeKinds, HomemadeProducts } from "./views/homemade";
 import { CategoryPicture } from "./views/icon-picker";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
@@ -176,6 +177,8 @@ function ClassicView({
         views={{
           categories: () => <Categories />,
           skills: () => <Skills />,
+          homemadeKinds: () => <HomemadeKinds />,
+          homemadeProducts: () => <HomemadeProducts />,
         }}
       />
     );
@@ -1168,6 +1171,7 @@ const CONTENT_TARGETS = new Set([
   "INTRODUCTION",
   "SESSION",
   "GROUP",
+  "HOMEMADE_PRODUCT",
 ]);
 type ReportItem = {
   id: string;
@@ -3156,7 +3160,12 @@ function Categories() {
       </DataTable>
       {ordering && (
         <CategoryOrder
-          categories={data?.items ?? []}
+          categories={(data?.items ?? [])
+            .filter((item) => !item.parentId)
+            .sort(
+              (a, b) =>
+                a.sortOrder - b.sortOrder || a.nameEn.localeCompare(b.nameEn),
+            )}
           onClose={() => setOrdering(false)}
           onDone={async () => {
             setOrdering(false);

@@ -474,10 +474,11 @@ databaseDescribe("home-made products and orders (real HTTP)", () => {
     );
     const hide = (hidden: boolean) =>
       ok(
-        api.post(`admin/homemade-products/${productId}/visibility`, admin, {
-          hidden,
-          reason: REASON,
-        }),
+        api.post(
+          `admin/content/HOMEMADE_PRODUCT/${productId}/${hidden ? "hide" : "restore"}`,
+          admin,
+          { reason: REASON },
+        ),
       );
     await hide(true);
     expect(await refusal(api.get(`browse/homemade/${productId}`))).toBe(

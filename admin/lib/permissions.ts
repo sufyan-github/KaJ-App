@@ -120,6 +120,18 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
         note: "",
         requires: ["GET skills", "GET categories"],
       },
+      {
+        key: "homemadeKinds",
+        name: "Home-made kinds",
+        note: "",
+        requires: ["GET homemade-kinds"],
+      },
+      {
+        key: "homemadeProducts",
+        name: "Home-made products",
+        note: "",
+        requires: ["GET homemade-products"],
+      },
     ],
   },
   {

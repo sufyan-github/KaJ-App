@@ -133,6 +133,10 @@ const SWITCH_TEXT: Record<string, [name: string, note: string]> = {
   ],
   learn_module_enabled: ["Learn", "Courses, mentors and learning chances."],
   community_module_enabled: ["Community", "Groups, sessions and events."],
+  homemade_enabled: [
+    "Home-made products",
+    "When off, nothing new can be offered or ordered. Orders already sent continue.",
+  ],
   ai_features_enabled: [
     "AI features",
     "Idea analysis, suggestions and tips. AI must also be set up on the server.",

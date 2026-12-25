@@ -440,6 +440,27 @@
     align-items: center;
     gap: 12px;
   }
+  .question-list {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0;
+    padding: 0;
+    border: 0;
+  }
+  .question-list > div {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .question-list .question-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
   .order-list {
     display: grid;
     gap: 6px;

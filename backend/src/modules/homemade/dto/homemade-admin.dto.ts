@@ -133,8 +133,3 @@ export class AdminHomemadeQueryDto extends CursorQueryDto {
   @IsIn(["VISIBLE", "HIDDEN"])
   status?: "VISIBLE" | "HIDDEN";
 }
-
-export class HomemadeVisibilityDto extends HomemadeReasonDto {
-  @IsBoolean()
-  hidden!: boolean;
-}

@@ -12,12 +12,10 @@ import {
   AdminRequestContext,
 } from "../admin-auth/admin-auth.types";
 import { audit } from "../learning/learning-admin.service";
-import { setContentHidden } from "../moderation/content-moderation";
 import {
   AdminHomemadeQueryDto,
   HomemadeKindDto,
   HomemadeKindOrderDto,
-  HomemadeVisibilityDto,
 } from "./dto/homemade-admin.dto";
 import { homemadeErrors } from "./homemade.errors";
 import { kindQuestions } from "./homemade.rules";
@@ -203,35 +201,6 @@ export class HomemadeAdminService {
       })),
       nextCursor: page.nextCursor,
     };
-  }
-
-  async setHidden(
-    id: string,
-    input: HomemadeVisibilityDto,
-    actor: AdminActor,
-    context: AdminRequestContext,
-  ) {
-    await this.prisma.$transaction((transaction) =>
-      setContentHidden(
-        transaction,
-        "HOMEMADE_PRODUCT",
-        id,
-        input.hidden,
-        input.reason,
-      ),
-    );
-    await this.log(
-      actor,
-      context,
-      input.hidden
-        ? "ADMIN_HOMEMADE_PRODUCT_HIDDEN"
-        : "ADMIN_HOMEMADE_PRODUCT_RESTORED",
-      "HOMEMADE_PRODUCT",
-      id,
-      null,
-      { hidden: input.hidden, reason: input.reason },
-    );
-    return { id, isHidden: input.hidden };
   }
 
   private async log(

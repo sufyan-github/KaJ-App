@@ -9,26 +9,33 @@ import { adminApi, json } from "@/lib/admin-api";
 import { friendlyAdminError, localizedEntityName, tr } from "@/lib/admin-i18n";
 import { moveItem } from "@/lib/move-item";
 import { Dialog, ReasonField } from "../ui";
-import type { CategoryItem } from "./category-dialog";
 import { CategoryPicture } from "./icon-picker";
 
-/** Put the kinds of work in the order the app shows them: drag, or arrows. */
+type OrderItem = {
+  id: string;
+  nameEn: string;
+  nameBn: string;
+  icon?: string | null;
+  isActive: boolean;
+};
+
+/**
+ * Put a list in the order the app shows it: drag, or arrows. `path` takes
+ * all the ids in their new order.
+ */
 export function CategoryOrder({
   categories,
+  path = "categories/order",
   onClose,
   onDone,
 }: {
-  categories: CategoryItem[];
+  /** In the order they are in now. */
+  categories: OrderItem[];
+  path?: string;
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
-  const [items, setItems] = useState(() =>
-    categories
-      .filter((item) => !item.parentId)
-      .sort(
-        (a, b) => a.sortOrder - b.sortOrder || a.nameEn.localeCompare(b.nameEn),
-      ),
-  );
+  const [items, setItems] = useState(categories);
   const [dragged, setDragged] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,7 +51,7 @@ export function CategoryOrder({
     setError("");
     try {
       await adminApi(
-        "categories/order",
+        path,
         json("PUT", { ids: items.map((item) => item.id), reason }),
       );
       await onDone();

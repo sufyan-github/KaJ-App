@@ -28,9 +28,9 @@ const VISIBILITY: ReadonlyArray<[string, string]> = [
 ];
 
 /** Hide or restore content through POST content/:targetType/:id/(hide|restore). */
-function useContentAction(reload: () => Promise<void>) {
+export function useContentAction(reload: () => Promise<void>) {
   const [pending, setPending] = useState<{
-    type: "BUSINESS" | "IDEA" | "INTRODUCTION";
+    type: "BUSINESS" | "IDEA" | "INTRODUCTION" | "HOMEMADE_PRODUCT";
     id: string;
     title: string;
     hidden: boolean;
@@ -53,7 +53,7 @@ function useContentAction(reload: () => Promise<void>) {
   return { open: setPending, dialog };
 }
 
-function HideButton({
+export function HideButton({
   hidden,
   onClick,
 }: {
