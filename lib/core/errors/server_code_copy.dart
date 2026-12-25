@@ -7,6 +7,10 @@
 
 /// Code to (Bangla, English).
 const serverCodeCopy = <String, ({String bn, String en})>{
+  "OPERATOR_NUMBER_BLOCKED": (
+    bn: "এই নম্বরে অপারেটর OTP পাঠাচ্ছে না। অন্য রবি বা সার্কেল নম্বর দিয়ে চেষ্টা করুন।",
+    en: "The operator does not send codes to this number. Try another Robi or Cirkle number.",
+  ),
   "FEATURE_DISABLED": (
     bn: "এই সুবিধাটি এখন বন্ধ আছে।",
     en: "This feature is turned off right now.",
