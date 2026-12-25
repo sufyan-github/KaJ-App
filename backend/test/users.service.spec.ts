@@ -118,6 +118,8 @@ describe("UsersService account deletion", () => {
     job: { count: jobCount },
     // DB-3: deletion cancels hosted sessions (none here).
     session: { findMany: jest.fn().mockResolvedValue([]) },
+    // Nor home-made orders still going on.
+    homemadeOrder: { findMany: jest.fn().mockResolvedValue([]) },
     assignment: { count: assignmentCount },
     dispute: { count: disputeCount },
     user: { update: userUpdate },
