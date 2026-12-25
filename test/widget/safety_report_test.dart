@@ -23,7 +23,7 @@ void main() {
       ]),
     );
     expect(reportReasons, hasLength(13));
-    expect(reportTargets, hasLength(13));
+    expect(reportTargets, hasLength(15));
     expect(isReportableTarget('SESSION', 'a1b2-c3'), isTrue);
     expect(isReportableTarget('ANYTHING', 'a1'), isFalse);
     expect(isReportableTarget('USER', '../admin'), isFalse);
