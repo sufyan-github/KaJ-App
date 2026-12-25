@@ -8,6 +8,7 @@ import 'package:kaaj/core/localization/catalog_business.dart';
 import 'package:kaaj/core/localization/catalog_community.dart';
 import 'package:kaaj/core/localization/catalog_diary.dart';
 import 'package:kaaj/core/localization/catalog_home.dart';
+import 'package:kaaj/core/localization/catalog_homemade.dart';
 import 'package:kaaj/core/localization/catalog_ideas.dart';
 import 'package:kaaj/core/localization/catalog_work_card.dart';
 import 'package:kaaj/core/localization/generated_translation_catalog.dart';
@@ -50,6 +51,7 @@ void main() {
       ...workCardTranslations,
       ...browseTranslations,
       ...diaryTranslations,
+      ...homemadeTranslations,
     }.entries) {
       expect(
         entry.value,
@@ -70,6 +72,7 @@ void main() {
       workCardTranslations,
       diaryTranslations,
       browseTranslations,
+      homemadeTranslations,
     ];
     final seen = <String>{};
     for (final catalog in catalogs) {

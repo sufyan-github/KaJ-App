@@ -53,6 +53,8 @@ const reportTargets = <String, String>{
   'INTRODUCTION': 'পরিচয়ের অনুরোধ',
   'SESSION': 'একটি সেশন',
   'GROUP': 'কমিউনিটি গ্রুপ',
+  'HOMEMADE_PRODUCT': 'ঘরে তৈরি পণ্য',
+  'HOMEMADE_ORDER': 'ঘরে তৈরির অর্ডার',
 };
 
 /// Whether a report link names a known target and a well-formed id.

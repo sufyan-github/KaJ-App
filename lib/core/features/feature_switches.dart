@@ -7,7 +7,8 @@ enum AppFeature {
   business('business_module_enabled'),
   learn('learn_module_enabled'),
   community('community_module_enabled'),
-  ai('ai_features_enabled');
+  ai('ai_features_enabled'),
+  homemade('homemade_enabled');
 
   const AppFeature(this.wire);
 

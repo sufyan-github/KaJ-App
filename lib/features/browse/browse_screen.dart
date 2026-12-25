@@ -11,7 +11,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/k_error_message.dart';
 import '../../core/widgets/k_fact_tile.dart';
 import '../../core/widgets/k_localized_text.dart';
-import '../../core/widgets/k_primary_button.dart';
 import '../../core/widgets/language_menu.dart';
 import '../../core/widgets/load_more.dart';
 import '../catalog/domain/entities/catalog_category.dart';
@@ -20,9 +19,13 @@ import '../catalog/presentation/controllers/catalog_providers.dart';
 import '../home/domain/today_jobs.dart';
 import '../home/presentation/widgets/home_hub_widgets.dart' show HomeSearchBar;
 import '../home/presentation/widgets/job_tile.dart';
+import '../homemade/homemade_paths.dart';
+import '../homemade/presentation/home_homemade.dart';
+import '../homemade/presentation/homemade_providers.dart';
 import 'browse_hero.dart';
 import 'browse_providers.dart';
 import 'feature_preview.dart';
+import 'sign_up_sheet.dart';
 
 /// Home for a guest: services, open jobs and courses to look at.
 /// Going further asks for a sign-up and then comes back to the same thing.
@@ -48,6 +51,8 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     ref
       ..invalidate(browseCoursesProvider)
       ..invalidate(categoryTreeProvider)
+      ..invalidate(homemadeKindsProvider)
+      ..invalidate(homemadeProductsProvider)
       ..invalidate(browseJobsProvider(_categoryId));
     try {
       await ref.read(browseJobsProvider(_categoryId).future);
@@ -66,6 +71,8 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
         const <CatalogCategory>[];
     final courses =
         ref.watch(browseCoursesProvider).valueOrNull ?? const <BrowseCourse>[];
+    final hasHomemade =
+        ref.watch(homemadeKindsProvider).valueOrNull?.isNotEmpty ?? false;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: KSpacing.md,
@@ -135,8 +142,12 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                               ? null
                               : category.id,
                         ),
+                        onHomemade: hasHomemade
+                            ? () => context.push(HomemadePaths.guestList)
+                            : null,
                       ),
                     ],
+                    const GuestHomemade(),
                     ...jobs.when(
                       skipLoadingOnRefresh: true,
                       loading: () => [
@@ -311,18 +322,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     required String title,
     required String body,
     required String returnTo,
-  }) async {
-    final route = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => _SignUpSheet(title: title, body: body),
-    );
-    if (route == null || !mounted) return;
-    ref.read(returnToProvider).remember(returnTo);
-    await context.push(route);
-  }
+  }) => askToSignUp(context, ref, title: title, body: body, returnTo: returnTo);
 }
 
 /// The bar a signed-in person has, with what a guest can do.
@@ -414,59 +414,6 @@ class _HowItWorks extends StatelessWidget {
               ],
             ),
           ],
-        ],
-      ),
-    ),
-  );
-}
-
-class _SignUpSheet extends StatelessWidget {
-  const _SignUpSheet({required this.title, required this.body});
-
-  final String body;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        KSpacing.lg,
-        0,
-        KSpacing.lg,
-        KSpacing.md,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: KLocalizedText(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          const SizedBox(height: KSpacing.sm),
-          KLocalizedText(
-            body,
-            style: const TextStyle(color: KColors.textSecondary),
-          ),
-          const SizedBox(height: KSpacing.md),
-          KPrimaryButton(
-            label: KaajLocalizations.text(context, 'নম্বর দিয়ে সাইন আপ'),
-            onPressed: () => Navigator.pop(context, AppRoutes.register),
-          ),
-          const SizedBox(height: KSpacing.xs),
-          const SignUpPrice(),
-          const SizedBox(height: KSpacing.sm),
-          OutlinedButton(
-            onPressed: () => Navigator.pop(context, AppRoutes.phone),
-            child: const KLocalizedText('অ্যাকাউন্ট আছে, লগইন'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const KLocalizedText('আরও দেখি'),
-          ),
         ],
       ),
     ),

@@ -44,6 +44,10 @@ abstract final class KFormat {
         _intlLocale(_language(context)),
       ).format(value);
 
+  /// A number that names something, like an order: `1042` / `১০৪২`.
+  static String plain(BuildContext context, int value) =>
+      NumberFormat('0', _intlLocale(_language(context))).format(value);
+
   /// "1 member" / "12 members" in English, "১২ জন সদস্য" in Bangla.
   static String members(BuildContext context, int value) =>
       _language(context) == 'en'

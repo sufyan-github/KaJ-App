@@ -109,7 +109,11 @@ class TrustSafetyRepository {
     void Function(double progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final portfolio = kind == 'PORTFOLIO_IMAGE' || kind == 'PROFILE_PHOTO';
+    final portfolio = const {
+      'PORTFOLIO_IMAGE',
+      'PROFILE_PHOTO',
+      'HOMEMADE_PHOTO',
+    }.contains(kind);
     final bytes = await compressPhoto(
       source,
       minSide: portfolio ? 1600 : 1800,

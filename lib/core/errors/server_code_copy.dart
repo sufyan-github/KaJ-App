@@ -7,6 +7,54 @@
 
 /// Code to (Bangla, English).
 const serverCodeCopy = <String, ({String bn, String en})>{
+  "AREA_REQUIRED": (
+    bn: "পণ্য দেওয়ার আগে আপনার এলাকা দিন।",
+    en: "Set your area before offering a product.",
+  ),
+  "HOMEMADE_PRODUCT_LIMIT": (
+    bn: "এক দোকানে সর্বোচ্চ ৫০টা পণ্য রাখা যায়।",
+    en: "A shop can have at most 50 products.",
+  ),
+  "HOMEMADE_PHOTO_UNAVAILABLE": (
+    bn: "একটা ছবি ব্যবহার করা যাচ্ছে না। আবার আপলোড করুন।",
+    en: "One of the photos can't be used. Upload it again.",
+  ),
+  "HOMEMADE_ANSWER_REQUIRED": (
+    bn: "অর্ডারের আগে প্রশ্নের উত্তর দিন।",
+    en: "Answer the question before ordering.",
+  ),
+  "OWN_PRODUCT": (
+    bn: "নিজের পণ্য নিজে অর্ডার করা যায় না।",
+    en: "You can't order your own product.",
+  ),
+  "SHOP_PAUSED": (
+    bn: "এই দোকান এখন অর্ডার নিচ্ছে না।",
+    en: "This shop is not taking orders right now.",
+  ),
+  "WOMEN_BUYERS_ONLY": (
+    bn: "এই দোকান শুধু নারী ক্রেতার অর্ডার নেয়।",
+    en: "This shop only takes orders from women.",
+  ),
+  "BUYER_IDENTITY_REQUIRED": (
+    bn: "শুধু নারী ক্রেতার দোকানে অর্ডার করতে একবার পরিচয় যাচাই করুন।",
+    en: "Verify your identity once to order from shops for women buyers only.",
+  ),
+  "HOMEMADE_ORDER_LIMIT": (
+    bn: "আজ অনেক অর্ডার পাঠিয়েছেন। কাল আবার চেষ্টা করুন।",
+    en: "You sent many orders today. Try again tomorrow.",
+  ),
+  "HOMEMADE_ORDER_CHANGED": (
+    bn: "অর্ডারটা এর মধ্যে বদলে গেছে। আবার দেখুন।",
+    en: "The order has moved on. Look at it again.",
+  ),
+  "HOMEMADE_OFFER_CHANGED": (
+    bn: "বিক্রেতা দাম বা দিন বদলেছেন। আবার দেখুন।",
+    en: "The seller changed the offer. Look at it again.",
+  ),
+  "HOMEMADE_KIND_SLUG_TAKEN": (
+    bn: "এই slug দিয়ে একটা ধরন আগেই আছে।",
+    en: "A kind with this slug already exists.",
+  ),
   "OPERATOR_NUMBER_BLOCKED": (
     bn: "এই নম্বরে অপারেটর OTP পাঠাচ্ছে না। অন্য রবি বা সার্কেল নম্বর দিয়ে চেষ্টা করুন।",
     en: "The operator does not send codes to this number. Try another Robi or Cirkle number.",

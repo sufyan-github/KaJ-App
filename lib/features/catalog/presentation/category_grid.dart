@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/entities/catalog_category.dart';
 import 'category_icon.dart';
@@ -18,10 +19,14 @@ class CategoryGrid extends StatelessWidget {
     required this.categories,
     required this.onTap,
     this.selectedId,
+    this.onHomemade,
     super.key,
   });
 
   final List<CatalogCategory> categories;
+
+  /// Adds "home-made" as the last tile, which is not a kind of work.
+  final VoidCallback? onHomemade;
   final ValueChanged<CatalogCategory> onTap;
   final String? selectedId;
 
@@ -37,7 +42,10 @@ class CategoryGrid extends StatelessWidget {
           2,
           sorted.length > 4 && constraints.maxWidth >= 600 ? 8 : 4,
         );
-        final columns = evenColumns(sorted.length, fitting);
+        final columns = evenColumns(
+          sorted.length + (onHomemade == null ? 0 : 1),
+          fitting,
+        );
         final width = constraints.maxWidth / columns;
         return Wrap(
           // A last row that is not full stands in the middle.
@@ -54,6 +62,18 @@ class CategoryGrid extends StatelessWidget {
                   label: category.nameFor(language),
                   selected: category.id == selectedId,
                   onTap: () => onTap(category),
+                ),
+              ),
+            if (onHomemade case final onHomemade?)
+              SizedBox(
+                width: width,
+                child: _CategoryTile(
+                  key: const ValueKey('category-homemade'),
+                  color: categoryColor('sewing:orange'),
+                  icon: categoryIcon('bag'),
+                  label: KaajLocalizations.text(context, 'ঘরে তৈরি'),
+                  selected: false,
+                  onTap: onHomemade,
                 ),
               ),
           ],

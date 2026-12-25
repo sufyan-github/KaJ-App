@@ -14,6 +14,8 @@ class ReturnTo {
     return location;
   }
 
+  String? peek() => _location;
+
   void forget() => _location = null;
 }
 

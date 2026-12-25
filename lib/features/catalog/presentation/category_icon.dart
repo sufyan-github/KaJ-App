@@ -47,6 +47,11 @@ const _pictures = <String, ({IconData icon, String color})>{
   'sports': (icon: Icons.sports_soccer_outlined, color: 'green'),
   'security': (icon: Icons.shield_outlined, color: 'grey'),
   'pets': (icon: Icons.pets_outlined, color: 'brown'),
+  'sewing': (icon: Icons.design_services_outlined, color: 'pink'),
+  'clothes': (icon: Icons.checkroom_outlined, color: 'purple'),
+  'cake': (icon: Icons.cake_outlined, color: 'brown'),
+  'bag': (icon: Icons.shopping_bag_outlined, color: 'teal'),
+  'gift': (icon: Icons.card_giftcard_outlined, color: 'blue'),
 };
 
 const _colors = <String, Color>{

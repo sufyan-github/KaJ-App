@@ -20,6 +20,8 @@ import '../../features/diary/presentation/diary_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/help/presentation/help_centre_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/homemade/homemade_paths.dart';
+import '../../features/homemade/homemade_routes.dart';
 import '../../features/ideas/idea_routes.dart';
 import '../../features/jobs/presentation/screens/book_again_screen.dart';
 import '../../features/jobs/presentation/screens/job_alerts_screen.dart';
@@ -200,6 +202,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         onboarding: ref.read(onboardingControllerProvider),
       );
       final returnTo = ref.read(returnToProvider);
+      if (auth.status == AuthStatus.unauthenticated &&
+          location == AppRoutes.splash) {
+        // A shared product opens for a guest too, not only the front page.
+        final page = guestPage(returnTo.peek() ?? '');
+        if (page != null) {
+          returnTo.forget();
+          return page;
+        }
+      }
       if (auth.status == AuthStatus.initial && isReturnable(location)) {
         returnTo.remember(state.uri.toString());
       } else if (auth.status == AuthStatus.authenticated &&
@@ -570,6 +581,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...ideaRoutes(),
       ...communityRoutes(),
       ...aiRoutes(),
+      ...homemadeRoutes(),
     ],
   );
   return router;
@@ -592,6 +604,9 @@ String? authRedirect(
     return isSplash ? null : AppRoutes.splash;
   }
   if (auth.status == AuthStatus.unauthenticated) {
+    if (guestPage(location) case final page?) {
+      return page == location ? null : page;
+    }
     if ({
       AppRoutes.welcome,
       AppRoutes.browse,
@@ -609,11 +624,13 @@ String? authRedirect(
   if (auth.status == AuthStatus.codeSent &&
       !isAuthRoute &&
       location != AppRoutes.welcome &&
-      location != AppRoutes.browse) {
+      !_under(location, AppRoutes.browse)) {
     return AppRoutes.phone;
   }
   if (auth.status == AuthStatus.authenticated) {
     if (location == AppRoutes.passwordRecovery) return null;
+    // A link made for guests opens the person's own version of the page.
+    if (_memberPage(location) case final page?) return page;
     if (!auth.accessChecked) {
       return location == AppRoutes.accessCheck ? null : AppRoutes.accessCheck;
     }
@@ -670,6 +687,29 @@ bool isReturnable(String location) =>
     !location.startsWith('/auth') &&
     !location.startsWith('/onboarding');
 
+/// The page a guest may open for [location], which can be a member's link to
+/// the same product. Null when there is none.
+String? guestPage(String location) {
+  if (location == HomemadePaths.guestList || location == HomemadePaths.list) {
+    return HomemadePaths.guestList;
+  }
+  final id = _lastPart(location, '/homemade/products/');
+  if (id != null) return HomemadePaths.guestProduct(id);
+  return _under(location, HomemadePaths.guestList) ? location : null;
+}
+
+String? _memberPage(String location) {
+  if (location == HomemadePaths.guestList) return HomemadePaths.list;
+  final id = _lastPart(location, '${HomemadePaths.guestList}/');
+  return id == null ? null : HomemadePaths.product(id);
+}
+
+String? _lastPart(String location, String before) {
+  if (!location.startsWith(before)) return null;
+  final rest = location.substring(before.length);
+  return rest.isEmpty || rest.contains('/') ? null : rest;
+}
+
 bool _under(String location, String root) =>
     location == root || location.startsWith('$root/');
 
@@ -710,6 +750,9 @@ bool isFreeRoute(String location, Set<String> freeModules) {
   if (location == AppRoutes.workDiary) return true;
   // Nor does the work card: closing a public page must always be possible.
   if (location == AppRoutes.workCard) return true;
+  // Looking at home-made things and following an order are free; the server
+  // asks for the subscription to offer or order something.
+  if (_under(location, HomemadePaths.list)) return true;
   // AI screens: the server applies its own rules (subscribers-only idea
   // analysis answers SUBSCRIPTION_REQUIRED and the app explains it).
   if (_under(location, '/ai')) return true;

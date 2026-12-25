@@ -20,6 +20,9 @@ import '../../../catalog/presentation/category_grid.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../community/presentation/community_providers.dart';
 import '../../../diary/presentation/diary_providers.dart';
+import '../../../homemade/homemade_paths.dart';
+import '../../../homemade/presentation/home_homemade.dart';
+import '../../../homemade/presentation/homemade_providers.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../../notifications/presentation/controllers/notifications_providers.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
@@ -120,6 +123,8 @@ class HomeScreen extends ConsumerWidget {
                 ..invalidate(myProfileProvider)
                 ..invalidate(sessionsProvider('attending'))
                 ..invalidate(todayJobsProvider)
+                ..invalidate(homemadeNearbyProvider)
+                ..invalidate(homemadeShopProvider)
                 ..invalidate(pastWorkersProvider)
                 ..invalidate(diaryMonthProvider);
               try {
@@ -171,6 +176,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
+                        const HomeEarnFromHome(),
                       ] else ...[
                         HomeSearchBar(
                           label: 'কী সেবা লাগবে?',
@@ -191,8 +197,12 @@ class HomeScreen extends ConsumerWidget {
                             onTap: (category) => context.push(
                               AppRoutes.createJobOf(category.id),
                             ),
+                            onHomemade: ref.featureOn(AppFeature.homemade)
+                                ? () => context.push(HomemadePaths.list)
+                                : null,
                           ),
                         ],
+                        const HomeHomemade(),
                         const HomeComingUp(),
                         const HomeBookAgain(),
                         const HomeWorkers(),

@@ -1,0 +1,494 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kaaj/core/formatting/money.dart';
+import 'package:kaaj/core/routing/app_router.dart';
+import 'package:kaaj/features/homemade/domain/homemade_models.dart';
+import 'package:kaaj/features/homemade/homemade_routes.dart';
+import 'package:kaaj/features/homemade/presentation/homemade_providers.dart';
+
+import '../support/fake_api.dart';
+import '../support/pump_app.dart';
+
+Map<String, dynamic> product({
+  String ordering = 'OPEN',
+  Map<String, dynamic> extra = const {},
+}) => {
+  'id': 'p1',
+  'title': 'Hand-stitched quilt',
+  'kind': {'id': 'k1', 'nameBn': 'সেলাই', 'nameEn': 'Sewing', 'icon': 'sewing'},
+  'area': {'id': 'a1', 'nameBn': 'পবা', 'nameEn': 'Paba'},
+  'pricePoisha': '180000',
+  'unit': 'পিস',
+  'daysNeeded': 5,
+  'monthlyCapacity': 4,
+  'leftThisMonth': 3,
+  'canPickup': true,
+  'canDeliver': true,
+  'womenBuyersOnly': false,
+  'isPaused': false,
+  'photos': <Object>[],
+  'seller': {
+    'name': 'Rahima B.',
+    'isVerified': true,
+    'rating': {'average': '4.8', 'count': 6},
+  },
+  'description': 'Two layers of soft cloth.',
+  'questions': [
+    {
+      'id': 'size',
+      'labelBn': 'কোন সাইজ?',
+      'labelEn': 'Which size?',
+      'type': 'CHOICE',
+      'options': ['ছোট', 'বড়'],
+      'required': true,
+    },
+  ],
+  'ordering': ordering,
+  'reviews': <Object>[],
+  ...extra,
+};
+
+Map<String, dynamic> order(
+  String status,
+  List<String> actions, {
+  String side = 'BUYER',
+  Map<String, dynamic> extra = const {},
+}) => {
+  'id': 'o1',
+  'number': 1042,
+  'side': side,
+  'status': status,
+  'actions': actions,
+  'product': {
+    'id': 'p1',
+    'title': 'Hand-stitched quilt',
+    'icon': 'sewing',
+    'area': {'id': 'a1', 'nameBn': 'পবা', 'nameEn': 'Paba'},
+    'photoUrl': null,
+  },
+  'person': {'id': 'u2', 'name': 'Salma A.', 'isVerified': false},
+  'quantity': 2,
+  'unit': 'পিস',
+  'unitPricePoisha': '180000',
+  'neededBy': '2027-01-20',
+  'wishes': 'Red and green',
+  'answers': [
+    {'labelBn': 'কোন সাইজ?', 'labelEn': 'Which size?', 'value': 'বড়'},
+  ],
+  'photos': <Object>[],
+  'fulfilment': 'PICKUP',
+  'offer': null,
+  'conversationId': null,
+  'closed': null,
+  'review': null,
+  ...extra,
+};
+
+const _offer = {
+  'offer': {'totalPoisha': '380000', 'readyBy': '2027-01-18', 'note': null},
+  'conversationId': 'c1',
+};
+final _kinds = FakeResponse.data({
+  'items': [
+    {
+      'id': 'k1',
+      'nameBn': 'সেলাই',
+      'nameEn': 'Sewing',
+      'icon': 'sewing',
+      'units': ['পিস', 'সেট'],
+    },
+  ],
+});
+final _photo = Uint8List.fromList(const [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, //
+  0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1F, 0x15, 0xC4, 0x89, //
+  0, 0, 0, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0, 1, 0, 0, 5, 0, //
+  1, 0x0D, 0x0A, 0x2D, 0xB4, 0, 0, 0, 0, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, //
+  0x60, 0x82,
+]);
+
+Future<GoRouter> pump(
+  WidgetTester tester,
+  FakeApi api,
+  String at, {
+  Locale locale = const Locale('en'),
+  Size size = const Size(400, 2200),
+}) => pumpRouted(
+  tester,
+  api: api..on('GET /browse/homemade/kinds', _kinds),
+  initial: at,
+  size: size,
+  locale: locale,
+  extraRoutes: homemadeRoutes(),
+  overrides: [
+    homemadePhotoPickerProvider.overrideWithValue((_) async => [_photo]),
+    homemadePhotoUploaderProvider.overrideWithValue((_) async => 'doc-1'),
+  ],
+);
+
+Map<String, dynamic> sent(FakeApi api, String route) =>
+    Map<String, dynamic>.from(api.called(route).single.data! as Map);
+
+void main() {
+  test('the least to ask covers the costs and the hours', () {
+    final fair = fairPrice(
+      materialsTaka: 600,
+      hours: 20,
+      hourlyTaka: 50,
+      otherTaka: 100,
+    );
+    expect(fair.price, const Money(170000));
+    expect(fair.earning, const Money(100000));
+  });
+
+  test("a guest's link and a member's link lead to the same product", () {
+    expect(guestPage('/homemade/products/p1'), '/browse/homemade/p1');
+    expect(guestPage('/browse/homemade/p1'), '/browse/homemade/p1');
+    expect(guestPage('/homemade'), '/browse/homemade');
+    expect(guestPage('/homemade/products/p1/order'), isNull);
+    expect(guestPage('/homemade/orders/o1'), isNull);
+    expect(guestPage('/jobs/j1'), isNull);
+  });
+
+  testWidgets('a buyer looks, answers the question and sends an order', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on(
+        'GET /homemade/products',
+        FakeResponse.data({
+          'items': [product()],
+        }),
+      )
+      ..on('GET /homemade/products/p1', FakeResponse.data(product()))
+      ..on(
+        'POST /homemade/products/p1/orders',
+        FakeResponse.data(order('REQUESTED', ['CANCEL'])),
+      )
+      ..on(
+        'GET /homemade/orders/o1',
+        FakeResponse.data(order('REQUESTED', ['CANCEL'])),
+      );
+    await pump(tester, api, '/homemade');
+    await tester.tap(find.byKey(const ValueKey('homemade-p1')));
+    await tester.pumpAndSettle();
+    expect(find.text('৳1,800 /piece'), findsOneWidget);
+    expect(find.text('3 piece'), findsOneWidget);
+    expect(find.text('★ 4.8 (6)'), findsOneWidget);
+
+    await tester.tap(find.text('Order'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quantity-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('About ৳3,600. You pay nothing now.'), findsOneWidget);
+
+    // The question has to be answered first.
+    await tester.tap(find.text('Send order'));
+    await tester.pumpAndSettle();
+    expect(find.text('This needs an answer'), findsOneWidget);
+    expect(api.called('POST /homemade/products/p1/orders'), isEmpty);
+
+    await tester.tap(find.text('Large'));
+    await tester.tap(find.byKey(const ValueKey('photo-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('choice-true')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send order'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'POST /homemade/products/p1/orders'), {
+      'quantity': 2,
+      'neededBy': isA<String>(),
+      'answers': {'size': 'বড়'},
+      'fulfilment': 'DELIVERY',
+      'photoIds': ['doc-1'],
+    });
+    expect(find.text('Order 1042'), findsOneWidget);
+    expect(find.text('Waiting for the seller to answer'), findsOneWidget);
+  });
+
+  for (final (ordering, note, button) in const [
+    (
+      'WOMEN_ONLY',
+      'This shop only takes orders from women',
+      'See similar products',
+    ),
+    ('IDENTITY_REQUIRED', 'Verify your identity once', 'Verify your identity'),
+  ]) {
+    testWidgets('$ordering is said before anything is filled in', (
+      tester,
+    ) async {
+      final api = FakeApi()
+        ..on(
+          'GET /homemade/products/p1',
+          FakeResponse.data(
+            product(ordering: ordering, extra: const {'womenBuyersOnly': true}),
+          ),
+        );
+      await pump(tester, api, '/homemade/products/p1');
+      expect(find.text(note), findsOneWidget);
+      expect(find.text(button), findsOneWidget);
+      expect(find.text('Order'), findsNothing);
+    });
+  }
+
+  testWidgets('the buyer agrees to exactly the price on the screen', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on(
+        'GET /homemade/orders/o1',
+        FakeResponse.data(order('OFFERED', ['AGREE', 'CANCEL'], extra: _offer)),
+      )
+      ..on(
+        'POST /homemade/orders/o1/agree',
+        FakeResponse.error(409, 'HOMEMADE_OFFER_CHANGED'),
+      );
+    await pump(tester, api, '/homemade/orders/o1');
+    expect(find.text('৳3,800'), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-chat')), findsOneWidget);
+    await tester.tap(find.text('I agree'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'POST /homemade/orders/o1/agree'), {
+      'totalPoisha': '380000',
+      'readyBy': '2027-01-18',
+    });
+    expect(
+      find.text('The seller changed the offer. Look at it again.'),
+      findsOneWidget,
+    );
+    // The page shows the offer as it is now.
+    expect(api.called('GET /homemade/orders/o1'), hasLength(2));
+  });
+
+  testWidgets('the seller answers with a price and a day', (tester) async {
+    final asked = order('REQUESTED', ['OFFER', 'DECLINE'], side: 'SELLER');
+    final api = FakeApi()
+      ..on('GET /homemade/orders/o1', FakeResponse.data(asked))
+      ..on(
+        'POST /homemade/orders/o1/offer',
+        FakeResponse.data(
+          order('OFFERED', ['OFFER', 'CANCEL'], side: 'SELLER', extra: _offer),
+        ),
+      );
+    await pump(tester, api, '/homemade/orders/o1');
+    expect(find.text('Red and green'), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-chat')), findsNothing);
+    await tester.tap(find.text('Yes, here is my price'));
+    await tester.pumpAndSettle();
+    // Starts from quantity times price.
+    await tester.enterText(find.widgetWithText(TextFormField, '3600'), '3800');
+    await tester.tap(find.text('Send to the buyer'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'POST /homemade/orders/o1/offer'), {
+      'totalPoisha': '380000',
+      'readyBy': '2027-01-20',
+    });
+  });
+
+  testWidgets('receiving asks once more; then it can be reviewed', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on(
+        'GET /homemade/orders/o1',
+        FakeResponse.data(
+          order('READY', ['RECEIVED', 'CANCEL'], extra: _offer),
+        ),
+      )
+      ..on(
+        'POST /homemade/orders/o1/received',
+        FakeResponse.data(order('RECEIVED', ['REVIEW'], extra: _offer)),
+      )
+      ..on(
+        'POST /homemade/orders/o1/review',
+        FakeResponse.data(order('RECEIVED', [], extra: _offer)),
+      );
+    await pump(tester, api, '/homemade/orders/o1');
+    await tester.tap(find.text('I have it'));
+    await tester.pumpAndSettle();
+    expect(api.called('POST /homemade/orders/o1/received'), isEmpty);
+    api.on(
+      'GET /homemade/orders/o1',
+      FakeResponse.data(order('RECEIVED', ['REVIEW'], extra: _offer)),
+    );
+    await tester.tap(find.byKey(const ValueKey('received-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.called('POST /homemade/orders/o1/received'), hasLength(1));
+
+    await tester.tap(find.byKey(const ValueKey('star-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave a review'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'POST /homemade/orders/o1/review'), {'rating': 4});
+  });
+
+  testWidgets('a cancelled order shows the reason and no steps', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on(
+        'GET /homemade/orders/o1',
+        FakeResponse.data(
+          order(
+            'CANCELLED',
+            [],
+            extra: const {
+              'closed': {'by': 'THEM', 'reason': 'No cloth now'},
+            },
+          ),
+        ),
+      );
+    await pump(tester, api, '/homemade/orders/o1');
+    expect(find.byKey(const ValueKey('order-closed')), findsOneWidget);
+    expect(find.text('No cloth now'), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-out')), findsNothing);
+  });
+
+  Map<String, dynamic> shop([List<Object> products = const []]) => {
+    'about': null,
+    'womenBuyersOnly': false,
+    'pausedUntil': null,
+    'earnedThisMonthPoisha': '420000',
+    'toAnswer': 1,
+    'inProgress': 2,
+    'finishedOrders': products.isEmpty ? 0 : 5,
+    'rating': null,
+    'products': products,
+  };
+
+  testWidgets('a first product: photo, kind, and a price worked out', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on('GET /homemade/shop', FakeResponse.data(shop()))
+      ..on('POST /homemade/products', FakeResponse.data(product()));
+    await pump(tester, api, '/homemade/shop');
+    await tester.tap(find.text('Add my first product'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Name of the product'),
+      'Baby quilt',
+    );
+    await tester.tap(find.byKey(const ValueKey('product-kind')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sewing').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('price-helper')));
+    await tester.pumpAndSettle();
+    for (final (label, value) in const [
+      ('Cloth, thread, spices (taka)', '600'),
+      ('Hours it takes', '20'),
+      ('Taka you want per hour', '50'),
+      ('Packing and travel (taka)', '100'),
+    ]) {
+      await tester.enterText(find.widgetWithText(TextFormField, label), value);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('৳1,700'), findsOneWidget);
+    expect(find.text('৳1,000 of it is yours'), findsOneWidget);
+    await tester.tap(find.text('Use this price'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Days to make it'),
+      '5',
+    );
+
+    await tester.tap(find.text('Put it in my shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add at least one photo.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('photo-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Put it in my shop'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'POST /homemade/products'), {
+      'kindId': 'k1',
+      'title': 'Baby quilt',
+      'description': '',
+      'pricePoisha': '170000',
+      'unit': 'পিস',
+      'daysNeeded': 5,
+      'monthlyCapacity': null,
+      'canPickup': true,
+      'canDeliver': false,
+      'photoIds': ['doc-1'],
+    });
+    expect(find.text('My shop'), findsOneWidget);
+  });
+
+  testWidgets('the shop shows what to do, and can be for women buyers', (
+    tester,
+  ) async {
+    final api = FakeApi()
+      ..on('GET /homemade/shop', FakeResponse.data(shop([product()])))
+      ..on('PUT /homemade/shop', FakeResponse.data(shop([product()])));
+    await pump(tester, api, '/homemade/shop');
+    expect(find.text('৳4,200'), findsOneWidget);
+    expect(find.text('3 piece left this month'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shop-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('shop-women-only')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(sent(api, 'PUT /homemade/shop'), {
+      'about': '',
+      'womenBuyersOnly': true,
+      'pausedUntil': null,
+    });
+  });
+
+  for (final (name, at) in const [
+    ('list', '/homemade'),
+    ('product', '/homemade/products/p1'),
+    ('order form', '/homemade/products/p1/order'),
+    ('order', '/homemade/orders/o1'),
+    ('orders', '/homemade/orders?side=selling'),
+    ('shop', '/homemade/shop'),
+    ('product form', '/homemade/shop/p1'),
+    ('guest product', '/browse/homemade/p1'),
+  ]) {
+    testWidgets('the $name page fits a small phone with large Bangla text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final shown = product(extra: const {'womenBuyersOnly': true});
+      final one = order('OFFERED', ['AGREE', 'CANCEL'], extra: _offer);
+      final api = FakeApi()
+        ..on(
+          'GET /homemade/products',
+          FakeResponse.data({
+            'items': [shown],
+          }),
+        )
+        ..on('GET /homemade/products/p1', FakeResponse.data(shown))
+        ..on('GET /browse/homemade/p1', FakeResponse.data(shown))
+        ..on('GET /homemade/orders/o1', FakeResponse.data(one))
+        ..on(
+          'GET /homemade/orders',
+          FakeResponse.data({
+            'items': [one],
+          }),
+        )
+        ..on('GET /homemade/shop', FakeResponse.data(shop([shown])));
+      await pump(
+        tester,
+        api,
+        at,
+        locale: const Locale('bn'),
+        size: const Size(320, 640),
+      );
+      expect(tester.takeException(), isNull);
+      final list = find.byType(ListView).last;
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(list, const Offset(0, -400));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+}
