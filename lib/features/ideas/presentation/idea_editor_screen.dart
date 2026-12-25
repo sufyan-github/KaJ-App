@@ -6,6 +6,7 @@ import '../../../core/errors/error_mapper.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_copy.dart';
 import '../../../core/localization/kaaj_localizations.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../../core/widgets/k_primary_button.dart';
@@ -165,7 +166,7 @@ class _IdeaFormState extends ConsumerState<_IdeaForm> {
         ref
           ..invalidate(myIdeasProvider)
           ..invalidate(ideaDetailProvider(original.id));
-        if (mounted) context.pop();
+        if (mounted) context.leaveScreen(IdeaPaths.detail(original.id));
       }
     } on Object catch (error) {
       if (mounted) {
@@ -205,7 +206,7 @@ class _IdeaFormState extends ConsumerState<_IdeaForm> {
     try {
       await ref.read(ideaRepositoryProvider).delete(original.id);
       ref.invalidate(myIdeasProvider);
-      if (mounted) context.pop(true);
+      if (mounted) context.leaveScreen(IdeaPaths.mine, true);
     } on Object catch (error) {
       if (mounted) {
         showFailureSnack(context, error, 'আইডিয়াটি মুছে ফেলা যায়নি।');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kaaj/core/location/location_gateway.dart';
 import 'package:kaaj/core/permissions/permission_gateway.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
@@ -38,6 +39,20 @@ void main() {
 
     expect(harness.payload, containsPair('lat', 24.374012));
     expect(harness.payload, containsPair('lng', 88.601235));
+  });
+
+  testWidgets('a post from a form opened by link is not called a failure', (
+    tester,
+  ) async {
+    final harness = _Harness(
+      reading: _reading(accuracyM: 12, mockLocation: false),
+      accepts: true,
+    );
+    await harness.pump(tester);
+    await harness.publish(tester);
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('My work'), findsOneWidget);
   });
 
   testWidgets('a mocked location is refused and nothing is pinned', (
@@ -143,10 +158,14 @@ class _Harness {
   _Harness({
     required this.reading,
     this.permission = KPermissionStatus.granted,
+    this.accepts = false,
   });
 
   final KLocation reading;
   final KPermissionStatus permission;
+
+  /// The server takes the post, and the form was opened from a link.
+  final bool accepts;
   final repository = _MockJobsRepository();
   Map<String, dynamic> payload = const {};
   final keys = <String?>[];
@@ -161,8 +180,7 @@ class _Harness {
         locationId: 'area-1',
       ),
     );
-    // Capture the request, then fail it so the screen stays open (a success
-    // would pop a route that this isolated test does not have).
+    // Capture the request; unless it is accepted, fail it so the form stays.
     when(
       () => repository.createAndPublishJob(
         any(),
@@ -171,6 +189,7 @@ class _Harness {
     ).thenAnswer((call) async {
       payload = Map.of(call.positionalArguments.first as Map<String, dynamic>);
       keys.add(call.namedArguments[#actionKey] as String?);
+      if (accepts) return (id: 'job-1', awaitingApproval: false);
       throw StateError('captured');
     });
     const size = Size(360, 2000);
@@ -204,16 +223,29 @@ class _Harness {
             }),
           ),
         ],
-        child: MaterialApp(
+        child: MaterialApp.router(
           theme: buildAppTheme(),
           locale: const Locale('en'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
-          home: MediaQuery(
-            data: const MediaQueryData(size: size),
-            child: CreateJobScreen(
-              permissionGateway: _FixedPermissionGateway(permission),
-            ),
+          routerConfig: GoRouter(
+            initialLocation: '/jobs/create',
+            routes: [
+              GoRoute(
+                path: '/jobs/create',
+                builder: (context, state) => MediaQuery(
+                  data: const MediaQueryData(size: size),
+                  child: CreateJobScreen(
+                    permissionGateway: _FixedPermissionGateway(permission),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: '/activity',
+                builder: (context, state) =>
+                    const Scaffold(body: Text('My work')),
+              ),
+            ],
           ),
         ),
       ),

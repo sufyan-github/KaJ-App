@@ -6,6 +6,7 @@ import '../../../../core/errors/failure_copy.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/routing/leave_screen.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../../core/widgets/k_primary_button.dart';
@@ -601,7 +602,7 @@ class _AvailabilitySetupScreenState
       ref.invalidate(jobFeedProvider);
       if (mounted) {
         if (widget.isEditing) {
-          context.pop();
+          context.leaveScreen(AppRoutes.home);
         } else {
           context.go(AppRoutes.onboardingTour);
         }

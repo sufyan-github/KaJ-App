@@ -14,6 +14,7 @@ import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/location/location_gateway.dart';
 import '../../../../core/permissions/permission_gateway.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/routing/leave_screen.dart';
 import '../../../../core/routing/route_arguments.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_choice_row.dart';
@@ -1111,7 +1112,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
             ),
           );
         }
-        context.pop();
+        context.leaveScreen(AppRoutes.activity);
       }
     } on JobDraftPublishFailure catch (failure) {
       // The job was saved but not published. Say so, so the poster does not
@@ -1134,7 +1135,9 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
                   ref,
                   failure.draftId,
                 );
-                if (published != null && mounted) context.pop();
+                if (published != null && mounted) {
+                  context.leaveScreen(AppRoutes.activity);
+                }
               },
             ),
           ),

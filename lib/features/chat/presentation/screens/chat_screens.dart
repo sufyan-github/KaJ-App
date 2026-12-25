@@ -9,6 +9,7 @@ import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/routing/leave_screen.dart';
 import '../../../../core/routing/route_arguments.dart';
 import '../../../../core/security/secure_screen.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -518,7 +519,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           context,
           'ব্লক করা হয়েছে। সেটিংস থেকে আনব্লক করতে পারবেন।',
         );
-        context.pop();
+        context.leaveScreen(AppRoutes.conversations);
         messenger.showSnackBar(SnackBar(content: Text(done)));
       } on Object catch (error) {
         if (mounted) {

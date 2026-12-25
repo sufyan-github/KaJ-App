@@ -10,6 +10,7 @@ import '../../../core/errors/failure_copy.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/permissions/permission_gateway.dart';
 import '../../../core/routing/app_router.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../../core/widgets/k_primary_button.dart';
@@ -424,7 +425,7 @@ class _VerificationCaptureScreenState
       ref.invalidate(applicationEligibilityProvider);
       if (mounted) {
         _snack('যাচাই অনুরোধ জমা হয়েছে। ফল নোটিফিকেশনে জানানো হবে।');
-        context.pop();
+        context.leaveScreen(AppRoutes.verification);
       }
     } on Object catch (error) {
       if (mounted) {

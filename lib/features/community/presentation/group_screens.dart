@@ -7,6 +7,7 @@ import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_empty_state.dart';
 import '../../../core/widgets/k_localized_text.dart';
@@ -583,7 +584,7 @@ class _GroupFormState extends ConsumerState<_GroupForm> {
       if (!mounted) return;
       if (_editing) {
         showCommunitySnack(context, 'দল সংরক্ষণ হয়েছে।');
-        context.pop();
+        context.leaveScreen(CommunityPaths.group(saved.id));
       } else {
         showCommunitySnack(context, 'দল তৈরি হয়েছে। আপনি এর মডারেটর।');
         context.pushReplacement(CommunityPaths.group(saved.id));

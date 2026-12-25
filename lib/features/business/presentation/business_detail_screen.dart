@@ -8,6 +8,7 @@ import '../../../core/features/feature_switches.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/routing/app_router.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../ai/presentation/ai_entry_tiles.dart';
@@ -51,7 +52,7 @@ class _BusinessDetailScreenState extends ConsumerState<BusinessDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: KLocalizedText('ব্যবসাটি মুছে ফেলা হয়েছে।')),
       );
-      context.pop();
+      context.leaveScreen(BusinessRoutes.mine);
       return;
     }
     ref.invalidate(businessDetailProvider(_id));
@@ -76,7 +77,7 @@ class _BusinessDetailScreenState extends ConsumerState<BusinessDetailScreen> {
           context,
         ).showSnackBar(SnackBar(content: KLocalizedText(done)));
       }
-      if (leaveScreen) context.pop();
+      if (leaveScreen) context.leaveScreen(BusinessRoutes.mine);
     } on Object catch (error) {
       if (mounted) showFailureSnack(context, error, failure);
     } finally {

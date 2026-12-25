@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/failure_copy.dart';
 import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_empty_state.dart';
 import '../../../core/widgets/k_localized_text.dart';
@@ -13,6 +13,7 @@ import '../../../core/widgets/k_text_field.dart';
 import '../../catalog/domain/entities/catalog_skill.dart';
 import '../../catalog/presentation/controllers/catalog_providers.dart';
 import '../domain/idea_models.dart';
+import '../idea_routes.dart';
 import 'idea_providers.dart';
 import 'idea_widgets.dart';
 
@@ -91,7 +92,7 @@ class _RoleFormState extends ConsumerState<_RoleForm> {
 
   void _done() {
     ref.invalidate(ideaDetailProvider(widget.ideaId));
-    if (mounted) context.pop();
+    if (mounted) context.leaveScreen(IdeaPaths.detail(widget.ideaId));
   }
 
   Future<void> _save() async {

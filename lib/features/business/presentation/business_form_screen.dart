@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/errors/failure_copy.dart';
 import '../../../core/localization/kaaj_localizations.dart';
+import '../../../core/routing/leave_screen.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/k_localized_text.dart';
 import '../../../core/widgets/k_primary_button.dart';
@@ -162,7 +163,7 @@ class _BusinessFormState extends ConsumerState<_BusinessForm> {
     if (_saving || !_form.currentState!.validate()) return;
     final fields = _fields();
     if (_editing && fields.isEmpty) {
-      context.pop();
+      context.leaveScreen(BusinessRoutes.detail(_initial!.id));
       return;
     }
     setState(() => _saving = true);
@@ -172,7 +173,7 @@ class _BusinessFormState extends ConsumerState<_BusinessForm> {
         await repository.update(_initial!.id, fields);
         ref.invalidate(businessDetailProvider(_initial.id));
         ref.invalidate(myBusinessesProvider);
-        if (mounted) context.pop();
+        if (mounted) context.leaveScreen(BusinessRoutes.detail(_initial.id));
       } else {
         final created = await repository.create(fields);
         ref.invalidate(myBusinessesProvider);
@@ -203,7 +204,7 @@ class _BusinessFormState extends ConsumerState<_BusinessForm> {
     try {
       await ref.read(businessRepositoryProvider).delete(_initial!.id);
       ref.invalidate(myBusinessesProvider);
-      if (mounted) context.pop('deleted');
+      if (mounted) context.leaveScreen(BusinessRoutes.mine, 'deleted');
     } on Object catch (error) {
       if (mounted) showFailureSnack(context, error, 'ব্যবসা মুছে ফেলা যায়নি।');
     } finally {
