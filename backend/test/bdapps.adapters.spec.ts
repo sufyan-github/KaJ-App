@@ -428,6 +428,27 @@ describe("bdapps adapters", () => {
     expect(redis.values.size).toBe(0);
   });
 
+  it.each(["E1342", "E1343"])(
+    "says that the operator refuses the number on %s",
+    async (statusCode) => {
+      const redis = fakeRedis();
+      const gateway = { post: jest.fn().mockResolvedValue({ statusCode }) };
+      const adapter = new BdappsSmsAdapter(gateway as never, redis as never);
+      await expect(
+        adapter.sendOtp({
+          challengeId: "c-b",
+          code: "1",
+          expiresInSeconds: 300,
+          phoneE164: PHONE,
+        }),
+      ).rejects.toMatchObject({
+        descriptor: { code: "OPERATOR_NUMBER_BLOCKED", retryable: false },
+        status: 422,
+      });
+      expect(redis.values.size).toBe(0);
+    },
+  );
+
   it("maps carrier OTP request limits to OTP_RATE_LIMITED", async () => {
     const gateway = {
       post: jest.fn().mockResolvedValue({ statusCode: "E1853" }),

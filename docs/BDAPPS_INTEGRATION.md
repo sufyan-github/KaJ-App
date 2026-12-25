@@ -31,6 +31,8 @@ for work.
      password recovery work for numbers that are already subscribed. If the SMS
      cannot be sent → **503 `OPERATOR_SMS_UNAVAILABLE`**.
    - `E1853` (carrier OTP request limit) → 429 `OTP_RATE_LIMITED`.
+   - `E1342` (number blacklisted for the application) / `E1343` (not on its
+     whitelist) → 422 `OPERATOR_NUMBER_BLOCKED`. Only BDApps can lift it.
    - anything else → 503.
 
 ### OTP verify (`POST /api/v1/auth/otp/verify`, `…/password/recovery/verify`)

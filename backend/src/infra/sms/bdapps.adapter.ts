@@ -14,7 +14,10 @@ import {
   subscriberIdFor,
   toBdappsSubscriberId,
 } from "../bdapps/bdapps-subscriber";
-import { operatorSmsUnavailableError } from "../bdapps/bdapps.errors";
+import {
+  operatorNumberBlockedError,
+  operatorSmsUnavailableError,
+} from "../bdapps/bdapps.errors";
 import { PrismaService } from "../prisma/prisma.service";
 import { RedisService } from "../redis/redis.service";
 import { SmsOtp, SmsPort, SmsVerificationResult } from "./sms.port";
@@ -30,6 +33,8 @@ type StoredChallenge =
   | { mode: "carrier"; phoneE164: string; referenceNo: string }
   | { mode: "kaaj_sms"; phoneE164: string; codeHash: string };
 
+/** E1342: blacklisted for the application. E1343: not on its whitelist. */
+const blockedNumberStatuses = new Set(["E1342", "E1343"]);
 const invalidCodeStatuses = new Set(["E1850", "E1357"]);
 const expiredCodeStatuses = new Set(["E1851", "E1854", "E1855"]);
 
@@ -50,6 +55,9 @@ export class BdappsSmsAdapter implements SmsPort {
     if (response.statusCode === "E1351") {
       await this.sendKaajCode(message);
       return;
+    }
+    if (blockedNumberStatuses.has(String(response.statusCode ?? ""))) {
+      throw operatorNumberBlockedError();
     }
     if (response.statusCode === "E1853") {
       throw new RateLimitException(

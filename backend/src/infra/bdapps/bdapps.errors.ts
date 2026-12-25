@@ -23,6 +23,23 @@ export function operatorSmsUnavailableError(): KajHttpException {
   );
 }
 
+/** The carrier refuses this one number; another number may work. */
+export function operatorNumberBlockedError(): KajHttpException {
+  return new KajHttpException(
+    {
+      action: null,
+      code: "OPERATOR_NUMBER_BLOCKED",
+      details: [],
+      field: "phone",
+      message:
+        "The mobile operator does not send verification codes to this number. Use another Robi or Cirkle number.",
+      messageKey: "error.auth.operator_number_blocked",
+      retryable: false,
+    },
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+}
+
 export function operatorUnsubscribeFailedError(
   instructions: OperatorCancelInstructions,
 ): KajHttpException {
