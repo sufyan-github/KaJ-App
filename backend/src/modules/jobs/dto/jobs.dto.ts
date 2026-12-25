@@ -163,6 +163,33 @@ export class CreateJobDto {
   @IsDateString()
   endsAt?: string;
 
+  /** Work without a slot: when it must be finished (see open-work.ts). */
+  @IsOptional()
+  @IsDateString()
+  dueAt?: string;
+
+  /** Part-time work: the first day. */
+  @IsOptional()
+  @IsDateString()
+  beginsAt?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  daysPerWeek?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  hoursPerDay?: number;
+
+  /** University students can do it beside their studies. */
+  @IsOptional()
+  @IsBoolean()
+  studentFriendly?: boolean;
+
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -227,6 +254,14 @@ export class JobFeedQueryDto extends CursorQueryDto {
   @IsIn(["true", "false"])
   flexibleHours?: "true" | "false";
 
+  @IsOptional()
+  @IsEnum(JobType)
+  jobType?: JobType;
+
+  @IsOptional()
+  @IsIn(["true"])
+  studentFriendly?: "true";
+
   /** P3.7: use my preferred arrangements and flexible-hours choice. */
   @IsOptional()
   @IsIn(["true", "false"])
@@ -250,11 +285,14 @@ export class ApplyToJobDto {
   @Matches(MONEY_PATTERN)
   proposedPricePoisha?: string;
 
+  /** Required for work with a time slot; ignored for work without one. */
+  @IsOptional()
   @IsDateString()
-  proposedStartsAt!: string;
+  proposedStartsAt?: string;
 
+  @IsOptional()
   @IsDateString()
-  proposedEndsAt!: string;
+  proposedEndsAt?: string;
 }
 
 export class AcceptApplicationDto {

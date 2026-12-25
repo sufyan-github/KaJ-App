@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { JobStatus, Prisma } from "@prisma/client";
+import { JobStatus, Prisma, WorkArrangement } from "@prisma/client";
 
 import { CLOCK, Clock } from "../../common/time/clock";
 import { dhakaDayStart } from "../../common/time/dhaka";
@@ -77,7 +77,9 @@ export class TodayJobsService {
       job,
       isNew: job.published_at !== null && job.published_at >= newSince,
       distanceKm:
-        area && job.location_id === area.id
+        // Online work is as near as any.
+        job.work_arrangement === WorkArrangement.REMOTE ||
+        (area && job.location_id === area.id)
           ? 0
           : kilometresBetween(area, job.location),
     }));

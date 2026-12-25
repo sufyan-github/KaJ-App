@@ -1521,6 +1521,14 @@ model Job {
   approval_requested_at   DateTime?
   /// Why it was refused, for the poster.
   approval_note           String?
+  /// Online or project work: finished by this time, at hours the worker
+  /// chooses. Work with a slot uses starts_at and ends_at instead.
+  due_at                  DateTime?
+  /// Part-time work: from this day, this much.
+  begins_at               DateTime?
+  days_per_week           Int?
+  hours_per_day           Int?
+  student_friendly        Boolean            @default(false)
   recurrence_rule         Json?
   /// WORK = the paid-work marketplace (the default every work query uses).
   /// TRAINING / APPRENTICESHIP = a learning opportunity by an approved mentor.

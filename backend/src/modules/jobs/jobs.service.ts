@@ -83,6 +83,13 @@ import {
 } from "./close-job";
 import { managesJob } from "../business/job-managers";
 import { assertWork, isWork, WORK_ONLY } from "./opportunity";
+import {
+  assertOpenWorkInput,
+  assertOpenWorkPublishable,
+  isOpenWork,
+  openWorkExpiry,
+  openWorkStart,
+} from "./open-work";
 import { CursorQueryDto } from "../../common/api/cursor-query.dto";
 import { disputeEligibility } from "../disputes/dispute-eligibility";
 
@@ -170,6 +177,7 @@ export class JobsService {
         field: "budgetMaxPoisha",
       });
     assertNoGenderRestriction(input);
+    assertOpenWorkInput(input);
     await this.assertActiveReferences(input.categoryId, input.locationId);
     if (input.businessProfileId)
       await assertCanPostForBusiness(
@@ -186,7 +194,11 @@ export class JobsService {
         update: {},
         create: { user_id: posterUserId },
       });
-      const site = await siteCoordinates(transaction, posterUserId, input);
+      // Online work has no place, so the poster's own pin is not copied.
+      const site =
+        input.workArrangement === WorkArrangement.REMOTE
+          ? { lat: null, lng: null }
+          : await siteCoordinates(transaction, posterUserId, input);
       const created = await transaction.job.create({
         data: {
           poster_user_id: posterUserId,
@@ -199,6 +211,11 @@ export class JobsService {
             ? { work_arrangement: input.workArrangement }
             : {}),
           flexible_hours: input.flexibleHours ?? false,
+          due_at: input.dueAt ? new Date(input.dueAt) : null,
+          begins_at: input.beginsAt ? new Date(input.beginsAt) : null,
+          days_per_week: input.daysPerWeek ?? null,
+          hours_per_day: input.hoursPerDay ?? null,
+          student_friendly: input.studentFriendly ?? false,
           lat: site.lat,
           lng: site.lng,
           job_type: input.jobType,
@@ -345,7 +362,9 @@ export class JobsService {
         where: { id: jobId },
         data: {
           published_at: new Date(),
-          expires_at: job.starts_at ?? new Date(Date.now() + 14 * 86_400_000),
+          expires_at: isOpenWork(job)
+            ? openWorkExpiry(job, this.now())
+            : (job.starts_at ?? new Date(Date.now() + 14 * 86_400_000)),
         },
       });
       await this.states.transitionInTransaction(
@@ -420,6 +439,8 @@ export class JobsService {
           ? { some: { skill_id: query.skillId } }
           : undefined,
         ...(arrangements ? { work_arrangement: { in: arrangements } } : {}),
+        job_type: query.jobType,
+        ...(query.studentFriendly ? { student_friendly: true } : {}),
         ...(flexible !== undefined ? { flexible_hours: flexible } : {}),
       },
       include: jobInclude,
@@ -649,11 +670,17 @@ export class JobsService {
       job.poster_user_id,
       job.category_id,
     );
-    const window = requiredWindow(input.proposedStartsAt, input.proposedEndsAt);
-    this.assertFutureSlot(window.startsAt);
-    const result = await this.availability.evaluate(workerUserId, window, 1);
-    if (!result.isAvailable) {
-      throw slotUnavailable("Worker is not available for this slot.");
+    let window: { startsAt: Date; endsAt: Date } | null = null;
+    if (!isOpenWork(job)) {
+      window =
+        parseWindow(input.proposedStartsAt, input.proposedEndsAt) ?? null;
+      if (!window)
+        throw new BadRequestException("Both slot start and end are required.");
+      this.assertFutureSlot(window.startsAt);
+      const result = await this.availability.evaluate(workerUserId, window, 1);
+      if (!result.isAvailable) {
+        throw slotUnavailable("Worker is not available for this slot.");
+      }
     }
     const application = await this.prisma
       .$transaction(async (transaction) => {
@@ -663,8 +690,8 @@ export class JobsService {
             worker_user_id: workerUserId,
             message: input.message?.trim(),
             proposed_price_poisha: toBigInt(input.proposedPricePoisha),
-            proposed_starts_at: window.startsAt,
-            proposed_ends_at: window.endsAt,
+            proposed_starts_at: window?.startsAt ?? null,
+            proposed_ends_at: window?.endsAt ?? null,
           },
         });
         await transaction.job.update({
@@ -1120,10 +1147,15 @@ export class JobsService {
     if (await this.blocks.between(posterUserId, application.worker_user_id)) {
       throw hiringUnavailable();
     }
-    if (!application.proposed_starts_at || !application.proposed_ends_at) {
+    const openWork = isOpenWork(application.job);
+    const agreedStartsAt = openWork
+      ? openWorkStart(application.job, this.now())
+      : application.proposed_starts_at;
+    const agreedEndsAt = openWork ? null : application.proposed_ends_at;
+    if (!agreedStartsAt || (!openWork && !agreedEndsAt)) {
       throw new BadRequestException("Application has no proposed slot.");
     }
-    this.assertFutureSlot(application.proposed_starts_at);
+    if (!openWork) this.assertFutureSlot(agreedStartsAt);
     const price =
       toBigInt(input.agreedPricePoisha) ??
       application.proposed_price_poisha ??
@@ -1165,8 +1197,8 @@ export class JobsService {
             worker_user_id: application.worker_user_id,
             application_id: application.id,
             agreed_price_poisha: price,
-            agreed_starts_at: application.proposed_starts_at,
-            agreed_ends_at: application.proposed_ends_at,
+            agreed_starts_at: agreedStartsAt,
+            agreed_ends_at: agreedEndsAt,
             confirmation_deadline_at: new Date(
               this.now().getTime() + settings.confirmWindowMinutes * 60_000,
             ),
@@ -1177,8 +1209,8 @@ export class JobsService {
           job: lockedJob,
           workerUserId: application.worker_user_id,
           agreedPricePoisha: price,
-          agreedStartsAt: application.proposed_starts_at!,
-          agreedEndsAt: application.proposed_ends_at!,
+          agreedStartsAt,
+          agreedEndsAt,
         });
         await this.states.transitionInTransaction(
           transaction,
@@ -1378,27 +1410,37 @@ export class JobsService {
       );
       throw new ConflictException("The confirmation window has expired.");
     }
-    if (!assignment.agreed_starts_at || !assignment.agreed_ends_at) {
-      throw new BadRequestException("Assignment has no agreed slot.");
-    }
     const assignedJob = await this.prisma.job.findUniqueOrThrow({
       where: { id: assignment.job_id },
-      select: { poster_user_id: true, category_id: true },
+      select: {
+        poster_user_id: true,
+        category_id: true,
+        starts_at: true,
+        due_at: true,
+        days_per_week: true,
+      },
     });
+    const openWork = isOpenWork(assignedJob);
+    if (
+      !assignment.agreed_starts_at ||
+      (!openWork && !assignment.agreed_ends_at)
+    ) {
+      throw new BadRequestException("Assignment has no agreed slot.");
+    }
     await this.assertWorkerEligible(
       workerUserId,
       assignedJob.poster_user_id,
       assignedJob.category_id,
     );
-    const availability = await this.availability.evaluate(
-      workerUserId,
-      {
-        startsAt: assignment.agreed_starts_at,
-        endsAt: assignment.agreed_ends_at,
-      },
-      1,
-    );
-    if (!availability.isAvailable) {
+    // Null for open work, which takes no place in the calendar.
+    const slot = assignment.agreed_ends_at && {
+      startsAt: assignment.agreed_starts_at,
+      endsAt: assignment.agreed_ends_at,
+    };
+    if (
+      slot &&
+      !(await this.availability.evaluate(workerUserId, slot, 1)).isAvailable
+    ) {
       throw slotUnavailable("This slot is no longer available.");
     }
     const updated = await this.prisma.$transaction(
@@ -1406,24 +1448,24 @@ export class JobsService {
         await transaction.$executeRaw(
           Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${workerUserId}))`,
         );
-        const conflict = await transaction.assignment.findFirst({
-          where: {
-            id: { not: assignmentId },
-            worker_user_id: workerUserId,
-            status: AssignmentStatus.CONFIRMED,
-            agreed_starts_at: {
-              not: null,
-              lt: new Date(assignment.agreed_ends_at!.getTime() + 30 * 60_000),
+        const conflict =
+          slot &&
+          (await transaction.assignment.findFirst({
+            where: {
+              id: { not: assignmentId },
+              worker_user_id: workerUserId,
+              status: AssignmentStatus.CONFIRMED,
+              agreed_starts_at: {
+                not: null,
+                lt: new Date(slot.endsAt.getTime() + 30 * 60_000),
+              },
+              agreed_ends_at: {
+                not: null,
+                gt: new Date(slot.startsAt.getTime() - 30 * 60_000),
+              },
             },
-            agreed_ends_at: {
-              not: null,
-              gt: new Date(
-                assignment.agreed_starts_at!.getTime() - 30 * 60_000,
-              ),
-            },
-          },
-          select: { id: true },
-        });
+            select: { id: true },
+          }));
         if (conflict) {
           throw slotUnavailable("This slot is no longer available.");
         }
@@ -1463,7 +1505,7 @@ export class JobsService {
           workerUserId,
           agreedPricePoisha: result.agreed_price_poisha,
           agreedStartsAt: result.agreed_starts_at!,
-          agreedEndsAt: result.agreed_ends_at!,
+          agreedEndsAt: result.agreed_ends_at,
         });
         await transaction.job.update({
           where: { id: assignment.job_id },
@@ -1848,10 +1890,13 @@ export class JobsService {
    */
   private async assertNoShow(
     actor: CancellationActor,
-    assignment: { id: string; agreed_starts_at: Date | null },
+    assignment: { id: string; agreed_starts_at: Date | null; job: Job },
   ) {
     if (actor !== "customer")
       throw new ConflictException("Only the customer can report a no-show.");
+    // The worker chooses the hours, so there is no moment to miss.
+    if (isOpenWork(assignment.job))
+      throw new ConflictException("This work has no agreed start time.");
     if (
       !assignment.agreed_starts_at ||
       this.now().getTime() <
@@ -2031,6 +2076,7 @@ function validatePublishable(job: Job): void {
     throw new BadRequestException("Published jobs require 1–20 workers.");
   }
   assertSingleWorker(job.workers_required);
+  assertOpenWorkPublishable(job, new Date());
   if (job.starts_at && job.starts_at.getTime() < Date.now() + 30 * 60_000) {
     throw new BadRequestException(
       "A job must start at least 30 minutes from now.",
@@ -2063,7 +2109,8 @@ async function createContractSnapshot(
     workerUserId: string;
     agreedPricePoisha: bigint;
     agreedStartsAt: Date;
-    agreedEndsAt: Date;
+    /** Null for work without a time slot. */
+    agreedEndsAt: Date | null;
   },
 ) {
   const [feeSetting, cancellationSetting, identities, latestContract] =
@@ -2118,7 +2165,10 @@ async function createContractSnapshot(
     agreed: {
       pricePoisha: input.agreedPricePoisha.toString(),
       startsAt: input.agreedStartsAt.toISOString(),
-      endsAt: input.agreedEndsAt.toISOString(),
+      endsAt: input.agreedEndsAt?.toISOString() ?? null,
+      dueAt: input.job.due_at?.toISOString() ?? null,
+      daysPerWeek: input.job.days_per_week,
+      hoursPerDay: input.job.hours_per_day,
       currency: input.job.currency,
     },
     fee: {
