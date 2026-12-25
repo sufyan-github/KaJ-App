@@ -10,6 +10,7 @@ import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_error_state.dart';
 import '../../../../core/widgets/k_localized_text.dart';
+import '../../../../core/widgets/k_section_title.dart';
 import '../../../../core/widgets/on_return.dart';
 import '../../../../core/widgets/photo_banner.dart';
 import '../../../ai/presentation/ai_suggestions.dart';
@@ -30,6 +31,7 @@ import '../widgets/home_book_again.dart';
 import '../widgets/home_hub_widgets.dart';
 import '../widgets/home_mode_switch.dart';
 import '../widgets/home_notice_card.dart';
+import '../widgets/home_open_jobs.dart';
 import '../widgets/home_today.dart';
 import '../widgets/home_workers.dart';
 
@@ -63,6 +65,7 @@ class HomeScreen extends ConsumerWidget {
     final nearYou = areaId == null || areaName == null
         ? AppRoutes.editProfile
         : AppRoutes.jobsInArea(areaId: areaId, areaName: areaName);
+    final categories = ref.watch(categoryTreeProvider).valueOrNull ?? const [];
     final unreadNotifications = ref
         .watch(notificationsProvider)
         .maybeWhen(data: (inbox) => inbox.unreadCount, orElse: () => 0);
@@ -154,6 +157,20 @@ class HomeScreen extends ConsumerWidget {
                           label: 'কাজ অনুসন্ধান',
                           onTap: () => context.push(AppRoutes.jobs),
                         ),
+                        if (categories.isNotEmpty) ...[
+                          const SizedBox(height: KSpacing.lg),
+                          const KSectionTitle('কোন কাজ খুঁজছেন?'),
+                          const SizedBox(height: KSpacing.sm),
+                          CategoryGrid(
+                            categories: categories,
+                            onTap: (category) => context.push(
+                              AppRoutes.jobsForType(
+                                categoryId: category.id,
+                                categoryName: category.nameFor(language),
+                              ),
+                            ),
+                          ),
+                        ],
                       ] else ...[
                         HomeSearchBar(
                           label: 'কী সেবা লাগবে?',
@@ -165,17 +182,21 @@ class HomeScreen extends ConsumerWidget {
                           action: 'কাজ পোস্ট করুন',
                           onTap: () => context.push(AppRoutes.createJob),
                         ),
-                        const SizedBox(height: KSpacing.md),
-                        CategoryGrid(
-                          categories:
-                              ref.watch(categoryTreeProvider).valueOrNull ??
-                              const [],
-                          onTap: (category) =>
-                              context.push(AppRoutes.createJobOf(category.id)),
-                        ),
+                        if (categories.isNotEmpty) ...[
+                          const SizedBox(height: KSpacing.lg),
+                          const KSectionTitle('যেসব সেবা আছে'),
+                          const SizedBox(height: KSpacing.sm),
+                          CategoryGrid(
+                            categories: categories,
+                            onTap: (category) => context.push(
+                              AppRoutes.createJobOf(category.id),
+                            ),
+                          ),
+                        ],
                         const HomeComingUp(),
                         const HomeBookAgain(),
                         const HomeWorkers(),
+                        const HomeOpenJobs(),
                       ],
                       const SizedBox(height: 12),
                       HomeStatsRow(

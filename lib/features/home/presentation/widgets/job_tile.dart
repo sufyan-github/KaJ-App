@@ -13,9 +13,17 @@ import '../../domain/today_jobs.dart';
 
 /// One open job: what, where, when and how much.
 class JobTile extends ConsumerWidget {
-  const JobTile({required this.item, required this.onTap, super.key});
+  const JobTile({
+    required this.item,
+    required this.onTap,
+    this.showFit = true,
+    super.key,
+  });
 
   final TodayJob item;
+
+  /// Whether to say that it fits the person's own skills and time.
+  final bool showFit;
   final VoidCallback onTap;
 
   /// "Today, 4:00 PM" is quicker to read than a date.
@@ -73,8 +81,8 @@ class JobTile extends ConsumerWidget {
           ),
       ],
       checks: [
-        if (item.fitsSkill) 'দক্ষতা মেলে',
-        if (item.fitsTime ?? false) 'সময় মেলে',
+        if (showFit && item.fitsSkill) 'দক্ষতা মেলে',
+        if (showFit && (item.fitsTime ?? false)) 'সময় মেলে',
       ],
       onTap: onTap,
     );

@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:kaaj/core/routing/app_router.dart';
 import 'package:kaaj/core/routing/return_to.dart';
 import 'package:kaaj/core/theme/app_theme.dart';
+import 'package:kaaj/core/widgets/k_primary_button.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/browse/browse_screen.dart';
+import 'package:kaaj/features/browse/feature_preview.dart';
 import 'package:kaaj/features/catalog/domain/entities/catalog_category.dart';
 import 'package:kaaj/features/catalog/presentation/controllers/catalog_providers.dart';
 import 'package:kaaj/features/onboarding/domain/onboarding_state.dart';
@@ -178,6 +180,70 @@ void main() {
     expect(find.text('LOGIN'), findsOneWidget);
     expect(app.container.read(returnToProvider).take(), AppRoutes.createJob);
   });
+
+  testWidgets('"find work" goes to the jobs, "find a worker" to a sign-up', (
+    tester,
+  ) async {
+    final app = await _pump(tester, _api());
+    final before = tester.getTopLeft(find.text('Jobs open now')).dy;
+    await tester.tap(find.byKey(const ValueKey('browse-find-work')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Jobs open now')).dy,
+      lessThanOrEqualTo(before),
+    );
+    expect(find.text('Sign up with your number'), findsNothing);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('browse-find-people')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('browse-find-people')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign up with your number'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(returnToProvider).take(), AppRoutes.workers);
+  });
+
+  testWidgets('every feature can be looked into, marked as a sample', (
+    tester,
+  ) async {
+    final app = await _pump(tester, _api());
+    for (final feature in GuestFeature.values) {
+      final tile = find.byKey(ValueKey('guest-feature-${feature.name}'));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.text('A sample, not real data'), findsOneWidget);
+      expect(find.textContaining('Tk 2.78 a day'), findsOneWidget);
+      if (feature == GuestFeature.diary) {
+        expect(find.text('৳8,400'), findsOneWidget);
+      }
+      if (feature != GuestFeature.values.last) {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    }
+    await tester.tap(find.byType(KPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.text('REG'), findsOneWidget);
+    expect(app.container.read(returnToProvider).take(), AppRoutes.training);
+  });
+
+  for (final feature in GuestFeature.values) {
+    testWidgets('the ${feature.name} sample fits large Bangla text', (
+      tester,
+    ) async {
+      await _pump(tester, _api(), locale: const Locale('bn'), textScale: 2);
+      final tile = find.byKey(ValueKey('guest-feature-${feature.name}'));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('fits large Bangla text on a small phone', (tester) async {
     await _pump(tester, _api(), locale: const Locale('bn'), textScale: 2);

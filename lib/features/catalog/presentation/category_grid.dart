@@ -4,7 +4,15 @@ import '../../../core/theme/app_theme.dart';
 import '../domain/entities/catalog_category.dart';
 import 'category_icon.dart';
 
-/// The services as coloured pictures, four to a row.
+/// How many tiles to put in a row so that the rows come out as even as they
+/// can: eleven where eight fit are six and five, not eight and three.
+int evenColumns(int count, int fitting) {
+  if (count <= fitting) return fitting;
+  final rows = (count / fitting).ceil();
+  return (count / rows).ceil();
+}
+
+/// The services as coloured pictures, four to a row on a phone.
 class CategoryGrid extends StatelessWidget {
   const CategoryGrid({
     required this.categories,
@@ -25,12 +33,15 @@ class CategoryGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        final columns = (constraints.maxWidth / (78 * scale)).floor().clamp(
+        final fitting = (constraints.maxWidth / (78 * scale)).floor().clamp(
           2,
           sorted.length > 4 && constraints.maxWidth >= 600 ? 8 : 4,
         );
+        final columns = evenColumns(sorted.length, fitting);
         final width = constraints.maxWidth / columns;
         return Wrap(
+          // A last row that is not full stands in the middle.
+          alignment: WrapAlignment.center,
           runSpacing: 12,
           children: [
             for (final category in sorted)

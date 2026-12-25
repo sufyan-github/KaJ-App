@@ -14,14 +14,15 @@ import '../../core/widgets/k_localized_text.dart';
 import '../../core/widgets/k_primary_button.dart';
 import '../../core/widgets/language_menu.dart';
 import '../../core/widgets/load_more.dart';
-import '../../core/widgets/photo_banner.dart';
 import '../catalog/domain/entities/catalog_category.dart';
 import '../catalog/presentation/category_grid.dart';
 import '../catalog/presentation/controllers/catalog_providers.dart';
 import '../home/domain/today_jobs.dart';
 import '../home/presentation/widgets/home_hub_widgets.dart' show HomeSearchBar;
 import '../home/presentation/widgets/job_tile.dart';
+import 'browse_hero.dart';
 import 'browse_providers.dart';
+import 'feature_preview.dart';
 
 /// Home for a guest: services, open jobs and courses to look at.
 /// Going further asks for a sign-up and then comes back to the same thing.
@@ -34,6 +35,7 @@ class BrowseScreen extends ConsumerStatefulWidget {
 
 class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   final _more = MorePages<TodayJob>();
+  final _jobsKey = GlobalKey();
   String? _categoryId;
 
   Future<void> _refresh() async {
@@ -106,75 +108,78 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
             constraints: const BoxConstraints(maxWidth: 640),
             child: RefreshIndicator(
               onRefresh: _refresh,
-              child: ListView(
+              // Built whole, so "find work" can move to the jobs below.
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(KSpacing.md),
-                children: [
-                  HomeSearchBar(label: 'কী সেবা লাগবে?', onTap: _askSearch),
-                  const SizedBox(height: 14),
-                  PhotoBanner(
-                    title: 'ঘরের কাজ, ভরসার মানুষ',
-                    action: 'কাজ পোস্ট করুন',
-                    onTap: _askPost,
-                  ),
-                  if (categories.isNotEmpty) ...[
-                    _heading('যেসব সেবা আছে'),
-                    CategoryGrid(
-                      categories: categories,
-                      selectedId: _categoryId,
-                      // A second tap shows all jobs again.
-                      onTap: (category) => setState(
-                        () => _categoryId = _categoryId == category.id
-                            ? null
-                            : category.id,
-                      ),
-                    ),
-                  ],
-                  ...jobs.when(
-                    skipLoadingOnRefresh: true,
-                    loading: () => [
-                      _heading('এখন যেসব কাজ খোলা'),
-                      const KTilePlaceholder(),
-                      const SizedBox(height: KSpacing.sm),
-                      const KTilePlaceholder(),
-                    ],
-                    error: (error, _) => [
-                      const SizedBox(height: KSpacing.md),
-                      KErrorMessage(failure: ErrorMapper.from(error)),
-                      TextButton(
-                        onPressed: _refresh,
-                        child: const KLocalizedText('আবার চেষ্টা করুন'),
-                      ),
-                    ],
-                    data: _jobs,
-                  ),
-                  if (courses.isNotEmpty) ...[
-                    _heading('শিখুন'),
-                    for (final course in courses)
-                      KFactTile(
-                        key: ValueKey('browse-course-${course.id}'),
-                        icon: Icons.school_outlined,
-                        title: language == 'en'
-                            ? course.titleEn
-                            : course.titleBn,
-                        facts: [
-                          (
-                            icon: Icons.schedule_rounded,
-                            text:
-                                '${KFormat.count(context, course.minutes)} '
-                                '${language == 'en' ? 'min' : 'মিনিট'}',
-                          ),
-                        ],
-                        onTap: () => _askToSignUp(
-                          title: 'কোর্সটা করতে চান?',
-                          body:
-                              'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
-                          returnTo: AppRoutes.trainingCourse(course.id),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    BrowseHero(onFindWork: _findWork, onFindPeople: _askPeople),
+                    const SizedBox(height: 14),
+                    HomeSearchBar(label: 'কী সেবা লাগবে?', onTap: _askSearch),
+                    if (categories.isNotEmpty) ...[
+                      _heading('যেসব সেবা আছে'),
+                      CategoryGrid(
+                        categories: categories,
+                        selectedId: _categoryId,
+                        // A second tap shows all jobs again.
+                        onTap: (category) => setState(
+                          () => _categoryId = _categoryId == category.id
+                              ? null
+                              : category.id,
                         ),
                       ),
+                    ],
+                    ...jobs.when(
+                      skipLoadingOnRefresh: true,
+                      loading: () => [
+                        _heading('এখন যেসব কাজ খোলা'),
+                        const KTilePlaceholder(),
+                        const SizedBox(height: KSpacing.sm),
+                        const KTilePlaceholder(),
+                      ],
+                      error: (error, _) => [
+                        const SizedBox(height: KSpacing.md),
+                        KErrorMessage(failure: ErrorMapper.from(error)),
+                        TextButton(
+                          onPressed: _refresh,
+                          child: const KLocalizedText('আবার চেষ্টা করুন'),
+                        ),
+                      ],
+                      data: _jobs,
+                    ),
+                    if (courses.isNotEmpty) ...[
+                      _heading('শিখুন'),
+                      for (final course in courses)
+                        KFactTile(
+                          key: ValueKey('browse-course-${course.id}'),
+                          icon: Icons.school_outlined,
+                          title: language == 'en'
+                              ? course.titleEn
+                              : course.titleBn,
+                          facts: [
+                            (
+                              icon: Icons.schedule_rounded,
+                              text:
+                                  '${KFormat.count(context, course.minutes)} '
+                                  '${language == 'en' ? 'min' : 'মিনিট'}',
+                            ),
+                          ],
+                          onTap: () => _askToSignUp(
+                            title: 'কোর্সটা করতে চান?',
+                            body:
+                                'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
+                            returnTo: AppRoutes.trainingCourse(course.id),
+                          ),
+                        ),
+                    ],
+                    _heading('সাইন আপ করলে যা পাবেন'),
+                    GuestFeatureGrid(onOpen: _preview),
+                    _heading('KAAJ যেভাবে চলে'),
+                    const _HowItWorks(),
                   ],
-                  _heading('KAAJ যেভাবে চলে'),
-                  const _HowItWorks(),
-                ],
+                ),
               ),
             ),
           ),
@@ -204,6 +209,32 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     body: 'সাইন আপ শেষ হলে খোঁজার পেজে চলে যাবেন।',
     returnTo: AppRoutes.explore,
   );
+
+  void _askPeople() => _askToSignUp(
+    title: 'কাজের মানুষ খুঁজবেন?',
+    body: 'সাইন আপ শেষ হলে কাজের মানুষের তালিকায় চলে যাবেন।',
+    returnTo: AppRoutes.workers,
+  );
+
+  /// To the open jobs on this page; to a sign-up when there are none to show.
+  void _findWork() {
+    final jobs = _jobsKey.currentContext;
+    if (jobs == null) return _askSearch();
+    Scrollable.ensureVisible(
+      jobs,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
+  }
+
+  Future<void> _preview(GuestFeature feature) async {
+    final wanted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => FeaturePreviewScreen(feature: feature)),
+    );
+    if (wanted != true || !mounted) return;
+    ref.read(returnToProvider).remember(feature.route);
+    await context.push(AppRoutes.register);
+  }
 
   void _askLearn() => _askToSignUp(
     title: 'কিছু শিখতে চান?',
@@ -237,7 +268,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       ];
     }
     return [
-      _heading('এখন যেসব কাজ খোলা'),
+      KeyedSubtree(key: _jobsKey, child: _heading('এখন যেসব কাজ খোলা')),
       for (final item in items)
         JobTile(
           item: item,
@@ -413,6 +444,8 @@ class _SignUpSheet extends StatelessWidget {
             label: KaajLocalizations.text(context, 'নম্বর দিয়ে সাইন আপ'),
             onPressed: () => Navigator.pop(context, AppRoutes.register),
           ),
+          const SizedBox(height: KSpacing.xs),
+          const SignUpPrice(),
           const SizedBox(height: KSpacing.sm),
           OutlinedButton(
             onPressed: () => Navigator.pop(context, AppRoutes.phone),
