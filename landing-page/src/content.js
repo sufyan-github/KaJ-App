@@ -28,7 +28,7 @@ export const copy = {
     heroBody: 'রাজশাহীর কাজ আর কাজের মানুষ, দুটোই KAAJ-এ। আগে ঘুরে দেখুন, পছন্দ হলে সাইন আপ করুন।',
     openBrowser: 'ব্রাউজারে খুলুন', getAndroid: 'Android অ্যাপ নামান',
     heroNote: 'সাইন আপ ছাড়াই খোলা কাজগুলো দেখা যায়',
-    phoneAlt: 'KAAJ অ্যাপে রাজশাহীর খোলা কাজের তালিকা। কাজগুলো উদাহরণ।',
+    phoneAlt: 'KAAJ অ্যাপের হোম: সার্চ, কাজ পোস্ট করার বোতাম আর আট ধরনের সেবা।',
 
     findTitle: 'কাজ খুঁজছেন', hireTitle: 'কাজ করাবেন',
     findSteps: ['এলাকা আর দক্ষতা দিন', 'পরিচয় যাচাই করে নিজের দামে আবেদন করুন', 'কাজ করে হাতে হাতে টাকা নিন'],
@@ -79,7 +79,7 @@ export const copy = {
     heroBody: 'Jobs and workers in Rajshahi, both on KAAJ. Look around first and sign up if you like it.',
     openBrowser: 'Open in browser', getAndroid: 'Get the Android app',
     heroNote: 'You can see open jobs without signing up',
-    phoneAlt: 'The KAAJ app showing open jobs in Rajshahi. The jobs are examples.',
+    phoneAlt: 'The home screen of the KAAJ app: search, a button to post a job, and eight kinds of service.',
 
     findTitle: 'Looking for work', hireTitle: 'Hiring someone',
     findSteps: ['Set your area and skills', 'Verify your identity and apply at your own price', 'Do the job and get paid in cash'],

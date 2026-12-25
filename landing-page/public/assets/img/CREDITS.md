@@ -3,7 +3,7 @@
 Real photographs (no people in frame), cropped and exported to WebP for the landing page.
 The AI-generated originals in `public/assets/` are kept but no longer used. The photos below are kept but
 not shown on the current page either, except in the OG image; `app-bn.webp` and `app-en.webp` are
-screenshots of the app with sample jobs.
+screenshots of the app.
 
 | Files | Subject | Source page | Photographer | Licence |
 | --- | --- | --- | --- | --- |
