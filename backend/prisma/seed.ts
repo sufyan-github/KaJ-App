@@ -46,6 +46,7 @@ const featureFlagsOn = [
   "learn_module_enabled",
   "community_module_enabled",
   "ai_features_enabled",
+  "homemade_enabled",
 ] as const;
 
 const configSettings = [
@@ -371,6 +372,8 @@ async function seed() {
       "WORKER_DISCOVERY",
       "WORKER_HIRING",
       "WORK_DIARY",
+      "HOMEMADE_SELLING",
+      "HOMEMADE_ORDERING",
     ],
     is_active: true,
     sort_order: 0,

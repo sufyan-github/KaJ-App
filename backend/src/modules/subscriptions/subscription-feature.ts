@@ -12,6 +12,8 @@ export const SubscriptionFeatures = {
   workerDiscovery: "WORKER_DISCOVERY",
   workerHiring: "WORKER_HIRING",
   workDiary: "WORK_DIARY",
+  homemadeSelling: "HOMEMADE_SELLING",
+  homemadeOrdering: "HOMEMADE_ORDERING",
 } as const;
 
 /**

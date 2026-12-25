@@ -31,6 +31,7 @@ export const FeatureSwitches = {
   learn: "learn_module_enabled",
   community: "community_module_enabled",
   ai: "ai_features_enabled",
+  homemade: "homemade_enabled",
 } as const;
 
 export type FeatureSwitchKey =
@@ -86,6 +87,8 @@ export const FEATURE_SWITCHES: readonly FeatureSwitchDefinition[] = [
     defaultOn: true,
     supportsRollout: true,
   }),
+  // Two people use it together, so it is on for all or for none.
+  define(FeatureSwitches.homemade, "MODULES", { defaultOn: true }),
 ];
 
 export const featureSwitch = (key: string) =>

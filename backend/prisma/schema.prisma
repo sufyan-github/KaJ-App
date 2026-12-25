@@ -642,6 +642,10 @@ model User {
   saved_searches                    SavedSearch[]
   work_diary_entries                WorkDiaryEntry[]
   work_card                         WorkCard?
+  homemade_shop                     HomemadeShop?
+  homemade_products                 HomemadeProduct[]
+  homemade_orders_placed            HomemadeOrder[]             @relation("HomemadeBuyer")
+  homemade_orders_received          HomemadeOrder[]             @relation("HomemadeSeller")
   subscription_activity             SubscriptionActivity?
   favorites                         Favorite[]                  @relation("FavoriteOwner")
   favorited_by                      Favorite[]                  @relation("FavoriteTarget")
@@ -1464,6 +1468,7 @@ model Location {
   service_areas     ServiceArea[]
   jobs              Job[]
   community_groups  CommunityGroup[]
+  homemade_products HomemadeProduct[]
 
   @@unique([parent_id, type, name_en])
   @@index([parent_id, type, is_active])
@@ -2074,23 +2079,24 @@ model Review {
 }
 
 model Conversation {
-  id            String                    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
-  job_id        String?                   @db.Uuid
+  id             String                    @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  job_id         String?                   @db.Uuid
   /// P3.3: DIRECT (two people) or GROUP (many: idea rooms, session chats,
   /// community groups). A group's members follow its subject.
-  kind          ConversationKind          @default(DIRECT)
-  title         String?
-  subject_type  String?
-  subject_id    String?                   @db.Uuid
-  scope_key     String                    @unique
-  created_at    DateTime                  @default(now())
-  updated_at    DateTime                  @updatedAt
-  deleted_at    DateTime?
-  job           Job?                      @relation(fields: [job_id], references: [id], onDelete: SetNull)
-  participants  ConversationParticipant[]
-  messages      Message[]
-  collaboration CollaborationRequest?
-  introduction  IntroductionRequest?
+  kind           ConversationKind          @default(DIRECT)
+  title          String?
+  subject_type   String?
+  subject_id     String?                   @db.Uuid
+  scope_key      String                    @unique
+  created_at     DateTime                  @default(now())
+  updated_at     DateTime                  @updatedAt
+  deleted_at     DateTime?
+  job            Job?                      @relation(fields: [job_id], references: [id], onDelete: SetNull)
+  participants   ConversationParticipant[]
+  messages       Message[]
+  collaboration  CollaborationRequest?
+  introduction   IntroductionRequest?
+  homemade_order HomemadeOrder?
 
   @@index([job_id])
   @@index([subject_type, subject_id])
@@ -2211,6 +2217,8 @@ model Document {
   verification_links VerificationDocument[]
   dispute_evidence   DisputeEvidence[]
   portfolio_item     PortfolioItem?
+  homemade_photo     HomemadeProductPhoto?
+  homemade_wish      HomemadeOrderPhoto?
 
   @@index([user_id, kind])
   @@map("documents")
@@ -2850,4 +2858,162 @@ model AiUsageLog {
   @@index([feature, created_at(sort: Desc)])
   @@index([created_at])
   @@map("ai_usage_logs")
+}
+
+enum HomemadeFulfilment {
+  PICKUP
+  DELIVERY
+}
+
+/// REQUESTED (buyer) -> OFFERED (seller's price and day) -> CONFIRMED (buyer
+/// agrees) -> READY -> RECEIVED; or DECLINED / CANCELLED on the way.
+enum HomemadeOrderStatus {
+  REQUESTED
+  OFFERED
+  CONFIRMED
+  READY
+  RECEIVED
+  DECLINED
+  CANCELLED
+}
+
+/// What people make at home: quilts, pickles, cakes. Set by an admin.
+model HomemadeKind {
+  id         String            @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  slug       String            @unique
+  name_en    String
+  name_bn    String
+  icon       String?
+  /// Units a price can be for, in Bangla as shown: "পিস", "কেজি".
+  units      String[]          @default([])
+  /// Asked with every order: [{id, labelBn, labelEn, type, options, required}].
+  questions  Json              @default("[]")
+  sort_order Int               @default(0)
+  is_active  Boolean           @default(true)
+  created_at DateTime          @default(now())
+  updated_at DateTime          @updatedAt
+  products   HomemadeProduct[]
+
+  @@map("homemade_kinds")
+}
+
+/// One seller's own choices; exists once they saved any.
+model HomemadeShop {
+  user_id           String    @id @db.Uuid
+  about             String?
+  /// Only women with a verified identity can order.
+  women_buyers_only Boolean   @default(false)
+  /// No new orders up to and including this day.
+  paused_until      DateTime? @db.Date
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+  user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("homemade_shops")
+}
+
+model HomemadeProduct {
+  id               String                 @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  seller_user_id   String                 @db.Uuid
+  kind_id          String                 @db.Uuid
+  /// The seller's area; never an address.
+  location_id      String                 @db.Uuid
+  title            String
+  description      String?
+  price_poisha     BigInt
+  unit             String
+  /// Days one order usually takes.
+  days_needed      Int
+  /// How many the seller can make in a month; null when it doesn't matter.
+  monthly_capacity Int?
+  can_pickup       Boolean                @default(true)
+  can_deliver      Boolean                @default(false)
+  is_active        Boolean                @default(true)
+  hidden_at        DateTime?
+  hidden_reason    String?
+  deleted_at       DateTime?
+  created_at       DateTime               @default(now())
+  updated_at       DateTime               @updatedAt
+  seller           User                   @relation(fields: [seller_user_id], references: [id], onDelete: Cascade)
+  kind             HomemadeKind           @relation(fields: [kind_id], references: [id], onDelete: Restrict)
+  location         Location               @relation(fields: [location_id], references: [id], onDelete: Restrict)
+  photos           HomemadeProductPhoto[]
+  orders           HomemadeOrder[]
+
+  @@index([seller_user_id])
+  @@index([kind_id, created_at(sort: Desc)])
+  @@index([location_id])
+  @@map("homemade_products")
+}
+
+model HomemadeProductPhoto {
+  id          String          @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  product_id  String          @db.Uuid
+  document_id String          @unique @db.Uuid
+  sort_order  Int             @default(0)
+  product     HomemadeProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  document    Document        @relation(fields: [document_id], references: [id], onDelete: Restrict)
+
+  @@index([product_id, sort_order])
+  @@map("homemade_product_photos")
+}
+
+model HomemadeOrder {
+  id                 String               @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  /// What people say on the phone: "order 1042".
+  number             Int                  @unique @default(autoincrement())
+  product_id         String               @db.Uuid
+  buyer_user_id      String               @db.Uuid
+  seller_user_id     String               @db.Uuid
+  /// As they were when ordered; the product can change afterwards.
+  product_title      String
+  unit               String
+  unit_price_poisha  BigInt
+  quantity           Int
+  needed_by          DateTime             @db.Date
+  wishes             String?
+  /// [{labelBn, labelEn, value}]
+  answers            Json                 @default("[]")
+  fulfilment         HomemadeFulfilment
+  status             HomemadeOrderStatus  @default(REQUESTED)
+  /// The seller's offer: the whole price and the day it will be ready.
+  offer_total_poisha BigInt?
+  offer_ready_by     DateTime?            @db.Date
+  offer_note         String?
+  conversation_id    String?              @unique @db.Uuid
+  closed_by_user_id  String?              @db.Uuid
+  close_reason       String?
+  offered_at         DateTime?
+  confirmed_at       DateTime?
+  ready_at           DateTime?
+  received_at        DateTime?
+  closed_at          DateTime?
+  rating             Int?
+  review             String?
+  reviewed_at        DateTime?
+  created_at         DateTime             @default(now())
+  updated_at         DateTime             @updatedAt
+  product            HomemadeProduct      @relation(fields: [product_id], references: [id], onDelete: Restrict)
+  buyer              User                 @relation("HomemadeBuyer", fields: [buyer_user_id], references: [id], onDelete: Cascade)
+  seller             User                 @relation("HomemadeSeller", fields: [seller_user_id], references: [id], onDelete: Cascade)
+  conversation       Conversation?        @relation(fields: [conversation_id], references: [id], onDelete: SetNull)
+  photos             HomemadeOrderPhoto[]
+
+  @@index([buyer_user_id, created_at(sort: Desc)])
+  @@index([seller_user_id, status, created_at(sort: Desc)])
+  @@index([product_id, status])
+  @@map("homemade_orders")
+}
+
+/// Pictures of what the buyer has in mind.
+model HomemadeOrderPhoto {
+  id          String        @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  order_id    String        @db.Uuid
+  document_id String        @unique @db.Uuid
+  sort_order  Int           @default(0)
+  order       HomemadeOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  document    Document      @relation(fields: [document_id], references: [id], onDelete: Restrict)
+
+  @@index([order_id, sort_order])
+  @@map("homemade_order_photos")
 }

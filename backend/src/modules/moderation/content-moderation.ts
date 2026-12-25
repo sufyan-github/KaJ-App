@@ -13,6 +13,7 @@ export const CONTENT_TARGET_TYPES = [
   "INTRODUCTION",
   "SESSION",
   "GROUP",
+  "HOMEMADE_PRODUCT",
 ] as const;
 export type ContentTargetType = (typeof CONTENT_TARGET_TYPES)[number];
 
@@ -123,6 +124,16 @@ export async function setContentHidden(
         .catch(notFound);
       return { ownerUserId: group.created_by_user_id, title: group.name };
     }
+    case "HOMEMADE_PRODUCT": {
+      const product = await transaction.homemadeProduct
+        .update({
+          where: { id },
+          data: { hidden_at: at, hidden_reason: why },
+          select: { seller_user_id: true, title: true },
+        })
+        .catch(notFound);
+      return { ownerUserId: product.seller_user_id, title: product.title };
+    }
     case "SESSION": {
       const session = await transaction.session
         .update({
@@ -155,6 +166,7 @@ export async function describeContent(
     | "businessIdea"
     | "ideaRole"
     | "collaborationRequest"
+  | "homemadeProduct"
     | "introductionRequest"
     | "session"
     | "communityGroup"
@@ -248,6 +260,22 @@ export async function describeContent(
       return row
         ? {
             title: row.name,
+            status: row.deleted_at
+              ? "DELETED"
+              : row.hidden_at
+                ? "HIDDEN"
+                : "VISIBLE",
+          }
+        : null;
+    }
+    case "HOMEMADE_PRODUCT": {
+      const row = await prisma.homemadeProduct.findUnique({
+        where: { id },
+        select: { title: true, hidden_at: true, deleted_at: true },
+      });
+      return row
+        ? {
+            title: row.title,
             status: row.deleted_at
               ? "DELETED"
               : row.hidden_at

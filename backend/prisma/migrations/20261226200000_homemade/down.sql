@@ -1,0 +1,11 @@
+UPDATE "subscription_plans" SET "feature_keys" = array_remove(array_remove("feature_keys", 'HOMEMADE_SELLING'), 'HOMEMADE_ORDERING');
+DELETE FROM "subscription_access_rules" WHERE "feature_key" IN ('HOMEMADE_SELLING', 'HOMEMADE_ORDERING');
+DELETE FROM "feature_flags" WHERE "key" = 'homemade_enabled';
+DROP TABLE "homemade_order_photos";
+DROP TABLE "homemade_orders";
+DROP TABLE "homemade_product_photos";
+DROP TABLE "homemade_products";
+DROP TABLE "homemade_shops";
+DROP TABLE "homemade_kinds";
+DROP TYPE "HomemadeOrderStatus";
+DROP TYPE "HomemadeFulfilment";

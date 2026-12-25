@@ -1,5 +1,8 @@
 import { EngagementService } from "../safety/engagement.service";
-import { cancelHostedSessions } from "../safety/account-cascade";
+import {
+  cancelHomemadeOrders,
+  cancelHostedSessions,
+} from "../safety/account-cascade";
 import { assertMayActOnAccount } from "../admin-auth/staff-accounts";
 import { visibleDisplayName } from "../users/public-profile.projection";
 import {
@@ -741,12 +744,14 @@ export class ModerationService {
     if (
       input.action === ModerationLevel.SUSPEND ||
       input.action === ModerationLevel.BAN
-    )
+    ) {
       await cancelHostedSessions(
         this.prisma,
         userId,
         "The host is no longer available.",
       );
+      await cancelHomemadeOrders(this.prisma, userId, "Account unavailable.");
+    }
     return {
       id: userId,
       reportId: report?.id ?? null,
@@ -934,6 +939,30 @@ export class ModerationService {
       return introduction.requester_user_id === reporterUserId
         ? introduction.target_user_id
         : introduction.requester_user_id;
+    }
+    if (targetType === "HOMEMADE_PRODUCT") {
+      const product = await this.prisma.homemadeProduct.findFirst({
+        where: { id: targetId, deleted_at: null, hidden_at: null },
+        select: { seller_user_id: true },
+      });
+      if (!product) throw new NotFoundException();
+      return product.seller_user_id;
+    }
+    if (targetType === "HOMEMADE_ORDER") {
+      const order = await this.prisma.homemadeOrder.findFirst({
+        where: {
+          id: targetId,
+          OR: [
+            { buyer_user_id: reporterUserId },
+            { seller_user_id: reporterUserId },
+          ],
+        },
+        select: { buyer_user_id: true, seller_user_id: true },
+      });
+      if (!order) throw new NotFoundException();
+      return order.buyer_user_id === reporterUserId
+        ? order.seller_user_id
+        : order.buyer_user_id;
     }
     if (targetType === "COLLABORATION_REQUEST") {
       const request = await this.prisma.collaborationRequest.findFirst({

@@ -30,6 +30,8 @@ export const REPORT_TARGET_TYPES = [
   "INTRODUCTION",
   "SESSION",
   "GROUP",
+  "HOMEMADE_PRODUCT",
+  "HOMEMADE_ORDER",
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 

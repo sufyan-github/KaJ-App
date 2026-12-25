@@ -118,6 +118,42 @@ export const ENGLISH_BY_TYPE: Record<string, { title: string; body: string }> =
       title: "New group message",
       body: "There is a new message in a group chat.",
     },
+    HOMEMADE_ORDER_CANCELLED: {
+      title: "Order cancelled",
+      body: "A home-made order was cancelled. Open it to see why.",
+    },
+    HOMEMADE_ORDER_CONFIRMED: {
+      title: "Order confirmed",
+      body: "The buyer agreed to your price. You can start making it.",
+    },
+    HOMEMADE_ORDER_DECLINED: {
+      title: "Not this time",
+      body: "The seller can't take this order. Look at similar products.",
+    },
+    HOMEMADE_ORDER_HANDED_OVER: {
+      title: "Order finished",
+      body: "The seller says you have it. Report the order if you don't.",
+    },
+    HOMEMADE_ORDER_NEW: {
+      title: "New order",
+      body: "Someone wants something you make. Answer with a price and a day.",
+    },
+    HOMEMADE_ORDER_OFFERED: {
+      title: "The seller said yes",
+      body: "See the price and the day, and agree if they suit you.",
+    },
+    HOMEMADE_ORDER_READY: {
+      title: "Your order is ready",
+      body: "Check it when you get it, then pay the seller.",
+    },
+    HOMEMADE_ORDER_RECEIVED: {
+      title: "The buyer has it",
+      body: "The order is finished and is in your work diary.",
+    },
+    HOMEMADE_ORDER_REVIEWED: {
+      title: "New review",
+      body: "A buyer reviewed something you made.",
+    },
     IDEA_ACCESS_APPROVED: {
       title: "Idea access approved",
       body: "You can now see the full idea.",
@@ -290,6 +326,7 @@ const TARGET: Record<string, { bn: string; en: string }> = {
   INTRODUCTION: { bn: "পরিচয়ের অনুরোধ", en: "introduction" },
   BUSINESS: { bn: "ব্যবসা", en: "business" },
   BUSINESS_OFFERING: { bn: "অফার", en: "offering" },
+  HOMEMADE_PRODUCT: { bn: "পণ্য", en: "product" },
   IDEA: { bn: "আইডিয়া", en: "idea" },
   IDEA_ROLE: { bn: "আইডিয়ার ভূমিকা", en: "idea role" },
   COLLABORATION_REQUEST: {

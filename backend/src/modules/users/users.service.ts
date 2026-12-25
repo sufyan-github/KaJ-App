@@ -9,7 +9,10 @@ import { PrismaService } from "../../infra/prisma/prisma.service";
 import { CursorQueryDto } from "../../common/api/cursor-query.dto";
 import { activateRoleMode } from "./role-modes";
 import { ensureOwnedBusiness } from "../business/business-bootstrap";
-import { cancelHostedSessions } from "../safety/account-cascade";
+import {
+  cancelHomemadeOrders,
+  cancelHostedSessions,
+} from "../safety/account-cascade";
 import { mentorErrors } from "../mentors/mentor.errors";
 import { UpdatePrivacyDto } from "./dto/update-privacy.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
@@ -199,6 +202,7 @@ export class UsersService {
       userId,
       "The host is no longer available.",
     );
+    await cancelHomemadeOrders(this.prisma, userId, "Account closed.");
     return {
       status: "PENDING_DELETION",
       requestedAt: requestedAt.toISOString(),

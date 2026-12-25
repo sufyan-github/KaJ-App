@@ -74,6 +74,7 @@ import { AiModule } from "./modules/ai/ai.module";
 import { BrowseModule } from "./modules/browse/browse.module";
 import { WorkCardModule } from "./modules/work-card/work-card.module";
 import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
+import { HomemadeModule } from "./modules/homemade/homemade.module";
 
 @Module({
   imports: [
@@ -126,6 +127,7 @@ import { WorkDiaryModule } from "./modules/work-diary/work-diary.module";
     WorkCardModule,
     BrowseModule,
     WorkDiaryModule,
+    HomemadeModule,
     UserRateLimitModule,
   ],
   providers: [

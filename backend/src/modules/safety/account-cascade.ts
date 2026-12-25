@@ -1,4 +1,5 @@
 import {
+  HomemadeOrderStatus,
   Prisma,
   PrismaClient,
   SessionParticipantStatus,
@@ -78,4 +79,66 @@ export async function cancelHostedSessions(
     });
   }
   return sessions.map((session) => session.id);
+}
+
+/**
+ * The same for home-made orders still going on, whichever side the person
+ * is on: they are cancelled and the other side is told. Returns their ids.
+ */
+export async function cancelHomemadeOrders(
+  prisma: PrismaClient,
+  userId: string,
+  reason: string,
+): Promise<string[]> {
+  const open = {
+    status: {
+      in: [
+        HomemadeOrderStatus.REQUESTED,
+        HomemadeOrderStatus.OFFERED,
+        HomemadeOrderStatus.CONFIRMED,
+        HomemadeOrderStatus.READY,
+      ],
+    },
+  };
+  const orders = await prisma.homemadeOrder.findMany({
+    where: {
+      ...open,
+      OR: [{ buyer_user_id: userId }, { seller_user_id: userId }],
+    },
+    select: {
+      id: true,
+      product_title: true,
+      buyer_user_id: true,
+      seller_user_id: true,
+    },
+  });
+  const cancelled: string[] = [];
+  for (const order of orders) {
+    const changed = await prisma.homemadeOrder.updateMany({
+      where: { id: order.id, ...open },
+      data: {
+        status: HomemadeOrderStatus.CANCELLED,
+        closed_at: new Date(),
+        close_reason: reason,
+      },
+    });
+    if (changed.count !== 1) continue;
+    cancelled.push(order.id);
+    await prisma.notification.create({
+      data: {
+        user_id:
+          order.buyer_user_id === userId
+            ? order.seller_user_id
+            : order.buyer_user_id,
+        type: "HOMEMADE_ORDER_CANCELLED",
+        title_key: "অর্ডার বাতিল হয়েছে",
+        body_key: `${order.product_title}: অপর পক্ষকে এখন আর পাওয়া যাচ্ছে না।`,
+        payload_json: {
+          route: `/homemade/orders/${order.id}`,
+          orderId: order.id,
+        },
+      },
+    });
+  }
+  return cancelled;
 }

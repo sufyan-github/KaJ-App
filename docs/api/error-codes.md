@@ -235,3 +235,20 @@ Routes and order of checks: [ai.md](ai.md).
 | 403  | `BUSINESS_OWNER_REQUIRED`      | `error.business.owner_required`                  | Only an owner can do this.                                                                                                                          | শুধু মালিক এটি করতে পারেন।                                            |
 
 Admin sign-in (console only): `ADMIN_CREDENTIALS_INVALID` 401 (email or password incorrect), `ADMIN_CHALLENGE_INVALID` 401 (challenge invalid or expired), `ADMIN_TOTP_INVALID` 401 (code incorrect), `ADMIN_SESSION_INVALID` 401 (session expired), `ADMIN_LOGIN_RATE_LIMITED` 429, `STAFF_STATE_CONFLICT` 409 (R5 staff management; see the staff section).
+
+## Home-made products
+
+| HTTP | Code                         | messageKey                               | English                                                              | বাংলা                                                         |
+| ---- | ---------------------------- | ---------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 409  | `AREA_REQUIRED`              | `error.homemade.area_required`           | Set your area before offering a product.                             | পণ্য দেওয়ার আগে আপনার এলাকা দিন।                             |
+| 409  | `HOMEMADE_PRODUCT_LIMIT`     | `error.homemade.product_limit`           | A shop can have at most 50 products.                                 | এক দোকানে সর্বোচ্চ ৫০টা পণ্য রাখা যায়।                       |
+| 400  | `HOMEMADE_PHOTO_UNAVAILABLE` | `error.homemade.photo_unavailable`       | One of the photos can't be used. Upload it again.                    | একটা ছবি ব্যবহার করা যাচ্ছে না। আবার আপলোড করুন।              |
+| 400  | `HOMEMADE_ANSWER_REQUIRED`   | `error.homemade.answer_required`         | Answer the question before ordering. `field`: answers.<question id>. | অর্ডারের আগে প্রশ্নের উত্তর দিন।                              |
+| 409  | `OWN_PRODUCT`                | `error.homemade.own_product`             | You can't order your own product.                                    | নিজের পণ্য নিজে অর্ডার করা যায় না।                           |
+| 409  | `SHOP_PAUSED`                | `error.homemade.shop_paused`             | This shop is not taking orders right now.                            | এই দোকান এখন অর্ডার নিচ্ছে না।                                |
+| 403  | `WOMEN_BUYERS_ONLY`          | `error.homemade.women_buyers_only`       | This shop only takes orders from women.                              | এই দোকান শুধু নারী ক্রেতার অর্ডার নেয়।                       |
+| 409  | `BUYER_IDENTITY_REQUIRED`    | `error.homemade.buyer_identity_required` | Verify your identity once to order from shops for women buyers only. | শুধু নারী ক্রেতার দোকানে অর্ডার করতে একবার পরিচয় যাচাই করুন। |
+| 429  | `HOMEMADE_ORDER_LIMIT`       | `error.homemade.order_limit`             | You sent many orders today. Try again tomorrow. (10 a day)           | আজ অনেক অর্ডার পাঠিয়েছেন। কাল আবার চেষ্টা করুন।              |
+| 409  | `HOMEMADE_ORDER_CHANGED`     | `error.homemade.order_changed`           | The order has moved on. Look at it again.                            | অর্ডারটা এর মধ্যে বদলে গেছে। আবার দেখুন।                      |
+| 409  | `HOMEMADE_OFFER_CHANGED`     | `error.homemade.offer_changed`           | The seller changed the offer. Look at it again.                      | বিক্রেতা দাম বা দিন বদলেছেন। আবার দেখুন।                      |
+| 409  | `HOMEMADE_KIND_SLUG_TAKEN`   | `error.homemade.kind_slug_taken`         | A kind with this slug already exists.                                | এই slug দিয়ে একটা ধরন আগেই আছে।                              |

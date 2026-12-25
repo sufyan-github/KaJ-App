@@ -5,6 +5,7 @@ export const UPLOAD_KINDS = [
   "CHECKIN_PHOTO",
   "PORTFOLIO_IMAGE",
   "CHAT_IMAGE",
+  "HOMEMADE_PHOTO",
 ] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
@@ -41,6 +42,12 @@ const POLICIES: Record<UploadKind, UploadPolicy> = {
     sensitive: false,
   },
   CHAT_IMAGE: {
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    maxSizeBytes: 5 * 1024 * 1024,
+    sensitive: false,
+  },
+  /** Of a home-made product, or of what a buyer has in mind. */
+  HOMEMADE_PHOTO: {
     allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
     maxSizeBytes: 5 * 1024 * 1024,
     sensitive: false,
