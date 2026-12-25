@@ -262,6 +262,78 @@ export class JobsService {
       }
       await this.recurrence?.assertEnabled();
     }
+    const category = await this.prisma.category.findUniqueOrThrow({
+      where: { id: job.category_id },
+      select: { requires_manual_approval: true },
+    });
+    if (category.requires_manual_approval) {
+      // Stays a draft, which nobody else can see, until KAAJ decides. Asking
+      // twice keeps the first place in the queue.
+      return serializeJob(
+        await this.prisma.job.update({
+          where: { id: jobId },
+          data: {
+            approval_requested_at: job.approval_requested_at ?? this.now(),
+            approval_note: null,
+          },
+          include: jobInclude,
+        }),
+      );
+    }
+    return this.openForApplications(job);
+  }
+
+  /**
+   * KAAJ's answer to a post in a category that needs approval: it opens now,
+   * or goes back to the poster with the reason.
+   */
+  async decideApproval(jobId: string, approve: boolean, reason: string) {
+    const job = await this.prisma.job.findFirst({
+      where: { id: jobId, deleted_at: null },
+      include: {
+        ...jobInclude,
+        poster: { select: { status: true } },
+      },
+    });
+    if (!job) throw new NotFoundException();
+    if (job.status !== JobStatus.DRAFT || !job.approval_requested_at)
+      throw new ConflictException("This job is not waiting for approval.");
+    if (approve) {
+      if (job.poster.status !== UserStatus.ACTIVE)
+        throw new ConflictException("The poster's account is not active.");
+      validatePublishable(job);
+      await this.assertPosterEligible(job.poster_user_id, job.category_id);
+    }
+    // Only one of two decisions made at once goes through.
+    const { count } = await this.prisma.job.updateMany({
+      where: {
+        id: jobId,
+        status: JobStatus.DRAFT,
+        approval_requested_at: job.approval_requested_at,
+      },
+      data: {
+        approval_requested_at: null,
+        approval_note: approve ? null : reason,
+      },
+    });
+    if (count === 0)
+      throw new ConflictException("This job is not waiting for approval.");
+    if (approve) await this.openForApplications(job);
+    await this.notifications?.create({
+      userId: job.poster_user_id,
+      type: approve ? "JOB_APPROVED" : "JOB_NOT_APPROVED",
+      title: approve ? "আপনার কাজ প্রকাশ হয়েছে" : "কাজটা প্রকাশ করা যায়নি",
+      body: approve
+        ? `"${job.title}" এখন সবাই দেখতে পাচ্ছে।`
+        : `"${job.title}": ${reason}`,
+      payload: { route: `/jobs/${jobId}`, jobId },
+      dedupeKey: `job:${jobId}:approval:${job.approval_requested_at.getTime()}`,
+    });
+  }
+
+  private async openForApplications(job: Job) {
+    const jobId = job.id;
+    const posterUserId = job.poster_user_id;
     const updated = await this.prisma.$transaction(async (transaction) => {
       const published = await this.states.transitionInTransaction(
         transaction,

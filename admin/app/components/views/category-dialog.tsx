@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import { adminApi, json } from "@/lib/admin-api";
 import { friendlyAdminError, localizedEntityName, tr } from "@/lib/admin-i18n";
 import { Dialog, ReasonField } from "../ui";
+import { IconPicker } from "./icon-picker";
 
 export type CategoryItem = {
   id: string;
@@ -129,10 +130,6 @@ export function CategoryDialog({
             </select>
           </label>
           <label>
-            {tr("Icon name")}
-            <input name="icon" defaultValue={category?.icon ?? ""} />
-          </label>
-          <label>
             {tr("Order in the list")}
             <input
               name="sortOrder"
@@ -163,6 +160,7 @@ export function CategoryDialog({
             />
           </label>
         </div>
+        <IconPicker initial={category?.icon} />
         <label>
           {tr("Safety notice (optional)")}
           <textarea

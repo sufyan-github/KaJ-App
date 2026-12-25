@@ -48,6 +48,7 @@ import {
   ConfigChangeDto,
   DisputeResolutionDto,
   FeatureJobDto,
+  JobApprovalDto,
   FlagChangeDto,
   ForceTransitionDto,
   JobQueryDto,
@@ -73,6 +74,7 @@ import {
   JobStateMachine,
 } from "../jobs/state-machine/job-state.machine";
 import { LedgerService } from "../payments/ledger.service";
+import { JobsService } from "../jobs/jobs.service";
 import { PaymentsService } from "../payments/payments.service";
 import { planDisputeAllocation } from "../disputes/dispute-ledger";
 import { randomUUID } from "node:crypto";
@@ -114,6 +116,7 @@ export class AdminOpsService {
     private readonly ledger: LedgerService,
     @Optional() private readonly payments?: PaymentsService,
     @Optional() private readonly catalog?: CatalogService,
+    @Optional() private readonly jobsService?: JobsService,
   ) {}
 
   private readonly states = new JobStateMachine();
@@ -414,6 +417,9 @@ export class AdminOpsService {
     const where: Prisma.JobWhereInput = {
       deleted_at: null,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.awaitingApproval
+        ? { status: JobStatus.DRAFT, approval_requested_at: { not: null } }
+        : {}),
       ...(query.search
         ? { title: { contains: query.search, mode: "insensitive" } }
         : {}),
@@ -421,11 +427,14 @@ export class AdminOpsService {
     const [items, total] = await Promise.all([
       this.prisma.job.findMany({
         where,
-        orderBy: [{ updated_at: "desc" }, { id: "desc" }],
+        orderBy: query.awaitingApproval
+          ? [{ approval_requested_at: "asc" }, { id: "asc" }]
+          : [{ updated_at: "desc" }, { id: "desc" }],
         ...pageArgs(query),
         include: {
           poster: { include: { profile: true } },
           status_history: { orderBy: { created_at: "desc" }, take: 6 },
+          category: { select: { name_bn: true, name_en: true } },
           _count: { select: { applications: true, assignments: true } },
         },
       }),
@@ -442,6 +451,7 @@ export class AdminOpsService {
           limit: query.limit,
           search: query.search ?? null,
           status: query.status ?? null,
+          awaitingApproval: query.awaitingApproval ?? null,
         },
       },
       context,
@@ -532,6 +542,37 @@ export class AdminOpsService {
       return result;
     });
     return { id: updated.id, status: updated.status };
+  }
+
+  async decideJobApproval(
+    id: string,
+    input: JobApprovalDto,
+    actor: AdminActor,
+    context: AdminRequestContext,
+  ) {
+    if (!this.jobsService) throw new Error("JobsService is not wired");
+    await this.jobsService.decideApproval(id, input.approve, input.reason);
+    await this.prisma.$transaction([
+      this.prisma.moderationAction.create({
+        data: {
+          admin_user_id: actor.userId,
+          target_type: "JOB",
+          target_id: id,
+          action: input.approve ? "APPROVE" : "REJECT",
+          reason: input.reason,
+        },
+      }),
+      this.auditCreate(
+        actor,
+        input.approve ? "ADMIN_JOB_APPROVED" : "ADMIN_JOB_NOT_APPROVED",
+        "JOB",
+        id,
+        { status: JobStatus.DRAFT },
+        { approved: input.approve, reason: input.reason },
+        context,
+      ),
+    ]);
+    return { id, approved: input.approve };
   }
 
   async featureJob(
@@ -2362,6 +2403,16 @@ function serializeJob(job: any) {
     assignmentsCount: job._count.assignments,
     updatedAt: job.updated_at,
     history: job.status_history,
+    // Everything a reviewer needs to decide on a post that waits.
+    approval: job.approval_requested_at
+      ? {
+          requestedAt: job.approval_requested_at,
+          description: job.description,
+          categoryEn: job.category?.name_en ?? null,
+          categoryBn: job.category?.name_bn ?? null,
+          budgetMaxPoisha: job.budget_max_poisha?.toString() ?? null,
+        }
+      : null,
   };
 }
 

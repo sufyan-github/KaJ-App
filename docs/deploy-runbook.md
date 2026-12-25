@@ -72,6 +72,7 @@ Enum values can't be removed in PostgreSQL; rollbacks leave them in place (unuse
 | 38  | `20261225100000_correct_area_centres`               | Corrects the centre points of the Rajshahi areas                                                                                                                                                                                                         | none                                                                                                                                                             | down.sql                                                                                                     |
 | 39  | `20261225110000_work_card`                          | Work cards (`work_cards`)                                                                                                                                                                                                                                | none                                                                                                                                                             | down.sql                                                                                                     |
 | 40  | `20261225120000_subscription_activity`              | Last app use per account, for the 7-day notice and the 30-day stop of the charge. Every existing account starts counting at the migration                                                                                                                | none                                                                                                                                                             | down.sql (the count starts again if it is applied again)                                                     |
+| 41  | `20261226090000_job_approval`                       | Two columns and an index on `jobs`: posts in a category marked "Jobs need manual approval" wait for a person                                                                                                                                             | none                                                                                                                                                             | down.sql (waiting posts become plain drafts)                                                                 |
 
 Indexes are created inside Prisma's migration transaction (not `CONCURRENTLY`). At pilot scale the locks are short. If a table has grown large, run the `CREATE INDEX` statements by hand with `CONCURRENTLY` first, then let the migration's `IF NOT EXISTS` / Prisma state catch up (`prisma migrate resolve --applied <name>` only after checking the result matches the migration exactly).
 
@@ -81,26 +82,26 @@ If a migration fails half-way, Prisma marks it failed and stops. Do not retry bl
 
 Required in production (the API exits at boot if `NODE_ENV` is missing, a secret below is shorter than 32 characters, `OTP_FIXED_CODE` is set, SMS is `console`, or the gateway URL is not https):
 
-| Variable                                                       | Value                                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `NODE_ENV`                                                     | `production`                                                             |
-| `PORT`                                                         | Render's port (Render sets it)                                           |
-| `API_BASE_URL`                                                 | public https base URL of the API                                         |
-| `DATABASE_URL`                                                 | Render Postgres internal URL                                             |
-| `REDIS_URL`                                                    | Render Redis (Key Value) internal URL                                    |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                      | 64+ random bytes each, different                                         |
-| `ADMIN_SESSION_SECRET`                                         | 64+ random bytes                                                         |
-| `ADMIN_TOTP_ENCRYPTION_KEY`                                    | 32-byte key (hex); **changing it breaks every stored admin TOTP** (§5.3) |
-| `OTP_HASH_SECRET`                                              | 32+ random bytes                                                         |
-| `TRUST_PROXY_HOPS`                                             | number of proxies in front of the API — see §4                           |
+| Variable                                                       | Value                                                                                                    |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                     | `production`                                                                                             |
+| `PORT`                                                         | Render's port (Render sets it)                                                                           |
+| `API_BASE_URL`                                                 | public https base URL of the API                                                                         |
+| `DATABASE_URL`                                                 | Render Postgres internal URL                                                                             |
+| `REDIS_URL`                                                    | Render Redis (Key Value) internal URL                                                                    |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                      | 64+ random bytes each, different                                                                         |
+| `ADMIN_SESSION_SECRET`                                         | 64+ random bytes                                                                                         |
+| `ADMIN_TOTP_ENCRYPTION_KEY`                                    | 32-byte key (hex); **changing it breaks every stored admin TOTP** (§5.3)                                 |
+| `OTP_HASH_SECRET`                                              | 32+ random bytes                                                                                         |
+| `TRUST_PROXY_HOPS`                                             | number of proxies in front of the API — see §4                                                           |
 | `PUBLIC_SITE_URL`                                              | the website; must forward `/card/*` to the API (docs/api/work-card.md); its browser app may call the API |
-| `RUN_SCHEDULERS`                                               | `true` on exactly one instance, `false` on the others                    |
-| `SOCKET_REDIS_ADAPTER`                                         | `true` as soon as more than one API instance runs                        |
-| `SMS_PROVIDER`, `OPERATOR_PROVIDER`                            | `bdapps`                                                                 |
-| `BDAPPS_GATEWAY_URL`                                           | https URL of the PHP gateway's `api/` folder                             |
-| `BDAPPS_INTERNAL_API_KEY`                                      | same value as the gateway's `INTERNAL_API_KEY`                           |
-| `BDAPPS_PLAN_CODE`, `BDAPPS_SHORT_CODE`, `BDAPPS_SMS_KEYWORD`  | as agreed with BDApps                                                    |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_REGION` | object storage (private bucket); Cloudflare R2 needs `S3_REGION=auto`    |
+| `RUN_SCHEDULERS`                                               | `true` on exactly one instance, `false` on the others                                                    |
+| `SOCKET_REDIS_ADAPTER`                                         | `true` as soon as more than one API instance runs                                                        |
+| `SMS_PROVIDER`, `OPERATOR_PROVIDER`                            | `bdapps`                                                                                                 |
+| `BDAPPS_GATEWAY_URL`                                           | https URL of the PHP gateway's `api/` folder                                                             |
+| `BDAPPS_INTERNAL_API_KEY`                                      | same value as the gateway's `INTERNAL_API_KEY`                                                           |
+| `BDAPPS_PLAN_CODE`, `BDAPPS_SHORT_CODE`, `BDAPPS_SMS_KEYWORD`  | as agreed with BDApps                                                                                    |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_REGION` | object storage (private bucket); Cloudflare R2 needs `S3_REGION=auto`                                    |
 
 Must **not** be set in production: `OTP_FIXED_CODE`, `ADMIN_SEED_*`.
 

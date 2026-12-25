@@ -33,6 +33,7 @@ import {
   ConfigChangeDto,
   DisputeResolutionDto,
   FeatureJobDto,
+  JobApprovalDto,
   FlagChangeDto,
   ForceTransitionDto,
   JobQueryDto,
@@ -147,6 +148,18 @@ export class AdminOpsController {
     @Req() request: Request,
   ) {
     return this.ops.forceTransition(id, body, actor, this.context(request));
+  }
+
+  @Post("jobs/:id/approval")
+  @Policy(Policies.public())
+  @AdminRoles(AdminRole.ADMIN, AdminRole.MODERATOR)
+  jobApproval(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() body: JobApprovalDto,
+    @CurrentAdmin() actor: AdminActor,
+    @Req() request: Request,
+  ) {
+    return this.ops.decideJobApproval(id, body, actor, this.context(request));
   }
 
   @Post("jobs/:id/feature")

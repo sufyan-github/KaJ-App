@@ -102,6 +102,11 @@ export class UserQueryDto extends PageQueryDto {
 }
 
 export class JobQueryDto extends PageQueryDto {
+  /** Only posts that wait for approval, oldest first. */
+  @IsOptional()
+  @IsIn(["true"])
+  awaitingApproval?: "true";
+
   @IsOptional()
   @IsEnum(JobStatus)
   status?: JobStatus;
@@ -133,6 +138,12 @@ export class UserActionDto extends ReasonDto {
 export class ForceTransitionDto extends ReasonDto {
   @IsEnum(JobStatus)
   toStatus!: JobStatus;
+}
+
+/** The reason of a refusal is shown to the poster. */
+export class JobApprovalDto extends ReasonDto {
+  @IsBoolean()
+  approve!: boolean;
 }
 
 export class FeatureJobDto extends ReasonDto {

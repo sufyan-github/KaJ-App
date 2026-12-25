@@ -374,6 +374,77 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
+  .icon-picker {
+    margin: 16px 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .icon-picker legend {
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .icon-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+    max-height: 264px;
+    overflow-y: auto;
+  }
+  .icon-options button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    min-height: 68px;
+    padding: 8px 4px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: none;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .icon-options button[aria-pressed="true"] {
+    border-color: currentColor;
+    font-weight: 700;
+  }
+  .color-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .color-options button {
+    width: 32px;
+    height: 32px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+  }
+  .color-options button[aria-pressed="true"] {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+  .category-picture {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .category-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .job-waiting {
+    max-width: 46ch;
+    margin: 4px 0 0;
+    white-space: pre-line;
+  }
   .check-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

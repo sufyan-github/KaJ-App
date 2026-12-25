@@ -1516,6 +1516,11 @@ model Job {
   applications_count      Int                @default(0)
   views_count             Int                @default(0)
   is_featured             Boolean            @default(false)
+  /// Set while a draft waits for KAAJ, in a category with
+  /// requires_manual_approval. Cleared by the decision.
+  approval_requested_at   DateTime?
+  /// Why it was refused, for the poster.
+  approval_note           String?
   recurrence_rule         Json?
   /// WORK = the paid-work marketplace (the default every work query uses).
   /// TRAINING / APPRENTICESHIP = a learning opportunity by an approved mentor.
@@ -1553,6 +1558,7 @@ model Job {
 
   @@index([opportunity_type, status, published_at(sort: Desc)])
   @@index([opportunity_type, status, work_arrangement])
+  @@index([approval_requested_at])
   @@index([training_course_id])
   @@index([business_profile_id])
   @@index([status, published_at(sort: Desc)])

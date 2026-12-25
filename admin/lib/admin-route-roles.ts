@@ -62,6 +62,7 @@ export const ADMIN_ROUTE_ROLES = {
   "POST disputes/:id/resolve": ["ADMIN", "MODERATOR", "FINANCE"],
   "POST disputes/:id/review": ["ADMIN", "MODERATOR", "SUPPORT"],
   "POST jobs": ["ADMIN", "MODERATOR"],
+  "POST jobs/:id/approval": ["ADMIN", "MODERATOR"],
   "POST jobs/:id/feature": ["ADMIN", "MODERATOR"],
   "POST jobs/:id/force-transition": ["ADMIN", "MODERATOR"],
   "POST learning-opportunities": ["ADMIN", "MODERATOR"],

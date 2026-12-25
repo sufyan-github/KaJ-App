@@ -117,6 +117,88 @@ databaseDescribe("console and app stay in step (real HTTP)", () => {
       expect((await row()).status).not.toBe("APPLICATIONS_OPEN");
     });
 
+    it("a job of a kind that needs approval waits for a person", async () => {
+      const categories = (await asAdmin.get("categories")).items as {
+        id: string;
+        requiresManualApproval: boolean;
+      }[];
+      const { id: _id, ...category } = categories.find(
+        (item) => item.id === categoryId,
+      )!;
+      const needsApproval = (on: boolean) =>
+        asAdmin.put(`categories/${categoryId}`, {
+          ...category,
+          requiresManualApproval: on,
+        });
+      const slot = futureSlot();
+      const draft = async () =>
+        (
+          await ok(
+            api.post("jobs", poster, {
+              title: `Shoot ${tag}`,
+              description: "Two hours of product photos in a shop.",
+              categoryId,
+              skillIds: [],
+              jobType: "ONE_TIME",
+              paymentModel: "FIXED",
+              budgetMinPoisha: "50000",
+              budgetMaxPoisha: "50000",
+              locationId,
+              startsAt: slot.startsAt.toISOString(),
+              endsAt: slot.endsAt.toISOString(),
+            }),
+          )
+        ).id as string;
+      const waiting = async () =>
+        (await asAdmin.get("jobs?awaitingApproval=true&limit=100")).items.map(
+          (item: { id: string }) => item.id,
+        );
+      const seenByOthers = async (jobId: string) => [
+        await status(api.get(`jobs/${jobId}`, worker)),
+        text(await ok(api.get("jobs?limit=50", worker))).includes(jobId),
+        text(await ok(api.get("browse/jobs"))).includes(jobId),
+      ];
+      try {
+        await needsApproval(true);
+        const jobId = await draft();
+        // Only a post that was sent can be decided on.
+        expect(
+          await status(
+            api.post(`admin/jobs/${jobId}/approval`, admin, {
+              approve: true,
+              reason: REASON,
+            }),
+          ),
+        ).toBe(409);
+        const sent = await ok(api.post(`jobs/${jobId}/publish`, poster));
+        expect(sent).toMatchObject({ status: "DRAFT" });
+        expect(sent.approval_requested_at).toEqual(expect.any(String));
+        // Asking again changes nothing and opens nothing.
+        await ok(api.post(`jobs/${jobId}/publish`, poster));
+        expect(await seenByOthers(jobId)).toEqual([404, false, false]);
+        expect(await waiting()).toContain(jobId);
+
+        await asAdmin.post(`jobs/${jobId}/approval`, {
+          approve: false,
+          reason: `Say where the pictures are used. ${tag}`,
+        });
+        expect(await waiting()).not.toContain(jobId);
+        expect(await seenByOthers(jobId)).toEqual([404, false, false]);
+        expect(text(await ok(api.get("jobs/mine", poster)))).toContain(
+          `Say where the pictures are used. ${tag}`,
+        );
+        expect(text(await inbox(poster))).toContain("JOB_NOT_APPROVED");
+
+        await ok(api.post(`jobs/${jobId}/publish`, poster));
+        await asAdmin.post(`jobs/${jobId}/approval`, { approve: true });
+        expect(await seenByOthers(jobId)).toEqual([200, true, true]);
+        expect(text(await inbox(poster))).toContain("JOB_APPROVED");
+        expect(await waiting()).not.toContain(jobId);
+      } finally {
+        await needsApproval(false);
+      }
+    });
+
     it("cash paid for a finished job", async () => {
       const count = async () =>
         text(await asAdmin.get("job-payments/overview"));

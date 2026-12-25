@@ -8,7 +8,16 @@ import { LocationType, Prisma, PrismaClient } from "@prisma/client";
  * settings.
  */
 
-export const categories = [
+export const categories: readonly {
+  slug: string;
+  name_en: string;
+  name_bn: string;
+  icon: string;
+  min_age?: number;
+  requires_poster_identity?: boolean;
+  requires_manual_approval?: boolean;
+  safety_notice?: string;
+}[] = [
   {
     slug: "home-services",
     name_en: "Home services",
@@ -57,7 +66,32 @@ export const categories = [
     name_bn: "সাধারণ শ্রম",
     icon: "work",
   },
-] as const;
+  {
+    slug: "web-app",
+    name_en: "Web and apps",
+    name_bn: "ওয়েব ও অ্যাপ",
+    icon: "web",
+  },
+  {
+    slug: "iot-electronics",
+    name_en: "IoT and electronics",
+    name_bn: "IoT ও ইলেকট্রনিক্স",
+    icon: "chip",
+  },
+  {
+    // People are asked to appear in pictures here, so the poster is known to
+    // KAAJ and a person reads each post before it is shown.
+    slug: "content-marketing",
+    name_en: "Content and marketing",
+    name_bn: "কনটেন্ট ও মার্কেটিং",
+    icon: "camera",
+    min_age: 18,
+    requires_poster_identity: true,
+    requires_manual_approval: true,
+    safety_notice:
+      "শুটের জায়গা, সময় আর ছবি কোথায় ব্যবহার হবে আগে লিখে নিন। অস্বস্তিকর কিছু চাইলে না বলুন আর রিপোর্ট করুন।",
+  },
+];
 
 export const skills = [
   ["cleaning", "Cleaning", "পরিষ্কার করা", "home-services"],
@@ -81,6 +115,50 @@ export const skills = [
   ["food-service", "Food service", "খাবার পরিবেশন", "events-hospitality"],
   ["moving", "Moving", "মালামাল সরানো", "general-labour"],
   ["lifting", "Lifting", "ভার বহন", "general-labour"],
+  ["website-fix", "Website fixes", "ওয়েবসাইট ঠিক করা", "web-app"],
+  ["website-build", "New website", "নতুন ওয়েবসাইট", "web-app"],
+  ["app-development", "App development", "অ্যাপ তৈরি", "web-app"],
+  ["wordpress", "WordPress", "ওয়ার্ডপ্রেস", "web-app"],
+  [
+    "arduino-esp32",
+    "Arduino and ESP32 projects",
+    "Arduino ও ESP32 প্রজেক্ট",
+    "iot-electronics",
+  ],
+  [
+    "sensors-circuits",
+    "Sensors and circuits",
+    "সেন্সর ও সার্কিট",
+    "iot-electronics",
+  ],
+  ["robotics", "Robotics", "রোবোটিক্স", "iot-electronics"],
+  [
+    "3d-printing",
+    "3D design and printing",
+    "3D ডিজাইন ও প্রিন্ট",
+    "iot-electronics",
+  ],
+  ["content-model", "Content model", "কনটেন্ট মডেল", "content-marketing"],
+  ["video-editing", "Video editing", "ভিডিও এডিট", "content-marketing"],
+  ["photography", "Photography", "ফটোগ্রাফি", "content-marketing"],
+  [
+    "page-management",
+    "Social page management",
+    "ফেসবুক পেজ চালানো",
+    "content-marketing",
+  ],
+  ["content-writing", "Content writing", "লেখালেখি", "content-marketing"],
+  ["project-teaching", "Project teaching", "প্রজেক্ট শেখানো", "education"],
+  ["computer-teaching", "Computer teaching", "কম্পিউটার শেখানো", "education"],
+  [
+    "presentation-help",
+    "Presentation help",
+    "প্রেজেন্টেশনে সাহায্য",
+    "education",
+  ],
+  ["typing", "Typing", "টাইপিং", "digital-business"],
+  ["translation", "Translation", "অনুবাদ", "digital-business"],
+  ["survey", "Surveys", "সার্ভে", "digital-business"],
 ] as const;
 
 export const thanaNames = {

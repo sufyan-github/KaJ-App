@@ -43,6 +43,7 @@ import {
 } from "./views/control-center";
 import { AddContent } from "./views/add-content";
 import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
+import { CategoryPicture } from "./views/icon-picker";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
 import {
@@ -1584,10 +1585,16 @@ function Jobs() {
   const reasonPrompt = useReasonPrompt();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [waiting, setWaiting] = useState(false);
   const { data, loading, error, reload, more } = usePagedView<JobItem>("jobs", {
     search,
-    status,
+    status: waiting ? "" : status,
+    awaitingApproval: waiting ? "true" : "",
   });
+  const [deciding, setDeciding] = useState<{
+    job: JobItem;
+    approve: boolean;
+  } | null>(null);
   const [selected, setSelected] = useState<JobItem | null>(null);
   const [target, setTarget] = useState("SUSPENDED");
   return (
@@ -1608,6 +1615,13 @@ function Jobs() {
             ),
           ]}
         />
+        <button
+          className="small-button"
+          aria-pressed={waiting}
+          onClick={() => setWaiting(!waiting)}
+        >
+          {tr(waiting ? "Show all jobs" : "Waiting for approval")}
+        </button>
         <AddContent kind="job" onDone={reload} />
       </ListToolbar>
       <Summary count={data?.total ?? 0} label={tr("jobs")} />
@@ -1616,11 +1630,23 @@ function Jobs() {
           <tr key={job.id}>
             <td>
               <strong>{job.title}</strong>
-              <small>{job.id}</small>
+              {job.approval ? (
+                <>
+                  <small>
+                    {localizedEntityName(
+                      job.approval.categoryEn ?? "",
+                      job.approval.categoryBn,
+                    )}
+                  </small>
+                  <p className="job-waiting">{job.approval.description}</p>
+                </>
+              ) : (
+                <small>{job.id}</small>
+              )}
             </td>
             <td>{job.poster.name}</td>
             <td>
-              <Badge value={job.status} />
+              <Badge value={job.approval ? "PENDING" : job.status} />
             </td>
             <td>
               {formatNumber(job.applicationsCount)} {tr("applications")}{" "}
@@ -1628,6 +1654,19 @@ function Jobs() {
               {tr("assignments")}
             </td>
             <td className="actions">
+              {job.approval && (
+                <Can route="POST jobs/:id/approval">
+                  <button
+                    className="primary small-button"
+                    onClick={() => setDeciding({ job, approve: true })}
+                  >
+                    {tr("Approve")}
+                  </button>
+                  <button onClick={() => setDeciding({ job, approve: false })}>
+                    {tr("Refuse")}
+                  </button>
+                </Can>
+              )}
               <Can route="POST jobs/:id/force-transition">
                 <button
                   onClick={() => {
@@ -1662,6 +1701,26 @@ function Jobs() {
         ))}
       </DataTable>
       {more}
+      {deciding && (
+        <ReasonDialog
+          title={`${tr(deciding.approve ? "Approve" : "Refuse")}: ${deciding.job.title}`}
+          confirmLabel={tr(deciding.approve ? "Approve and show" : "Refuse")}
+          extra={
+            deciding.approve ? undefined : (
+              <small>{tr("The person who posted sees this reason.")}</small>
+            )
+          }
+          onClose={() => setDeciding(null)}
+          onConfirm={async (reason) => {
+            await adminApi(
+              `jobs/${deciding.job.id}/approval`,
+              json("POST", { approve: deciding.approve, reason }),
+            );
+            setDeciding(null);
+            await reload();
+          }}
+        />
+      )}
       {selected && (
         <ReasonDialog
           title={`Force transition: ${selected.title}`}
@@ -1727,6 +1786,13 @@ type JobItem = {
   };
   applicationsCount: number;
   assignmentsCount: number;
+  /** Set while the post waits for a person to approve it. */
+  approval?: {
+    requestedAt: string;
+    description: string;
+    categoryEn: string | null;
+    categoryBn: string | null;
+  } | null;
 };
 function Applications() {
   const [search, setSearch] = useState("");
@@ -3002,13 +3068,22 @@ function Categories() {
         {(data?.items ?? []).map((item) => (
           <tr key={item.id}>
             <td>
-              <strong>
-                {getActiveAdminLocale() === "bn" ? item.nameBn : item.nameEn}
-              </strong>
-              <small>
-                {getActiveAdminLocale() === "bn" ? item.nameEn : item.nameBn}{" "}
-                {tr("\u00B7")} {item.slug}
-              </small>
+              <div className="category-name">
+                <CategoryPicture value={item.icon} />
+                <div>
+                  <strong>
+                    {getActiveAdminLocale() === "bn"
+                      ? item.nameBn
+                      : item.nameEn}
+                  </strong>
+                  <small>
+                    {getActiveAdminLocale() === "bn"
+                      ? item.nameEn
+                      : item.nameBn}{" "}
+                    {tr("\u00B7")} {item.slug}
+                  </small>
+                </div>
+              </div>
             </td>
             <td>
               {item.minAge}
