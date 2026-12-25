@@ -30,6 +30,7 @@ import {
   CampaignSendDto,
   ImpersonationQueryDto,
   CategoryDto,
+  CategoryOrderDto,
   ConfigChangeDto,
   DisputeResolutionDto,
   FeatureJobDto,
@@ -261,6 +262,18 @@ export class AdminOpsController {
     @Req() request: Request,
   ) {
     return this.ops.saveCategory(null, body, actor, this.context(request));
+  }
+
+  // Before "categories/:id", which would take "order" for an id.
+  @Put("categories/order")
+  @Policy(Policies.public())
+  @AdminRoles(AdminRole.ADMIN)
+  orderCategories(
+    @Body() body: CategoryOrderDto,
+    @CurrentAdmin() actor: AdminActor,
+    @Req() request: Request,
+  ) {
+    return this.ops.orderCategories(body, actor, this.context(request));
   }
 
   @Put("categories/:id")

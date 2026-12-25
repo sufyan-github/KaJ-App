@@ -45,6 +45,7 @@ import {
   CampaignSegmentDto,
   CampaignSendDto,
   CategoryDto,
+  CategoryOrderDto,
   ConfigChangeDto,
   DisputeResolutionDto,
   FeatureJobDto,
@@ -1111,6 +1112,55 @@ export class AdminOpsService {
     // (e.g. unsafe) category stayed visible.
     await this.catalog?.invalidateCache();
     return serializeCategory(saved);
+  }
+
+  /**
+   * Puts the categories of one level in the given order. The list must hold
+   * all of them: a stale page would otherwise leave two on the same place.
+   */
+  async orderCategories(
+    input: CategoryOrderDto,
+    actor: AdminActor,
+    context: AdminRequestContext,
+  ) {
+    const named = await this.prisma.category.findMany({
+      where: { id: { in: input.ids } },
+      select: { parent_id: true },
+    });
+    const parentId = named[0]?.parent_id ?? null;
+    const level = await this.prisma.category.findMany({
+      where: { parent_id: parentId },
+      orderBy: [{ sort_order: "asc" }, { name_en: "asc" }],
+      select: { id: true },
+    });
+    const ids = new Set(level.map((row) => row.id));
+    if (
+      named.length !== input.ids.length ||
+      ids.size !== input.ids.length ||
+      input.ids.some((id) => !ids.has(id))
+    )
+      throw new ConflictException(
+        "The list of categories has changed. Load it again.",
+      );
+    await this.prisma.$transaction(
+      input.ids.map((id, index) =>
+        this.prisma.category.update({
+          where: { id },
+          data: { sort_order: index },
+        }),
+      ),
+    );
+    await this.audit(
+      actor,
+      "ADMIN_CATEGORIES_ORDERED",
+      "CATEGORY",
+      parentId,
+      { ids: level.map((row) => row.id) },
+      { ids: input.ids, reason: input.reason },
+      context,
+    );
+    await this.catalog?.invalidateCache();
+    return { ids: input.ids };
   }
 
   async skills(

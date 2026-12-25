@@ -230,6 +230,43 @@ test("editing a category keeps the fields that were not touched", async ({
   });
 });
 
+test("categories are put in order by dragging or with the arrows", async ({
+  page,
+}) => {
+  const sent = await open(page);
+  const row = (id: string, nameEn: string, sortOrder: number) => ({
+    ...category,
+    id,
+    nameEn,
+    sortOrder,
+  });
+  await page.route("**/api/admin/ops/categories", (route) =>
+    route.fulfill(
+      reply({
+        items: [row("a", "Aaa", 0), row("b", "Bbb", 1), row("c", "Ccc", 2)],
+      }),
+    ),
+  );
+  await go(page, "Control centre", "Categories and skills");
+  await page.getByRole("button", { name: "Change order" }).click();
+  const dialog = page.getByRole("dialog");
+  const names = dialog.getByRole("listitem");
+  await dialog.getByRole("button", { name: "Move up: Ccc" }).click();
+  await expect(names).toHaveText(["Aaa", "Ccc", "Bbb"]);
+  await expect(
+    dialog.getByRole("button", { name: "Move up: Aaa" }),
+  ).toBeDisabled();
+  await names.nth(2).dragTo(names.nth(0));
+  await expect(names).toHaveText(["Bbb", "Aaa", "Ccc"]);
+  await dialog.getByLabel("Required operational reason").fill(REASON);
+  await dialog.getByRole("button", { name: "Save order" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent[0]).toEqual({
+    path: "categories/order",
+    body: { ids: ["b", "a", "c"], reason: REASON },
+  });
+});
+
 test("switches look the same when the computer is in dark mode", async ({
   page,
 }) => {

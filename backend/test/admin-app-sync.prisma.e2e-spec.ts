@@ -367,6 +367,36 @@ databaseDescribe("console and app stay in step (real HTTP)", () => {
       expect((await shown()).notice).toBeNull();
     });
 
+    it("the order of the categories, as the app then lists them", async () => {
+      type Row = { id: string; parentId?: string | null };
+      const top = async () =>
+        ((await asAdmin.get("categories")).items as Row[])
+          .filter((item) => !item.parentId)
+          .map((item) => item.id);
+      const before = await top();
+      const wanted = [...before.slice(1), before[0]!];
+      // Fills the cache that saving must empty.
+      await ok(api.get("categories"));
+      await asAdmin.put("categories/order", { ids: wanted });
+      expect(await top()).toEqual(wanted);
+      const shown = (await ok(api.get("categories"))) as Row[];
+      const active = new Set(shown.map((item) => item.id));
+      expect(
+        shown.filter((item) => !item.parentId).map((item) => item.id),
+      ).toEqual(wanted.filter((id) => active.has(id)));
+
+      // A list that misses one, names one twice or an unknown one is refused.
+      const refused = (ids: string[]) =>
+        status(
+          api.put("admin/categories/order", admin, { reason: REASON, ids }),
+        );
+      expect(await refused(wanted.slice(1))).toBe(409);
+      expect(await refused([...wanted, randomUUID()])).toBe(409);
+      expect(await refused([wanted[0]!, wanted[0]!])).toBe(400);
+      expect(await top()).toEqual(wanted);
+      await asAdmin.put("categories/order", { ids: before });
+    });
+
     it("a category, a skill and an area: added, renamed, switched off", async () => {
       const slug = tag.toLowerCase();
       const names = (label: string) => ({

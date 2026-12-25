@@ -97,6 +97,7 @@ export const ADMIN_ROUTE_ROLES = {
   "POST verification-requests/:id/decision": ["ADMIN", "MODERATOR"],
   "PUT business-categories/:id": ["ADMIN"],
   "PUT categories/:id": ["ADMIN"],
+  "PUT categories/order": ["ADMIN"],
   "PUT config/:key": ["ADMIN"],
   "PUT flags/:key": ["ADMIN"],
   "PUT locations/:id": ["ADMIN"],

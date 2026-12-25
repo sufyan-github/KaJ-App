@@ -440,6 +440,31 @@
     align-items: center;
     gap: 12px;
   }
+  .order-list {
+    display: grid;
+    gap: 6px;
+    max-height: 52vh;
+    margin: 12px 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .order-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface, #fff);
+    cursor: grab;
+  }
+  .order-list li.dragged {
+    opacity: 0.55;
+  }
+  .order-list li > span:not(.category-picture) {
+    flex: 1;
+  }
   .job-waiting {
     max-width: 46ch;
     margin: 4px 0 0;

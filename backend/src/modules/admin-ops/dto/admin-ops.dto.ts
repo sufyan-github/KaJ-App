@@ -1,5 +1,9 @@
 import { Transform, Type } from "class-transformer";
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsEnum,
@@ -197,6 +201,16 @@ export class SkillQueryDto {
   @IsOptional()
   @IsUUID()
   categoryId?: string;
+}
+
+/** Every category of one level, in the order people should see them. */
+export class CategoryOrderDto extends ReasonDto {
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(200)
+  @ArrayUnique()
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
 }
 
 export class CategoryDto extends ReasonDto {

@@ -43,6 +43,7 @@ import {
 } from "./views/control-center";
 import { AddContent } from "./views/add-content";
 import { CategoryDialog, type CategoryItem } from "./views/category-dialog";
+import { CategoryOrder } from "./views/category-order";
 import { CategoryPicture } from "./views/icon-picker";
 import { Staff } from "./views/staff";
 import { CourseEditor } from "./views/course-editor";
@@ -3029,6 +3030,7 @@ function Categories() {
     items: CategoryItem[];
   }>("categories");
   const [editing, setEditing] = useState<CategoryItem | "new" | null>(null);
+  const [ordering, setOrdering] = useState(false);
   function toggle(item: CategoryItem, key: keyof CategoryItem) {
     reasonPrompt.ask(
       `${humanize(String(key))}: ${localizedEntityName(item.nameEn, item.nameBn)}`,
@@ -3047,6 +3049,11 @@ function Categories() {
     <State loading={loading} error={error}>
       <div className="toolbar">
         <Summary count={data?.items.length ?? 0} label="categories" />
+        <Can route="PUT categories/order">
+          <button className="small-button" onClick={() => setOrdering(true)}>
+            {tr("Change order")}
+          </button>
+        </Can>
         <Can route="POST categories">
           <button
             className="primary small-button"
@@ -3147,6 +3154,16 @@ function Categories() {
           </tr>
         ))}
       </DataTable>
+      {ordering && (
+        <CategoryOrder
+          categories={data?.items ?? []}
+          onClose={() => setOrdering(false)}
+          onDone={async () => {
+            setOrdering(false);
+            await reload();
+          }}
+        />
+      )}
       {editing && (
         <CategoryDialog
           category={editing === "new" ? null : editing}
