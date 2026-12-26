@@ -27,6 +27,7 @@ class Failure implements Exception {
     this.messageBn,
     this.messageKey,
     this.actionType,
+    this.retryAfter,
   });
 
   final FailureKind kind;
@@ -50,6 +51,9 @@ class Failure implements Exception {
   /// What the server suggests doing next (`action.type`), for example
   /// VERIFY_IDENTITY.
   final String? actionType;
+
+  /// How long to wait before trying again, when the server set a limit.
+  final Duration? retryAfter;
 
   /// The person must verify their identity before this can work.
   bool get needsIdentityVerification =>

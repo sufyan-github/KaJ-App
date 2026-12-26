@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../l10n/generated/app_localizations.dart';
 import '../errors/failure.dart';
@@ -74,7 +75,7 @@ String? _fromCode(AppLocalizations l10n, Failure failure) =>
       'PAYLOAD_TOO_LARGE' => l10n.errorPayloadTooLarge,
       'SERVICE_UNAVAILABLE' => l10n.errorServiceUnavailable,
       'CONCURRENT_UPDATE' => l10n.errorConcurrentUpdate,
-      'RATE_LIMITED' => l10n.rateLimitedMessage,
+      'RATE_LIMITED' => _waitMessage(l10n, failure),
       'SLOT_UNAVAILABLE' => l10n.errorSlotUnavailable,
       'DISPUTE_NOT_ELIGIBLE' => l10n.errorDisputeNotEligible,
       'DISPUTE_WINDOW_CLOSED' => l10n.errorDisputeWindowClosed,
@@ -105,6 +106,20 @@ String? _fromCode(AppLocalizations l10n, Failure failure) =>
             },
     };
 
+/// Names the wait when the server gave one: "try again in 12 minutes".
+String _waitMessage(AppLocalizations l10n, Failure failure) {
+  final wait = failure.retryAfter;
+  if (wait == null) return l10n.rateLimitedMessage;
+  final minutes = (wait.inSeconds / 60).ceil();
+  final isHours = minutes > 90;
+  final amount = NumberFormat.decimalPattern(
+    l10n.localeName,
+  ).format(isHours ? (minutes / 60).ceil() : minutes);
+  return isHours
+      ? l10n.rateLimitedHours(amount)
+      : l10n.rateLimitedMinutes(amount);
+}
+
 String? _fromServerTable(AppLocalizations l10n, String? code) {
   final copy = code == null ? null : serverCodeCopy[code];
   if (copy == null) return null;
@@ -119,11 +134,11 @@ String localizedFailureMessage(AppLocalizations l10n, Failure failure) =>
       'PASSWORD_INVALID' => l10n.passwordRules,
       'PASSWORD_ALREADY_SET' => l10n.passwordAlreadySet,
       'PASSWORD_SUBSCRIPTION_REQUIRED' => l10n.passwordSubscriptionRequired,
-      'AUTH_RATE_LIMITED' => l10n.rateLimitedMessage,
+      'AUTH_RATE_LIMITED' => _waitMessage(l10n, failure),
       'AUTH_UNSUPPORTED_OPERATOR' => l10n.unsupportedOperatorPhone,
       'OTP_INVALID' || 'AUTH_OTP_INVALID' => l10n.otpIncorrectMessage,
       'OTP_EXPIRED' || 'AUTH_OTP_EXPIRED' => l10n.codeExpired,
-      'OTP_RATE_LIMITED' => l10n.rateLimitedMessage,
+      'OTP_RATE_LIMITED' => _waitMessage(l10n, failure),
       'OTP_ATTEMPTS_EXCEEDED' ||
       'AUTH_OTP_ATTEMPTS_EXCEEDED' => l10n.otpAttemptsExceededMessage,
       'OPERATOR_SMS_UNAVAILABLE' => l10n.operatorSmsUnavailableMessage,
@@ -137,7 +152,7 @@ String localizedFailureMessage(AppLocalizations l10n, Failure failure) =>
         FailureKind.validation => l10n.validationMessage,
         FailureKind.notFound => l10n.notFoundMessage,
         FailureKind.conflict => l10n.conflictMessage,
-        FailureKind.rateLimited => l10n.rateLimitedMessage,
+        FailureKind.rateLimited => _waitMessage(l10n, failure),
         FailureKind.server || FailureKind.unknown => l10n.unexpectedMessage,
       },
     };

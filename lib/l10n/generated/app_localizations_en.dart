@@ -45,7 +45,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordSetupSubtitle =>
-      'Use this password with your registered mobile number next time. Your subscription is unchanged.';
+      'From now on, sign in with your mobile number and this password. No code is needed.';
 
   @override
   String get passwordSave => 'Save password';
@@ -73,29 +73,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Complete the existing subscription verification before setting a password.';
 
   @override
-  String get passwordRecoveryTitle => 'Recover your password';
+  String get passwordRecoveryTitle => 'Reset your password';
 
   @override
   String get passwordRecoveryConsent =>
-      'I agree to use the existing bdApps subscription OTP for recovery. Verification may charge BDT 2.78 and activate daily renewal until I unsubscribe. This is not a free password-reset SMS.';
+      'A reset starts the subscription again and charges BDT 2.78. I agree.';
 
   @override
   String get passwordRecoverySent =>
-      'If this number has an available account, a recovery code has been sent. Enter it below before it expires.';
+      'The code is on its way. Enter it with your new password.';
 
   @override
   String get passwordRecoveryVerifyConsent =>
-      'I understand that verifying this recovery code may activate the BDT 2.78/day subscription, renewing daily until I unsubscribe.';
+      'Entering the code charges BDT 2.78, then daily. You can stop at any time.';
 
   @override
-  String get passwordReset => 'Verify and reset password';
+  String get passwordReset => 'Change password and sign in';
 
   @override
   String get passwordResetSuccess =>
       'Your password has been reset and previous sessions revoked. Sign in with your new password.';
 
   @override
-  String get passwordRequestAnother => 'Request another recovery code';
+  String get passwordRequestAnother => 'Send another code';
 
   @override
   String get passwordCheckAccess => 'Checking your account and subscription…';
@@ -241,6 +241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get rateLimitedMessage =>
       'Too many attempts. Wait a little and try again.';
+
+  @override
+  String rateLimitedHours(String amount) {
+    return 'Too many tries. Try again in $amount hours.';
+  }
+
+  @override
+  String rateLimitedMinutes(String amount) {
+    return 'Too many tries. Try again in $amount minutes.';
+  }
 
   @override
   String get otpIncorrectMessage => 'The verification code is incorrect.';

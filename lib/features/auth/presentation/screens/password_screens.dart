@@ -419,7 +419,8 @@ class _PasswordRecoveryScreenState
   }
 
   Future<void> _submit() async {
-    if (_busy || !_consent || !_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validate()) return;
+    if (_challenge == null && !_consent) return;
     setState(() {
       _busy = true;
       _failure = null;
@@ -433,24 +434,23 @@ class _PasswordRecoveryScreenState
         if (mounted) {
           setState(() {
             _challenge = challenge;
-            _consent = false;
           });
         }
       } else {
-        await repository.reset(_challenge!, _code.text.trim(), _password.text);
-        if (mounted) {
-          unawaited(
-            ref
-                .read(authControllerProvider.notifier)
-                .passwordRecoverySucceeded(),
-          );
-          setState(() {
-            _done = true;
-            _password.clear();
-            _confirm.clear();
-            _code.clear();
-          });
-        }
+        final challenge = _challenge!;
+        await repository.reset(challenge, _code.text.trim(), _password.text);
+        if (!mounted) return;
+        final auth = ref.read(authControllerProvider.notifier);
+        await auth.passwordRecoverySucceeded();
+        if (!mounted) return;
+        setState(() => _done = true);
+        // The person just proved the number and chose this password, so they
+        // go straight in. Should that fail, the login page is one tap away.
+        await repository.login(challenge.phone, _password.text);
+        if (!mounted) return;
+        ref.invalidate(subscriptionOverviewProvider);
+        auth.passwordLoginSucceeded();
+        context.go(AppRoutes.accessCheck);
       }
     } on Object catch (error) {
       if (mounted) setState(() => _failure = ErrorMapper.from(error));
@@ -465,9 +465,13 @@ class _PasswordRecoveryScreenState
     return _AuthPage(
       title: l.passwordRecoveryTitle,
       children: [
-        if (_done)
-          Text(l.passwordResetSuccess)
-        else
+        if (_done) ...[
+          Text(l.passwordResetSuccess),
+          if (_failure != null) ...[
+            const SizedBox(height: 16),
+            KErrorMessage(failure: _failure!),
+          ],
+        ] else
           Form(
             key: _form,
             child: Column(
@@ -510,25 +514,27 @@ class _PasswordRecoveryScreenState
                   ),
                 ],
                 const SizedBox(height: 16),
-                CheckboxListTile(
-                  value: _consent,
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _consent = v ?? false),
-                  title: Text(
-                    _challenge == null
-                        ? l.passwordRecoveryConsent
-                        : l.passwordRecoveryVerifyConsent,
+                if (_challenge == null)
+                  CheckboxListTile(
+                    value: _consent,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _consent = v ?? false),
+                    title: Text(l.passwordRecoveryConsent),
+                  )
+                else
+                  KTrustBanner(
+                    message: l.passwordRecoveryVerifyConsent,
+                    icon: Icons.info_outline_rounded,
                   ),
-                ),
                 if (_failure != null) KErrorMessage(failure: _failure!),
                 const SizedBox(height: 16),
                 KPrimaryButton(
                   label: _challenge == null ? l.sendCode : l.passwordReset,
                   isLoading: _busy,
-                  onPressed: _consent ? _submit : null,
+                  onPressed: _consent || _challenge != null ? _submit : null,
                 ),
                 if (_challenge != null)
                   TextButton(

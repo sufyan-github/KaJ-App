@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordSetupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Use this password with your registered mobile number next time. Your subscription is unchanged.'**
+  /// **'From now on, sign in with your mobile number and this password. No code is needed.'**
   String get passwordSetupSubtitle;
 
   /// No description provided for @passwordSave.
@@ -215,31 +215,31 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRecoveryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recover your password'**
+  /// **'Reset your password'**
   String get passwordRecoveryTitle;
 
   /// No description provided for @passwordRecoveryConsent.
   ///
   /// In en, this message translates to:
-  /// **'I agree to use the existing bdApps subscription OTP for recovery. Verification may charge BDT 2.78 and activate daily renewal until I unsubscribe. This is not a free password-reset SMS.'**
+  /// **'A reset starts the subscription again and charges BDT 2.78. I agree.'**
   String get passwordRecoveryConsent;
 
   /// No description provided for @passwordRecoverySent.
   ///
   /// In en, this message translates to:
-  /// **'If this number has an available account, a recovery code has been sent. Enter it below before it expires.'**
+  /// **'The code is on its way. Enter it with your new password.'**
   String get passwordRecoverySent;
 
   /// No description provided for @passwordRecoveryVerifyConsent.
   ///
   /// In en, this message translates to:
-  /// **'I understand that verifying this recovery code may activate the BDT 2.78/day subscription, renewing daily until I unsubscribe.'**
+  /// **'Entering the code charges BDT 2.78, then daily. You can stop at any time.'**
   String get passwordRecoveryVerifyConsent;
 
   /// No description provided for @passwordReset.
   ///
   /// In en, this message translates to:
-  /// **'Verify and reset password'**
+  /// **'Change password and sign in'**
   String get passwordReset;
 
   /// No description provided for @passwordResetSuccess.
@@ -251,7 +251,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRequestAnother.
   ///
   /// In en, this message translates to:
-  /// **'Request another recovery code'**
+  /// **'Send another code'**
   String get passwordRequestAnother;
 
   /// No description provided for @passwordCheckAccess.
@@ -505,6 +505,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Wait a little and try again.'**
   String get rateLimitedMessage;
+
+  /// No description provided for @rateLimitedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again in {amount} hours.'**
+  String rateLimitedHours(String amount);
+
+  /// No description provided for @rateLimitedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Try again in {amount} minutes.'**
+  String rateLimitedMinutes(String amount);
 
   /// No description provided for @otpIncorrectMessage.
   ///

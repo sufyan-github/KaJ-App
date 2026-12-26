@@ -122,9 +122,7 @@ void main() {
         );
         expect(
           find.textContaining(
-            language == 'en'
-                ? 'not a free password-reset SMS'
-                : 'বিনামূল্যের পাসওয়ার্ড',
+            language == 'en' ? 'charges BDT 2.78' : '৳২.৭৮ কাটবে',
           ),
           findsOneWidget,
         );
@@ -205,7 +203,7 @@ void main() {
     verifyNever(() => passwords.requestRecovery(any()));
   });
 
-  testWidgets('recovery requires a second explicit consent before verifying', (
+  testWidgets('a reset names its price, then signs the person in', (
     tester,
   ) async {
     final passwords = _Passwords();
@@ -213,7 +211,8 @@ void main() {
       () => passwords.requestRecovery(any()),
     ).thenAnswer((_) async => challenge);
     when(() => passwords.reset(any(), any(), any())).thenAnswer((_) async {});
-    await mount(tester, const PasswordRecoveryScreen(), passwords);
+    when(() => passwords.login(any(), any())).thenAnswer((_) async {});
+    final auth = await mount(tester, const PasswordRecoveryScreen(), passwords);
     await tester.enterText(find.byType(TextFormField), '01812345678');
     await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
@@ -221,36 +220,18 @@ void main() {
     await tester.ensureVisible(find.byType(ElevatedButton));
     await tester.tap(find.byType(ElevatedButton));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
-      isFalse,
-    );
-    expect(
-      tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
-      isNull,
-    );
+    // The price stays in view where the code is typed.
+    expect(find.textContaining('BDT 2.78'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).at(0), '123456');
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'new long password 123',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(2),
-      'new long password 123',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    verifyNever(() => passwords.reset(any(), any(), any()));
-    await tester.ensureVisible(find.byType(CheckboxListTile));
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
+    await tester.enterText(find.byType(TextFormField).at(1), 'eight888');
+    await tester.enterText(find.byType(TextFormField).at(2), 'eight888');
     await tester.ensureVisible(find.byType(ElevatedButton));
     await tester.tap(find.byType(ElevatedButton));
     await tester.pumpAndSettle();
-    verify(
-      () => passwords.reset(challenge, '123456', 'new long password 123'),
-    ).called(1);
-    expect(find.textContaining('previous sessions revoked'), findsOneWidget);
+    verify(() => passwords.reset(challenge, '123456', 'eight888')).called(1);
+    verify(() => passwords.login(challenge.phone, 'eight888')).called(1);
+    expect(auth.state.status, AuthStatus.authenticated);
+    expect(find.text('access-check'), findsOneWidget);
   });
 
   testWidgets('existing password cannot be silently overwritten in settings', (

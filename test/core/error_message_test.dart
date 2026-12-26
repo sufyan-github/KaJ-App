@@ -36,4 +36,20 @@ void main() {
     expect(find.text('The OTP is incorrect.'), findsNothing);
     expect(find.textContaining('75342a95'), findsNothing);
   });
+
+  test('a limit says how long to wait, in Bangla numbers', () {
+    final bn = lookupAppLocalizations(const Locale('bn'));
+    String text(Duration? wait) => localizedFailureMessage(
+      bn,
+      Failure(
+        kind: FailureKind.rateLimited,
+        code: 'OTP_RATE_LIMITED',
+        message: 'Too many',
+        retryAfter: wait,
+      ),
+    );
+    expect(text(const Duration(seconds: 700)), contains('১২ মিনিট'));
+    expect(text(const Duration(hours: 20)), contains('২০ ঘণ্টা'));
+    expect(text(null), bn.rateLimitedMessage);
+  });
 }

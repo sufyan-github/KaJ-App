@@ -45,7 +45,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get passwordSetupSubtitle =>
-      'পরের বার নিবন্ধিত মোবাইল নম্বর ও এই পাসওয়ার্ড ব্যবহার করুন। আপনার সাবস্ক্রিপশন অপরিবর্তিত থাকবে।';
+      'এরপর থেকে মোবাইল নম্বর আর এই পাসওয়ার্ড দিয়ে লগইন করবেন, আর কোড লাগবে না।';
 
   @override
   String get passwordSave => 'পাসওয়ার্ড সংরক্ষণ করুন';
@@ -73,29 +73,29 @@ class AppLocalizationsBn extends AppLocalizations {
       'পাসওয়ার্ড সেট করার আগে বিদ্যমান সাবস্ক্রিপশন যাচাই সম্পন্ন করুন।';
 
   @override
-  String get passwordRecoveryTitle => 'পাসওয়ার্ড পুনরুদ্ধার';
+  String get passwordRecoveryTitle => 'পাসওয়ার্ড রিসেট';
 
   @override
   String get passwordRecoveryConsent =>
-      'পুনরুদ্ধারের জন্য বিদ্যমান বিডিঅ্যাপস সাবস্ক্রিপশন ওটিপি ব্যবহারে আমি সম্মত। যাচাই করলে ২.৭৮ টাকা চার্জ হতে পারে এবং বন্ধ না করা পর্যন্ত দৈনিক নবায়ন চালু হতে পারে। এটি বিনামূল্যের পাসওয়ার্ড পুনরুদ্ধার এসএমএস নয়।';
+      'রিসেট করলে সাবস্ক্রিপশন নতুন করে চালু হবে আর ৳২.৭৮ কাটবে। আমি রাজি।';
 
   @override
   String get passwordRecoverySent =>
-      'এই নম্বরে ব্যবহারযোগ্য অ্যাকাউন্ট থাকলে পুনরুদ্ধার কোড পাঠানো হয়েছে। মেয়াদ শেষ হওয়ার আগে নিচে কোড দিন।';
+      'কোড পাঠানো হয়েছে। কোডটা আর নতুন পাসওয়ার্ড দিন।';
 
   @override
   String get passwordRecoveryVerifyConsent =>
-      'আমি বুঝেছি, এই কোড যাচাই করলে দৈনিক ২.৭৮ টাকার সাবস্ক্রিপশন চালু হতে পারে, যা বন্ধ না করা পর্যন্ত প্রতিদিন নবায়ন হবে।';
+      'কোড দিলে ৳২.৭৮ কাটবে, এরপর রোজ। যেকোনো সময় বন্ধ করা যায়।';
 
   @override
-  String get passwordReset => 'যাচাই করে পাসওয়ার্ড পরিবর্তন করুন';
+  String get passwordReset => 'পাসওয়ার্ড বদলে লগইন করুন';
 
   @override
   String get passwordResetSuccess =>
       'পাসওয়ার্ড পরিবর্তিত হয়েছে এবং আগের সেশনগুলো বাতিল হয়েছে। নতুন পাসওয়ার্ড দিয়ে প্রবেশ করুন।';
 
   @override
-  String get passwordRequestAnother => 'আরেকটি পুনরুদ্ধার কোড চান';
+  String get passwordRequestAnother => 'আরেকটা কোড পাঠান';
 
   @override
   String get passwordCheckAccess => 'অ্যাকাউন্ট ও সাবস্ক্রিপশন যাচাই হচ্ছে…';
@@ -236,6 +236,16 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get rateLimitedMessage =>
       'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।';
+
+  @override
+  String rateLimitedHours(String amount) {
+    return 'অনেকবার চেষ্টা হয়েছে। $amount ঘণ্টা পর আবার চেষ্টা করুন।';
+  }
+
+  @override
+  String rateLimitedMinutes(String amount) {
+    return 'অনেকবার চেষ্টা হয়েছে। $amount মিনিট পর আবার চেষ্টা করুন।';
+  }
 
   @override
   String get otpIncorrectMessage => 'যাচাই কোডটি সঠিক নয়।';

@@ -72,7 +72,13 @@ abstract final class ErrorMapper {
           action['type'] as String,
         _ => null,
       },
+      retryAfter: _retryAfter(error.response?.headers.value('retry-after')),
     );
+  }
+
+  static Duration? _retryAfter(String? header) {
+    final seconds = int.tryParse(header ?? '');
+    return seconds == null || seconds <= 0 ? null : Duration(seconds: seconds);
   }
 
   static List<Map<String, Object?>> _details(Object? value) => value is List
