@@ -212,8 +212,11 @@ void main() {
     ).thenAnswer((_) async => challenge);
     when(() => passwords.reset(any(), any(), any())).thenAnswer((_) async {});
     when(() => passwords.login(any(), any())).thenAnswer((_) async {});
-    final auth = await mount(tester, const PasswordRecoveryScreen(), passwords);
-    await tester.enterText(find.byType(TextFormField), '01812345678');
+    final auth = await mount(
+      tester,
+      const PasswordRecoveryScreen(known: KnownNumber('01812345678')),
+      passwords,
+    );
     await tester.ensureVisible(find.byType(CheckboxListTile));
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
