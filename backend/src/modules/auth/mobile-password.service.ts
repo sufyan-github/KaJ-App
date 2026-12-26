@@ -319,13 +319,13 @@ export class MobilePasswordService {
 
   private validatePassword(password: string) {
     if (
-      [...password].length < 12 ||
+      [...password].length < 8 ||
       Buffer.byteLength(password, "utf8") > 72 ||
       password.includes("\0")
     ) {
       throw passwordError(
         "PASSWORD_INVALID",
-        "Use at least 12 characters and no more than 72 UTF-8 bytes.",
+        "Use at least 8 characters and no more than 72 UTF-8 bytes.",
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }

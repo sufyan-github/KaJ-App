@@ -20,7 +20,7 @@ export class PasswordLoginDto extends RequestOtpDto {
 
 export class SetMobilePasswordDto {
   @IsString()
-  @MinLength(12)
+  @MinLength(8)
   @MaxLength(72)
   password!: string;
 }
