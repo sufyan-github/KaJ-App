@@ -106,6 +106,33 @@ Future<({ProviderContainer container, GoRouter router})> _pump(
 void main() {
   setUpAll(() => registerFallbackValue(const OnboardingState()));
 
+  testWidgets('a dark strip covers the page behind the clock once it moves', (
+    tester,
+  ) async {
+    tester.view.padding = FakeViewPadding(
+      top: 40 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetPadding);
+    await _pump(tester, _api());
+    final strip = find.byKey(const ValueKey('browse-status-strip'));
+    double shade() => tester.widget<ColoredBox>(strip).color.a;
+
+    expect(tester.getRect(strip), const Rect.fromLTWH(0, 0, 360, 40));
+    expect(shade(), 0);
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(shade(), 1);
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 600),
+    );
+    await tester.pumpAndSettle();
+    expect(shade(), 0);
+  });
+
   testWidgets('a guest sees jobs and courses, and a tap asks for a sign-up', (
     tester,
   ) async {

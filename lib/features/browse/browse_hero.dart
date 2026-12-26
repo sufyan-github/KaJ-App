@@ -272,3 +272,59 @@ class _Pictures extends StatelessWidget {
     ),
   );
 }
+
+/// Keeps the phone's clock and battery readable: once the page moves, a dark
+/// strip comes in behind them so that no words slide under them.
+class BrowseStatusBar extends StatefulWidget {
+  const BrowseStatusBar({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<BrowseStatusBar> createState() => _BrowseStatusBarState();
+}
+
+class _BrowseStatusBarState extends State<BrowseStatusBar> {
+  final _strength = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _strength.dispose();
+    super.dispose();
+  }
+
+  bool _moved(ScrollNotification notification) {
+    if (notification.metrics.axis == Axis.vertical) {
+      _strength.value = (notification.metrics.pixels / 48).clamp(0, 1);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      NotificationListener<ScrollNotification>(
+        onNotification: _moved,
+        child: widget.child,
+      ),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: MediaQuery.paddingOf(context).top,
+        child: IgnorePointer(
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.light,
+            child: ValueListenableBuilder<double>(
+              valueListenable: _strength,
+              builder: (context, strength, _) => ColoredBox(
+                key: const ValueKey('browse-status-strip'),
+                color: BrowseHero._shade.withValues(alpha: strength),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}

@@ -97,110 +97,113 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 900;
-          return RefreshIndicator(
-            onRefresh: _refresh,
-            // Built whole, so "find work" can move to the jobs below.
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                children: [
-                  BrowseHero(
-                    isWide: constraints.maxWidth >= 640,
-                    onFindWork: _findWork,
-                    onFindPeople: _askPeople,
-                    onLogin: _login,
-                  ),
-                  SafeArea(
-                    top: false,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: isWide ? BrowseHero.pageWidth : 640,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(KSpacing.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            HomeSearchBar(
-                              label: 'কী সেবা লাগবে?',
-                              onTap: _askSearch,
-                            ),
-                            if (categories.isNotEmpty) ...[
-                              _heading('যেসব সেবা আছে'),
-                              CategoryGrid(
-                                categories: categories,
-                                selectedId: _categoryId,
-                                onTap: (category) => tree.hasValue
-                                    ? _choose(category)
-                                    : _askSearch(),
-                                onHomemade: hasHomemade
-                                    ? () =>
-                                          context.push(HomemadePaths.guestList)
-                                    : null,
+          return BrowseStatusBar(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              // Built whole, so "find work" can move to the jobs below.
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  children: [
+                    BrowseHero(
+                      isWide: constraints.maxWidth >= 640,
+                      onFindWork: _findWork,
+                      onFindPeople: _askPeople,
+                      onLogin: _login,
+                    ),
+                    SafeArea(
+                      top: false,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isWide ? BrowseHero.pageWidth : 640,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(KSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              HomeSearchBar(
+                                label: 'কী সেবা লাগবে?',
+                                onTap: _askSearch,
                               ),
-                            ],
-                            if (isWide &&
-                                (products.valueOrNull?.isNotEmpty ?? false))
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Expanded(child: GuestHomemade()),
-                                  const SizedBox(width: KSpacing.lg),
-                                  Expanded(
-                                    child: Padding(
-                                      // Level with the title beside it, whose
-                                      // button makes it taller.
-                                      padding: const EdgeInsets.only(top: 9),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: jobList,
+                              if (categories.isNotEmpty) ...[
+                                _heading('যেসব সেবা আছে'),
+                                CategoryGrid(
+                                  categories: categories,
+                                  selectedId: _categoryId,
+                                  onTap: (category) => tree.hasValue
+                                      ? _choose(category)
+                                      : _askSearch(),
+                                  onHomemade: hasHomemade
+                                      ? () => context.push(
+                                          HomemadePaths.guestList,
+                                        )
+                                      : null,
+                                ),
+                              ],
+                              if (isWide &&
+                                  (products.valueOrNull?.isNotEmpty ?? false))
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Expanded(child: GuestHomemade()),
+                                    const SizedBox(width: KSpacing.lg),
+                                    Expanded(
+                                      child: Padding(
+                                        // Level with the title beside it, whose
+                                        // button makes it taller.
+                                        padding: const EdgeInsets.only(top: 9),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: jobList,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                const GuestHomemade(),
+                                ...jobList,
+                              ],
+                              if (courses.isNotEmpty) ...[
+                                _heading('শিখুন'),
+                                for (final course in courses)
+                                  KFactTile(
+                                    key: ValueKey('browse-course-${course.id}'),
+                                    icon: Icons.school_outlined,
+                                    title: language == 'en'
+                                        ? course.titleEn
+                                        : course.titleBn,
+                                    facts: [
+                                      (
+                                        icon: Icons.schedule_rounded,
+                                        text:
+                                            '${KFormat.count(context, course.minutes)} '
+                                            '${language == 'en' ? 'min' : 'মিনিট'}',
+                                      ),
+                                    ],
+                                    onTap: () => _askToSignUp(
+                                      title: 'কোর্সটা করতে চান?',
+                                      body:
+                                          'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
+                                      returnTo: AppRoutes.trainingCourse(
+                                        course.id,
                                       ),
                                     ),
                                   ),
-                                ],
-                              )
-                            else ...[
-                              const GuestHomemade(),
-                              ...jobList,
+                              ],
+                              _heading('সাইন আপ করলে যা পাবেন'),
+                              GuestFeatureGrid(onOpen: _preview),
+                              _heading('KAAJ যেভাবে চলে'),
+                              const _HowItWorks(),
                             ],
-                            if (courses.isNotEmpty) ...[
-                              _heading('শিখুন'),
-                              for (final course in courses)
-                                KFactTile(
-                                  key: ValueKey('browse-course-${course.id}'),
-                                  icon: Icons.school_outlined,
-                                  title: language == 'en'
-                                      ? course.titleEn
-                                      : course.titleBn,
-                                  facts: [
-                                    (
-                                      icon: Icons.schedule_rounded,
-                                      text:
-                                          '${KFormat.count(context, course.minutes)} '
-                                          '${language == 'en' ? 'min' : 'মিনিট'}',
-                                    ),
-                                  ],
-                                  onTap: () => _askToSignUp(
-                                    title: 'কোর্সটা করতে চান?',
-                                    body:
-                                        'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
-                                    returnTo: AppRoutes.trainingCourse(
-                                      course.id,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                            _heading('সাইন আপ করলে যা পাবেন'),
-                            GuestFeatureGrid(onOpen: _preview),
-                            _heading('KAAJ যেভাবে চলে'),
-                            const _HowItWorks(),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
