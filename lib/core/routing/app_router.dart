@@ -254,7 +254,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.passwordRecovery,
-        builder: (_, _) => const PasswordRecoveryScreen(),
+        builder: (_, state) => PasswordRecoveryScreen(
+          known: switch (state.extra) {
+            final KnownNumber number => number,
+            _ => null,
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.otp,

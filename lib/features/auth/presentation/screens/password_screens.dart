@@ -155,7 +155,10 @@ class _PasswordLoginScreenState extends ConsumerState<PasswordLoginScreen> {
         TextButton(
           onPressed: _busy
               ? null
-              : () => context.go(AppRoutes.passwordRecovery),
+              : () => context.go(
+                  AppRoutes.passwordRecovery,
+                  extra: KnownNumber(_phone.text),
+                ),
           child: Text(l.passwordForgot),
         ),
         const Divider(),
@@ -391,7 +394,11 @@ class _PasswordSetupScreenState extends ConsumerState<PasswordSetupScreen> {
 }
 
 class PasswordRecoveryScreen extends ConsumerStatefulWidget {
-  const PasswordRecoveryScreen({super.key});
+  const PasswordRecoveryScreen({this.known, super.key});
+
+  /// The number typed on the login page, so nobody types it twice.
+  final KnownNumber? known;
+
   @override
   ConsumerState<PasswordRecoveryScreen> createState() =>
       _PasswordRecoveryScreenState();
@@ -400,7 +407,7 @@ class PasswordRecoveryScreen extends ConsumerStatefulWidget {
 class _PasswordRecoveryScreenState
     extends ConsumerState<PasswordRecoveryScreen> {
   final _form = GlobalKey<FormState>();
-  final _phone = TextEditingController();
+  late final _phone = TextEditingController(text: widget.known?.phone);
   final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
