@@ -166,7 +166,7 @@ export async function describeContent(
     | "businessIdea"
     | "ideaRole"
     | "collaborationRequest"
-  | "homemadeProduct"
+    | "homemadeProduct"
     | "introductionRequest"
     | "session"
     | "communityGroup"
