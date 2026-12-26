@@ -52,7 +52,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRules =>
-      'Use at least 12 characters (maximum 72 UTF-8 bytes). Longer phrases are easier to remember; Bangla characters use more than one byte.';
+      'Use at least 8 characters. Pick something you will remember and others cannot guess.';
 
   @override
   String get passwordMismatch => 'Passwords do not match.';

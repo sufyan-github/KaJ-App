@@ -52,7 +52,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get passwordRules =>
-      'অন্তত ১২টি অক্ষর ব্যবহার করুন (সর্বোচ্চ ৭২ ইউটিএফ-৮ বাইট)। সহজে মনে থাকে এমন দীর্ঘ বাক্যাংশ বেছে নিন; বাংলা অক্ষরে একাধিক বাইট লাগে।';
+      'অন্তত ৮টি অক্ষর দিন। সহজে মনে থাকে, কিন্তু অন্য কেউ আন্দাজ করতে পারবে না, এমন কিছু বেছে নিন।';
 
   @override
   String get passwordMismatch => 'পাসওয়ার্ড দুটি মিলছে না।';

@@ -22,7 +22,7 @@ import '../../domain/usecases/auth_validators.dart';
 import '../controllers/auth_providers.dart';
 
 bool isValidMobilePassword(String value) =>
-    value.runes.length >= 12 &&
+    value.runes.length >= 8 &&
     utf8.encode(value).length <= 72 &&
     !value.contains('\u0000');
 

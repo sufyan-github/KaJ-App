@@ -179,7 +179,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRules.
   ///
   /// In en, this message translates to:
-  /// **'Use at least 12 characters (maximum 72 UTF-8 bytes). Longer phrases are easier to remember; Bangla characters use more than one byte.'**
+  /// **'Use at least 8 characters. Pick something you will remember and others cannot guess.'**
   String get passwordRules;
 
   /// No description provided for @passwordMismatch.
