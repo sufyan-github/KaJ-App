@@ -34,7 +34,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordForgot => 'Forgot password?';
 
   @override
-  String get passwordRegister => 'Register or set up access with OTP';
+  String get passwordRegister => 'Open a new account';
+
+  @override
+  String get passwordLoginKnownNumber =>
+      'This number already has an account. Sign in with your password; no new code is needed.';
 
   @override
   String get passwordSetupTitle => 'Set your password';
@@ -204,11 +208,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tryAgain => 'Try again';
-
-  @override
-  String requestReference(String requestId) {
-    return 'Reference: $requestId';
-  }
 
   @override
   String get offlineMessage =>

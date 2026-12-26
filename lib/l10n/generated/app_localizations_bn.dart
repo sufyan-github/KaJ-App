@@ -34,8 +34,11 @@ class AppLocalizationsBn extends AppLocalizations {
   String get passwordForgot => 'পাসওয়ার্ড ভুলে গেছেন?';
 
   @override
-  String get passwordRegister =>
-      'ওটিপি দিয়ে নিবন্ধন বা অ্যাকাউন্ট প্রস্তুত করুন';
+  String get passwordRegister => 'নতুন অ্যাকাউন্ট খুলুন';
+
+  @override
+  String get passwordLoginKnownNumber =>
+      'এই নম্বরে অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে লগইন করুন, নতুন কোড লাগবে না।';
 
   @override
   String get passwordSetupTitle => 'পাসওয়ার্ড সেট করুন';
@@ -201,11 +204,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get tryAgain => 'আবার চেষ্টা করুন';
-
-  @override
-  String requestReference(String requestId) {
-    return 'রেফারেন্স: $requestId';
-  }
 
   @override
   String get offlineMessage =>

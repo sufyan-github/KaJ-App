@@ -25,6 +25,7 @@ void main() {
               kind: FailureKind.unauthorized,
               code: 'OTP_INVALID',
               message: 'The OTP is incorrect.',
+              requestId: '75342a95-2746',
             ),
           ),
         ),
@@ -33,5 +34,6 @@ void main() {
 
     expect(find.text('যাচাই কোডটি সঠিক নয়।'), findsOneWidget);
     expect(find.text('The OTP is incorrect.'), findsNothing);
+    expect(find.textContaining('75342a95'), findsNothing);
   });
 }

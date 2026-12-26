@@ -12,6 +12,7 @@ import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/widgets/k_error_message.dart';
 import '../../../../core/widgets/k_primary_button.dart';
+import '../../../../core/widgets/k_trust_banner.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../billing/presentation/billing_providers.dart';
 import '../../../onboarding/presentation/controllers/onboarding_controller.dart';
@@ -25,8 +26,19 @@ bool isValidMobilePassword(String value) =>
     utf8.encode(value).length <= 72 &&
     !value.contains('\u0000');
 
+/// A number that tried to sign up but already has an account.
+class KnownNumber {
+  const KnownNumber(this.phone);
+
+  final String phone;
+}
+
 class PasswordLoginScreen extends ConsumerStatefulWidget {
-  const PasswordLoginScreen({super.key});
+  const PasswordLoginScreen({this.known, super.key});
+
+  /// Filled in for the person, with a line on why they are here.
+  final KnownNumber? known;
+
   @override
   ConsumerState<PasswordLoginScreen> createState() =>
       _PasswordLoginScreenState();
@@ -34,7 +46,7 @@ class PasswordLoginScreen extends ConsumerStatefulWidget {
 
 class _PasswordLoginScreenState extends ConsumerState<PasswordLoginScreen> {
   final _form = GlobalKey<FormState>();
-  final _phone = TextEditingController();
+  late final _phone = TextEditingController(text: widget.known?.phone);
   final _password = TextEditingController();
   bool _busy = false;
   Failure? _failure;
@@ -103,7 +115,13 @@ class _PasswordLoginScreenState extends ConsumerState<PasswordLoginScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        Text(l.passwordLoginSubtitle),
+        if (widget.known != null)
+          KTrustBanner(
+            message: l.passwordLoginKnownNumber,
+            icon: Icons.info_outline_rounded,
+          )
+        else
+          Text(l.passwordLoginSubtitle),
         const SizedBox(height: 24),
         Form(
           key: _form,
@@ -172,11 +190,6 @@ class _AuthAccessScreenState extends ConsumerState<AuthAccessScreen> {
           .hasPassword();
       final overview = await ref.refresh(subscriptionOverviewProvider.future);
       if (!mounted) return;
-      final canSet =
-          (overview.current?.status == 'ACTIVE' &&
-              overview.current?.paymentStatus == 'PAID') ||
-          (!overview.operatorStatusRefreshFailed &&
-              overview.operatorIdentity?.status == 'VERIFIED');
       final onboardingRequired = overview.accessActive
           ? await _serverOnboardingRequired()
           : null;
@@ -185,7 +198,7 @@ class _AuthAccessScreenState extends ConsumerState<AuthAccessScreen> {
           .read(authControllerProvider.notifier)
           .resolveAccess(
             allowed: overview.accessActive,
-            needsPassword: !hasPassword && canSet,
+            needsPassword: !hasPassword,
             onboardingRequired: onboardingRequired,
             freeModules: overview.freeModules,
           );

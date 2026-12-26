@@ -15,6 +15,7 @@ import '../../../billing/presentation/charge_facts.dart';
 import '../../domain/usecases/auth_validators.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/auth_providers.dart';
+import 'password_screens.dart';
 
 class PhoneEntryScreen extends ConsumerStatefulWidget {
   const PhoneEntryScreen({super.key});
@@ -42,7 +43,15 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     final challenge = await ref
         .read(authControllerProvider.notifier)
         .requestOtp(phone);
-    if (!mounted || challenge == null) return;
+    if (!mounted) return;
+    if (challenge == null) {
+      final failure = ref.read(authControllerProvider).failure;
+      if (failure?.code == 'ACCOUNT_USES_PASSWORD') {
+        ref.read(authControllerProvider.notifier).clearError();
+        context.go(AppRoutes.phone, extra: KnownNumber(phone));
+      }
+      return;
+    }
     context.go(AppRoutes.otp, extra: challenge);
   }
 

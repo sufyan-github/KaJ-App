@@ -75,6 +75,14 @@ const serverCodeCopy = <String, ({String bn, String en})>{
     bn: "এই slug দিয়ে একটা ধরন আগেই আছে।",
     en: "A kind with this slug already exists.",
   ),
+  "OPERATOR_LOW_BALANCE": (
+    bn: "এই নম্বরে যথেষ্ট ব্যালেন্স নেই। রিচার্জ করে আবার চেষ্টা করুন।",
+    en: "This number does not have enough balance. Recharge it and try again.",
+  ),
+  "ACCOUNT_USES_PASSWORD": (
+    bn: "এই নম্বরে অ্যাকাউন্ট আছে। পাসওয়ার্ড দিয়ে লগইন করুন।",
+    en: "This number already has an account. Sign in with your password.",
+  ),
   "OPERATOR_NUMBER_BLOCKED": (
     bn: "এই নম্বরে অপারেটর OTP পাঠাচ্ছে না। অন্য রবি বা সার্কেল নম্বর দিয়ে চেষ্টা করুন।",
     en: "The operator does not send codes to this number. Try another Robi or Cirkle number.",

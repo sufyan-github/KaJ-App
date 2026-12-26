@@ -30,6 +30,17 @@ void main() {
     },
   );
 
+  test('a new account sets a password even before its subscription starts', () {
+    const auth = AuthState(
+      status: AuthStatus.authenticated,
+      subscriptionAccess: false,
+      needsPasswordSetup: true,
+      isNewUser: true,
+    );
+    expect(authRedirect(auth, AppRoutes.home), AppRoutes.passwordSetup);
+    expect(authRedirect(auth, AppRoutes.passwordSetup), isNull);
+  });
+
   test('new activated account sets password before accessing marketplace', () {
     const auth = AuthState(
       status: AuthStatus.authenticated,

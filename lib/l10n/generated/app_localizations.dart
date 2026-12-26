@@ -149,8 +149,14 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRegister.
   ///
   /// In en, this message translates to:
-  /// **'Register or set up access with OTP'**
+  /// **'Open a new account'**
   String get passwordRegister;
+
+  /// No description provided for @passwordLoginKnownNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'This number already has an account. Sign in with your password; no new code is needed.'**
+  String get passwordLoginKnownNumber;
 
   /// No description provided for @passwordSetupTitle.
   ///
@@ -445,12 +451,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get tryAgain;
-
-  /// No description provided for @requestReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference: {requestId}'**
-  String requestReference(String requestId);
 
   /// No description provided for @offlineMessage.
   ///

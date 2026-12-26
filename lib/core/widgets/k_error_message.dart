@@ -42,13 +42,6 @@ class KErrorMessage extends StatelessWidget {
                 ),
               ],
             ),
-            if (failure.requestId != null) ...[
-              const SizedBox(height: KSpacing.sm),
-              Text(
-                l10n.requestReference(failure.requestId!),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
           ],
         ),
       ),

@@ -233,7 +233,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.browse, builder: (_, _) => const BrowseScreen()),
       GoRoute(
         path: AppRoutes.phone,
-        builder: (context, state) => const PasswordLoginScreen(),
+        builder: (context, state) => PasswordLoginScreen(
+          known: switch (state.extra) {
+            final KnownNumber number => number,
+            _ => null,
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -629,13 +634,8 @@ String? authRedirect(
     if (!auth.accessChecked) {
       return location == AppRoutes.accessCheck ? null : AppRoutes.accessCheck;
     }
-    if (!auth.subscriptionAccess) {
-      if (location == AppRoutes.subscription) return null;
-      // Learn, Community and Business are free: without a subscription
-      // their screens stay open; Work asks for the subscription as before.
-      if (isFreeRoute(location, auth.freeModules)) return null;
-      return AppRoutes.subscription;
-    }
+    // Before the subscription: without a password the person could not come
+    // back, since a number gets a sign-up code only once.
     if (auth.needsPasswordSetup) {
       return {
             AppRoutes.passwordSetup,
@@ -643,6 +643,13 @@ String? authRedirect(
           }.contains(location)
           ? null
           : AppRoutes.passwordSetup;
+    }
+    if (!auth.subscriptionAccess) {
+      if (location == AppRoutes.subscription) return null;
+      // Learn, Community and Business are free: without a subscription
+      // their screens stay open; Work asks for the subscription as before.
+      if (isFreeRoute(location, auth.freeModules)) return null;
+      return AppRoutes.subscription;
     }
     // The server flag survives an app kill; isNewUser only lives in memory
     // after an OTP sign-up.
