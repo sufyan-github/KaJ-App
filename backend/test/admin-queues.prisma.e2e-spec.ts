@@ -183,7 +183,9 @@ databaseDescribe("admin review queues show actionable work first", () => {
   });
 
   it("creates a skill from the console, audits it and clears the app cache", async () => {
-    const category = await prisma.category.findFirstOrThrow();
+    const category = await prisma.category.findUniqueOrThrow({
+      where: { slug: "home-services" },
+    });
     catalog.invalidateCache.mockClear();
     const saved = await adminOps.saveSkill(
       null,
@@ -235,8 +237,11 @@ databaseDescribe("admin review queues show actionable work first", () => {
 
   it("refuses to reset an accepted application", async () => {
     const [category, location] = await Promise.all([
-      prisma.category.findFirstOrThrow(),
-      prisma.location.findFirstOrThrow(),
+      prisma.category.findUniqueOrThrow({ where: { slug: "home-services" } }),
+      prisma.location.findFirstOrThrow({
+        where: { is_active: true },
+        orderBy: { id: "asc" },
+      }),
     ]);
     const poster = await user();
     const worker = await user();

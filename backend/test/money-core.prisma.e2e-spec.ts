@@ -26,7 +26,9 @@ databaseDescribe("money core with PostgreSQL and Redis", () => {
   let assignmentId: string;
 
   beforeAll(async () => {
-    const category = await prisma.category.findFirstOrThrow();
+    const category = await prisma.category.findUniqueOrThrow({
+      where: { slug: "home-services" },
+    });
     const location = await prisma.location.findFirstOrThrow({
       where: { type: "AREA" },
     });

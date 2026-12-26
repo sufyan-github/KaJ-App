@@ -46,8 +46,10 @@ databaseDescribe("attendance lifecycle with PostgreSQL", () => {
 
   beforeAll(async () => {
     const [category, location, flag] = await Promise.all([
-      prisma.category.findFirstOrThrow(),
-      prisma.location.findFirstOrThrow({ where: { type: "AREA" } }),
+      prisma.category.findUniqueOrThrow({ where: { slug: "home-services" } }),
+      prisma.location.findFirstOrThrow({
+        where: { type: "AREA", is_active: true },
+      }),
       prisma.featureFlag.findUnique({
         where: { key: "checkin_enabled" },
         select: { is_enabled: true, rollout_percent: true },

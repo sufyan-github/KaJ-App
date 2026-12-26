@@ -55,8 +55,10 @@ databaseDescribe("trust and fairness fixes with PostgreSQL", () => {
 
   beforeAll(async () => {
     const [category, location] = await Promise.all([
-      prisma.category.findFirstOrThrow(),
-      prisma.location.findFirstOrThrow({ where: { type: "AREA" } }),
+      prisma.category.findUniqueOrThrow({ where: { slug: "home-services" } }),
+      prisma.location.findFirstOrThrow({
+        where: { type: "AREA", is_active: true },
+      }),
     ]);
     categoryId = category.id;
     locationId = location.id;

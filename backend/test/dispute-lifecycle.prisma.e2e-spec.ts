@@ -69,8 +69,10 @@ databaseDescribe("dispute lifecycle with PostgreSQL", () => {
 
   beforeAll(async () => {
     const [category, location, seededAdmin] = await Promise.all([
-      prisma.category.findFirstOrThrow(),
-      prisma.location.findFirstOrThrow({ where: { type: "AREA" } }),
+      prisma.category.findUniqueOrThrow({ where: { slug: "home-services" } }),
+      prisma.location.findFirstOrThrow({
+        where: { type: "AREA", is_active: true },
+      }),
       prisma.user.findFirstOrThrow({ where: { is_admin: true } }),
     ]);
     firstAdmin = actor(seededAdmin.id, "admin@kaj.local");

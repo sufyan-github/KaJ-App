@@ -30,8 +30,15 @@ databaseDescribe("marketplace audit: real HTTP and database journeys", () => {
     configureApp(app);
     await app.listen(0, "127.0.0.1");
     db = app.get(PrismaService);
-    categoryId = (await db.category.findFirstOrThrow()).id;
-    locationId = (await db.location.findFirstOrThrow()).id;
+    categoryId = (
+      await db.category.findUniqueOrThrow({ where: { slug: "home-services" } })
+    ).id;
+    locationId = (
+      await db.location.findFirstOrThrow({
+        where: { is_active: true },
+        orderBy: { id: "asc" },
+      })
+    ).id;
     async function actor(role: RoleMode) {
       const user = await db.user.create({
         data: {

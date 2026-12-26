@@ -316,8 +316,17 @@ databaseDescribe("Learn admin (services + real HTTP)", () => {
           participant_terms: "FREE",
           title: "Draft while suspended",
           description: "Should not be publishable while suspended.",
-          category_id: (await api.db.category.findFirstOrThrow()).id,
-          location_id: (await api.db.location.findFirstOrThrow()).id,
+          category_id: (
+            await api.db.category.findUniqueOrThrow({
+              where: { slug: "home-services" },
+            })
+          ).id,
+          location_id: (
+            await api.db.location.findFirstOrThrow({
+              where: { is_active: true },
+              orderBy: { id: "asc" },
+            })
+          ).id,
           job_type: "ONE_TIME",
           payment_model: "FIXED",
         },
