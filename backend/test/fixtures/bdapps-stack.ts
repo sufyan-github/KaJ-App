@@ -151,6 +151,7 @@ export function describeBdappsStack(connection: "gateway" | "direct") {
         .overrideProvider(AUTH_RATE_LIMITER)
         .useValue({
           consume: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+          refund: async () => undefined,
         })
         .compile();
       app = moduleRef.createNestApplication({ logger: false, rawBody: true });
