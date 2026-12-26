@@ -1,0 +1,95 @@
+import '../catalog/domain/entities/catalog_category.dart';
+
+/// The services as they were when the app was built. The front page shows
+/// them while the real list is on its way or cannot be reached, so it is
+/// never bare. They cannot filter jobs: their ids are not the server's.
+const builtInServices = <CatalogCategory>[
+  CatalogCategory(
+    id: 'built-in-home-services',
+    slug: 'home-services',
+    nameEn: 'Home services',
+    nameBn: 'বাসার সেবা',
+    sortOrder: 0,
+    icon: 'home',
+  ),
+  CatalogCategory(
+    id: 'built-in-construction-trades',
+    slug: 'construction-trades',
+    nameEn: 'Construction and trades',
+    nameBn: 'নির্মাণ ও কারিগরি',
+    sortOrder: 1,
+    icon: 'tools',
+  ),
+  CatalogCategory(
+    id: 'built-in-care-support',
+    slug: 'care-support',
+    nameEn: 'Care and support',
+    nameBn: 'যত্ন ও সহায়তা',
+    sortOrder: 2,
+    icon: 'care',
+  ),
+  CatalogCategory(
+    id: 'built-in-transport-delivery',
+    slug: 'transport-delivery',
+    nameEn: 'Transport and delivery',
+    nameBn: 'পরিবহন ও ডেলিভারি',
+    sortOrder: 3,
+    icon: 'transport',
+  ),
+  CatalogCategory(
+    id: 'built-in-education',
+    slug: 'education',
+    nameEn: 'Education',
+    nameBn: 'শিক্ষা',
+    sortOrder: 4,
+    icon: 'education',
+  ),
+  CatalogCategory(
+    id: 'built-in-digital-business',
+    slug: 'digital-business',
+    nameEn: 'Digital and business',
+    nameBn: 'ডিজিটাল ও ব্যবসায়িক',
+    sortOrder: 5,
+    icon: 'computer',
+  ),
+  CatalogCategory(
+    id: 'built-in-events-hospitality',
+    slug: 'events-hospitality',
+    nameEn: 'Events and hospitality',
+    nameBn: 'অনুষ্ঠান ও আপ্যায়ন',
+    sortOrder: 6,
+    icon: 'event',
+  ),
+  CatalogCategory(
+    id: 'built-in-general-labour',
+    slug: 'general-labour',
+    nameEn: 'General labour',
+    nameBn: 'সাধারণ শ্রম',
+    sortOrder: 7,
+    icon: 'work',
+  ),
+  CatalogCategory(
+    id: 'built-in-web-app',
+    slug: 'web-app',
+    nameEn: 'Web and apps',
+    nameBn: 'ওয়েব ও অ্যাপ',
+    sortOrder: 8,
+    icon: 'web',
+  ),
+  CatalogCategory(
+    id: 'built-in-iot-electronics',
+    slug: 'iot-electronics',
+    nameEn: 'IoT and electronics',
+    nameBn: 'IoT ও ইলেকট্রনিক্স',
+    sortOrder: 9,
+    icon: 'chip',
+  ),
+  CatalogCategory(
+    id: 'built-in-content-marketing',
+    slug: 'content-marketing',
+    nameEn: 'Content and marketing',
+    nameBn: 'কনটেন্ট ও মার্কেটিং',
+    sortOrder: 10,
+    icon: 'camera',
+  ),
+];

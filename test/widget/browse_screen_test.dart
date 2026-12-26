@@ -59,9 +59,10 @@ Future<({ProviderContainer container, GoRouter router})> _pump(
   FakeApi api, {
   Locale locale = const Locale('en'),
   double textScale = 1,
-  List<CatalogCategory> categories = const [],
+  List<CatalogCategory>? categories = const [],
+  Size size = const Size(360, 900),
 }) async {
-  await tester.binding.setSurfaceSize(const Size(360, 900));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final router = GoRouter(
     initialLocation: AppRoutes.browse,
@@ -74,7 +75,10 @@ Future<({ProviderContainer container, GoRouter router})> _pump(
   final container = ProviderContainer(
     overrides: [
       dioProvider.overrideWithValue(api.dio()),
-      categoryTreeProvider.overrideWith((ref) async => categories),
+      // Null stands for a server that cannot be reached.
+      categoryTreeProvider.overrideWith(
+        (ref) async => categories ?? (throw Exception('offline')),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -118,7 +122,7 @@ void main() {
     expect(app.container.read(returnToProvider).take(), '/jobs/j1');
   });
 
-  testWidgets('looking on remembers nothing; the top button starts clean', (
+  testWidgets('looking on remembers nothing; the start button starts clean', (
     tester,
   ) async {
     final app = await _pump(tester, _api());
@@ -133,6 +137,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.container.read(returnToProvider).take(), isNull);
   });
+
+  test('a signed-out person starts at the front page', () {
+    const signedOut = AuthState(status: AuthStatus.unauthenticated);
+    expect(authRedirect(signedOut, AppRoutes.home), AppRoutes.welcome);
+    expect(authRedirect(signedOut, AppRoutes.welcome), isNull);
+    expect(isReturnable(AppRoutes.welcome), isFalse);
+  });
+
+  testWidgets('the login button is solid, and opens the login', (tester) async {
+    final app = await _pump(tester, _api());
+    app.container.read(returnToProvider).remember('/jobs/old');
+    final login = find.byKey(const ValueKey('browse-login'));
+    final button = tester.widget<FilledButton>(login);
+    expect(button.style?.backgroundColor?.resolve({}), Colors.white);
+    await tester.tap(login);
+    await tester.pumpAndSettle();
+    expect(find.text('LOGIN'), findsOneWidget);
+    expect(app.container.read(returnToProvider).take(), isNull);
+  });
+
+  testWidgets('without the server the services are still there', (
+    tester,
+  ) async {
+    final app = await _pump(tester, _api(), categories: null);
+    expect(find.text('Construction and trades'), findsOneWidget);
+    await tester.tap(find.text('Construction and trades'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign up with your number'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(returnToProvider).take(), AppRoutes.explore);
+  });
+
+  for (final (size, scale) in const [
+    (Size(320, 568), 1.0),
+    (Size(360, 740), 2.0),
+    (Size(412, 915), 1.0),
+    (Size(768, 1024), 1.0),
+    (Size(1280, 720), 1.0),
+  ]) {
+    for (final language in ['bn', 'en']) {
+      testWidgets('the front page fits $size at ${scale}x in $language', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          _api(),
+          size: size,
+          textScale: scale,
+          locale: Locale(language),
+          categories: null,
+        );
+        expect(tester.takeException(), isNull);
+        if (language == 'en') {
+          for (final text in tester.widgetList<Text>(find.byType(Text))) {
+            // The taka sign is in the Bengali block too.
+            expect(
+              (text.data ?? '').replaceAll('৳', ''),
+              isNot(matches(RegExp('[ঀ-৿]'))),
+            );
+          }
+        }
+      });
+    }
+  }
 
   testWidgets('a long list starts short and opens on request', (tester) async {
     await _pump(

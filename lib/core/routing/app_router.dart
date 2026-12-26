@@ -47,7 +47,6 @@ import '../../features/trust_safety/presentation/attendance_screen.dart';
 import '../../features/trust_safety/presentation/dispute_screens.dart';
 import '../../features/trust_safety/presentation/safety_screens.dart';
 import '../../features/trust_safety/presentation/verification_screens.dart';
-import '../../features/welcome/welcome_screen.dart';
 import '../../features/work_card/presentation/work_card_screen.dart';
 import '../features/feature_gate.dart';
 import '../features/feature_switches.dart';
@@ -230,10 +229,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.splash,
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.welcome,
-        builder: (_, _) => const WelcomeScreen(),
-      ),
+      GoRoute(path: AppRoutes.welcome, builder: (_, _) => const BrowseScreen()),
       GoRoute(path: AppRoutes.browse, builder: (_, _) => const BrowseScreen()),
       GoRoute(
         path: AppRoutes.phone,

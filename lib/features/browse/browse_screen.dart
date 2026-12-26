@@ -11,7 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/k_error_message.dart';
 import '../../core/widgets/k_fact_tile.dart';
 import '../../core/widgets/k_localized_text.dart';
-import '../../core/widgets/language_menu.dart';
+import '../../core/widgets/k_primary_button.dart';
 import '../../core/widgets/load_more.dart';
 import '../catalog/domain/entities/catalog_category.dart';
 import '../catalog/presentation/category_grid.dart';
@@ -24,10 +24,12 @@ import '../homemade/presentation/home_homemade.dart';
 import '../homemade/presentation/homemade_providers.dart';
 import 'browse_hero.dart';
 import 'browse_providers.dart';
+import 'built_in_services.dart';
 import 'feature_preview.dart';
 import 'sign_up_sheet.dart';
 
-/// Home for a guest: services, open jobs and courses to look at.
+/// The front page, for anyone without an account: pictures of the work,
+/// services, home-made things, open jobs and courses to look at.
 /// Going further asks for a sign-up and then comes back to the same thing.
 class BrowseScreen extends ConsumerStatefulWidget {
   const BrowseScreen({super.key});
@@ -63,147 +65,154 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme;
     final language = Localizations.localeOf(context).languageCode;
     final jobs = ref.watch(browseJobsProvider(_categoryId));
-    final categories =
-        ref.watch(categoryTreeProvider).valueOrNull ??
-        const <CatalogCategory>[];
+    final tree = ref.watch(categoryTreeProvider);
+    final categories = tree.valueOrNull ?? builtInServices;
     final courses =
         ref.watch(browseCoursesProvider).valueOrNull ?? const <BrowseCourse>[];
     final hasHomemade =
         ref.watch(homemadeKindsProvider).valueOrNull?.isNotEmpty ?? false;
+    final products = ref.watch(homemadeProductsProvider(GuestHomemade.filter));
+    final jobList = jobs.when(
+      skipLoadingOnRefresh: true,
+      loading: () => [
+        _heading('এখন যেসব কাজ খোলা'),
+        const KTilePlaceholder(),
+        const SizedBox(height: KSpacing.sm),
+        const KTilePlaceholder(),
+      ],
+      error: (error, _) => [
+        const SizedBox(height: KSpacing.md),
+        KErrorMessage(failure: ErrorMapper.from(error)),
+        TextButton(
+          onPressed: _refresh,
+          child: const KLocalizedText('আবার চেষ্টা করুন'),
+        ),
+      ],
+      data: _jobs,
+    );
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: KSpacing.md,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        title: Row(
-          children: [
-            const Icon(Icons.place_outlined, color: KColors.primary),
-            const SizedBox(width: KSpacing.xs),
-            Flexible(
-              child: KLocalizedText(
-                'রাজশাহী',
-                overflow: TextOverflow.ellipsis,
-                style: style.titleLarge,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          const LanguageMenu(),
-          Padding(
-            padding: const EdgeInsets.only(right: KSpacing.md),
-            child: FilledButton(
-              key: const ValueKey('browse-sign-up'),
-              // The app's buttons fill the width; a bar has none to give.
-              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
-              onPressed: _signUp,
-              // The bar has room for one short word, also beside large text.
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: const KLocalizedText('সাইন আপ'),
-              ),
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: _GuestNavigation(
-        onSearch: _askSearch,
-        onLearn: _askLearn,
-        onSignUp: _signUp,
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              // Built whole, so "find work" can move to the jobs below.
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(KSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    BrowseHero(onFindWork: _findWork, onFindPeople: _askPeople),
-                    const SizedBox(height: 14),
-                    HomeSearchBar(label: 'কী সেবা লাগবে?', onTap: _askSearch),
-                    if (categories.isNotEmpty) ...[
-                      _heading('যেসব সেবা আছে'),
-                      CategoryGrid(
-                        categories: categories,
-                        selectedId: _categoryId,
-                        // A second tap shows all jobs again.
-                        onTap: (category) => setState(
-                          () => _categoryId = _categoryId == category.id
-                              ? null
-                              : category.id,
-                        ),
-                        onHomemade: hasHomemade
-                            ? () => context.push(HomemadePaths.guestList)
-                            : null,
+      bottomNavigationBar: _StartBar(onStart: _signUp),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 900;
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            // Built whole, so "find work" can move to the jobs below.
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  BrowseHero(
+                    isWide: constraints.maxWidth >= 640,
+                    onFindWork: _findWork,
+                    onFindPeople: _askPeople,
+                    onLogin: _login,
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isWide ? BrowseHero.pageWidth : 640,
                       ),
-                    ],
-                    const GuestHomemade(),
-                    ...jobs.when(
-                      skipLoadingOnRefresh: true,
-                      loading: () => [
-                        _heading('এখন যেসব কাজ খোলা'),
-                        const KTilePlaceholder(),
-                        const SizedBox(height: KSpacing.sm),
-                        const KTilePlaceholder(),
-                      ],
-                      error: (error, _) => [
-                        const SizedBox(height: KSpacing.md),
-                        KErrorMessage(failure: ErrorMapper.from(error)),
-                        TextButton(
-                          onPressed: _refresh,
-                          child: const KLocalizedText('আবার চেষ্টা করুন'),
-                        ),
-                      ],
-                      data: _jobs,
-                    ),
-                    if (courses.isNotEmpty) ...[
-                      _heading('শিখুন'),
-                      for (final course in courses)
-                        KFactTile(
-                          key: ValueKey('browse-course-${course.id}'),
-                          icon: Icons.school_outlined,
-                          title: language == 'en'
-                              ? course.titleEn
-                              : course.titleBn,
-                          facts: [
-                            (
-                              icon: Icons.schedule_rounded,
-                              text:
-                                  '${KFormat.count(context, course.minutes)} '
-                                  '${language == 'en' ? 'min' : 'মিনিট'}',
+                      child: Padding(
+                        padding: const EdgeInsets.all(KSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            HomeSearchBar(
+                              label: 'কী সেবা লাগবে?',
+                              onTap: _askSearch,
                             ),
+                            if (categories.isNotEmpty) ...[
+                              _heading('যেসব সেবা আছে'),
+                              CategoryGrid(
+                                categories: categories,
+                                selectedId: _categoryId,
+                                onTap: (category) => tree.hasValue
+                                    ? _choose(category)
+                                    : _askSearch(),
+                                onHomemade: hasHomemade
+                                    ? () =>
+                                          context.push(HomemadePaths.guestList)
+                                    : null,
+                              ),
+                            ],
+                            if (isWide &&
+                                (products.valueOrNull?.isNotEmpty ?? false))
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Expanded(child: GuestHomemade()),
+                                  const SizedBox(width: KSpacing.lg),
+                                  Expanded(
+                                    child: Padding(
+                                      // Level with the title beside it, whose
+                                      // button makes it taller.
+                                      padding: const EdgeInsets.only(top: 9),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: jobList,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else ...[
+                              const GuestHomemade(),
+                              ...jobList,
+                            ],
+                            if (courses.isNotEmpty) ...[
+                              _heading('শিখুন'),
+                              for (final course in courses)
+                                KFactTile(
+                                  key: ValueKey('browse-course-${course.id}'),
+                                  icon: Icons.school_outlined,
+                                  title: language == 'en'
+                                      ? course.titleEn
+                                      : course.titleBn,
+                                  facts: [
+                                    (
+                                      icon: Icons.schedule_rounded,
+                                      text:
+                                          '${KFormat.count(context, course.minutes)} '
+                                          '${language == 'en' ? 'min' : 'মিনিট'}',
+                                    ),
+                                  ],
+                                  onTap: () => _askToSignUp(
+                                    title: 'কোর্সটা করতে চান?',
+                                    body:
+                                        'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
+                                    returnTo: AppRoutes.trainingCourse(
+                                      course.id,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                            _heading('সাইন আপ করলে যা পাবেন'),
+                            GuestFeatureGrid(onOpen: _preview),
+                            _heading('KAAJ যেভাবে চলে'),
+                            const _HowItWorks(),
                           ],
-                          onTap: () => _askToSignUp(
-                            title: 'কোর্সটা করতে চান?',
-                            body:
-                                'পাঠ আর পরীক্ষা খুলতে সাইন আপ করুন। শেষ হলে এই কোর্সেই ফিরে আসবেন।',
-                            returnTo: AppRoutes.trainingCourse(course.id),
-                          ),
                         ),
-                    ],
-                    _heading('সাইন আপ করলে যা পাবেন'),
-                    GuestFeatureGrid(onOpen: _preview),
-                    _heading('KAAJ যেভাবে চলে'),
-                    const _HowItWorks(),
-                  ],
-                ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+
+  // A second tap shows all jobs again.
+  void _choose(CatalogCategory category) => setState(
+    () => _categoryId = _categoryId == category.id ? null : category.id,
+  );
 
   Widget _heading(String text) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 10),
@@ -219,6 +228,11 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   void _signUp() {
     ref.read(returnToProvider).forget();
     context.push(AppRoutes.register);
+  }
+
+  void _login() {
+    ref.read(returnToProvider).forget();
+    context.push(AppRoutes.phone);
   }
 
   void _askSearch() => _askToSignUp(
@@ -252,12 +266,6 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     ref.read(returnToProvider).remember(feature.route);
     await context.push(AppRoutes.register);
   }
-
-  void _askLearn() => _askToSignUp(
-    title: 'কিছু শিখতে চান?',
-    body: 'সাইন আপ শেষ হলে সব কোর্সের পেজে চলে যাবেন।',
-    returnTo: AppRoutes.training,
-  );
 
   void _askPost() => _askToSignUp(
     title: 'কাজ পোস্ট করবেন?',
@@ -325,38 +333,50 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   }) => askToSignUp(context, ref, title: title, body: body, returnTo: returnTo);
 }
 
-/// The bar a signed-in person has, with what a guest can do.
-class _GuestNavigation extends StatelessWidget {
-  const _GuestNavigation({
-    required this.onSearch,
-    required this.onLearn,
-    required this.onSignUp,
-  });
+/// Always in reach, however far the guest has looked.
+class _StartBar extends StatelessWidget {
+  const _StartBar({required this.onStart});
 
-  final VoidCallback onLearn;
-  final VoidCallback onSearch;
-  final VoidCallback onSignUp;
+  final VoidCallback onStart;
 
   @override
-  Widget build(BuildContext context) => NavigationBar(
-    onDestinationSelected: (index) => switch (index) {
-      1 => onSearch(),
-      2 => onLearn(),
-      3 => onSignUp(),
-      _ => null,
-    },
-    destinations: [
-      for (final (icon, label) in const [
-        (Icons.home_rounded, 'হোম'),
-        (Icons.search_rounded, 'খুঁজুন'),
-        (Icons.school_outlined, 'শেখা'),
-        (Icons.login_rounded, 'সাইন আপ'),
-      ])
-        NavigationDestination(
-          icon: Icon(icon),
-          label: KaajLocalizations.text(context, label),
+  Widget build(BuildContext context) => Material(
+    color: KColors.surface,
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: KColors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              // At twice the text size it would cover half the page.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    KPrimaryButton(
+                      key: const ValueKey('browse-sign-up'),
+                      icon: Icons.call_outlined,
+                      label: 'মোবাইল নম্বর দিয়ে শুরু করুন',
+                      onPressed: onStart,
+                    ),
+                    const SizedBox(height: 4),
+                    const SignUpPrice(),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-    ],
+      ),
+    ),
   );
 }
 

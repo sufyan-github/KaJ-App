@@ -9,8 +9,6 @@ them are not KAAJ workers; never write that they are.
 | welcome/tuition.webp | https://www.pexels.com/photo/4308095/ |
 | welcome/home.webp | https://www.pexels.com/photo/14769672/ |
 | welcome/digital.webp | https://www.pexels.com/photo/16659308/ |
-| welcome/iot.webp | https://www.pexels.com/photo/15470540/ |
-| welcome/carry.webp | https://www.pexels.com/photo/4968424/ |
 | welcome/construction.webp | https://www.pexels.com/photo/32826199/ |
 | welcome/delivery.webp | https://www.pexels.com/photo/7363198/ |
 | welcome/electric.webp | https://www.pexels.com/photo/36892097/ |
