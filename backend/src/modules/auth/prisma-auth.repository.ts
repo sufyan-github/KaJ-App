@@ -175,6 +175,25 @@ export class PrismaAuthRepository implements AuthRepository {
     });
   }
 
+  async signsInWithPassword(phoneE164: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      select: {
+        deleted_at: true,
+        mobile_password_hash: true,
+        operator_identity: { select: { provider_status: true } },
+        status: true,
+      },
+      where: { phone_e164: phoneE164 },
+    });
+    return (
+      user !== null &&
+      user.status === "ACTIVE" &&
+      user.deleted_at === null &&
+      user.mobile_password_hash !== null &&
+      user.operator_identity?.provider_status !== "UNREGISTERED"
+    );
+  }
+
   async findRefreshTokenByHash(
     tokenHash: string,
   ): Promise<StoredRefreshToken | null> {

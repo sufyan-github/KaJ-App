@@ -88,6 +88,11 @@ export interface AuthRepository {
   findOtpChallenge(id: string): Promise<StoredOtpChallenge | null>;
   findRefreshTokenByHash(tokenHash: string): Promise<StoredRefreshToken | null>;
   findSession(userId: string): Promise<AuthSession | null>;
+  /**
+   * Whether this number signs in with a password: it has one, and its
+   * subscription was not ended (an ended one is started again by a code).
+   */
+  signsInWithPassword(phoneE164: string): Promise<boolean>;
   incrementOtpAttempts(id: string, maxAttempts: number): Promise<boolean>;
   revokeRefreshFamily(familyId: string, now: Date): Promise<void>;
   /** Revoke every refresh token and invalidate every access token of a user. */

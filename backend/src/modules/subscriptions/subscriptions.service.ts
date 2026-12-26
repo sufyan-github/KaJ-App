@@ -912,6 +912,10 @@ export class SubscriptionsService {
     if (!status) {
       this.logger.warn({
         event: "bdapps_verify_unknown_status",
+        // The operator's own word for the state, never an id or a number.
+        carrierStatus: String(carrier.subscriptionStatus ?? "")
+          .replace(/[^A-Za-z _]/gu, "")
+          .slice(0, 40),
         userId,
       });
       return { applied: false };

@@ -15,6 +15,7 @@ import {
   toBdappsSubscriberId,
 } from "../bdapps/bdapps-subscriber";
 import {
+  operatorLowBalanceError,
   operatorNumberBlockedError,
   operatorSmsUnavailableError,
 } from "../bdapps/bdapps.errors";
@@ -35,6 +36,7 @@ type StoredChallenge =
 
 /** E1342: blacklisted for the application. E1343: not on its whitelist. */
 const blockedNumberStatuses = new Set(["E1342", "E1343"]);
+const lowBalanceStatus = "E1378";
 const invalidCodeStatuses = new Set(["E1850", "E1357"]);
 const expiredCodeStatuses = new Set(["E1851", "E1854", "E1855"]);
 
@@ -58,6 +60,9 @@ export class BdappsSmsAdapter implements SmsPort {
     }
     if (blockedNumberStatuses.has(String(response.statusCode ?? ""))) {
       throw operatorNumberBlockedError();
+    }
+    if (response.statusCode === lowBalanceStatus) {
+      throw operatorLowBalanceError();
     }
     if (response.statusCode === "E1853") {
       throw new RateLimitException(
@@ -133,6 +138,7 @@ export class BdappsSmsAdapter implements SmsPort {
       await this.redis.getClient().del(key);
       return { valid: false, failure: "attempts_exceeded" };
     }
+    if (statusCode === lowBalanceStatus) throw operatorLowBalanceError();
     if (
       statusCode !== "S1000" ||
       !isBdappsSubscriberId(response.subscriberId)
@@ -191,7 +197,9 @@ export class BdappsSmsAdapter implements SmsPort {
         event: "bdapps_fallback_sms_failed",
         statusCode: typeof statusCode === "string" ? statusCode : null,
       });
-      throw operatorSmsUnavailableError();
+      throw statusCode === lowBalanceStatus
+        ? operatorLowBalanceError()
+        : operatorSmsUnavailableError();
     }
   }
 

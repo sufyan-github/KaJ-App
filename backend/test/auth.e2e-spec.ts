@@ -119,6 +119,10 @@ class InMemoryAuthRepository implements AuthRepository {
     return { id };
   }
 
+  async signsInWithPassword(): Promise<boolean> {
+    return false;
+  }
+
   async findOtpChallenge(id: string): Promise<StoredOtpChallenge | null> {
     return this.challenges.get(id) ?? null;
   }

@@ -428,6 +428,29 @@ describe("bdapps adapters", () => {
     expect(redis.values.size).toBe(0);
   });
 
+  it("asks for a recharge when the number has too little balance (E1378)", async () => {
+    const redis = fakeRedis();
+    const gateway = {
+      post: jest
+        .fn()
+        .mockResolvedValueOnce({ statusCode: "E1351" })
+        .mockResolvedValueOnce({ statusCode: "E1378" }),
+    };
+    const adapter = new BdappsSmsAdapter(gateway as never, redis as never);
+    await expect(
+      adapter.sendOtp({
+        challengeId: "c-l",
+        code: "1",
+        expiresInSeconds: 300,
+        phoneE164: PHONE,
+      }),
+    ).rejects.toMatchObject({
+      descriptor: { code: "OPERATOR_LOW_BALANCE", retryable: false },
+      status: 422,
+    });
+    expect(redis.values.size).toBe(0);
+  });
+
   it.each(["E1342", "E1343"])(
     "says that the operator refuses the number on %s",
     async (statusCode) => {

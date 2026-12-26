@@ -6,15 +6,10 @@ import { compare, hash } from "bcryptjs";
 import { CLOCK, Clock } from "../../common/time/clock";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import {
-  OPERATOR_PORT,
-  OperatorPort,
-} from "../../infra/operator/operator.port";
-import {
   SMS_PORT,
   SmsPort,
   SmsVerificationResult,
 } from "../../infra/sms/sms.port";
-import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import {
   AUTH_RATE_LIMITER,
   AuthRateLimiter,
@@ -48,8 +43,6 @@ export class MobilePasswordService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly tokens: AuthTokenService,
-    private readonly subscriptions: SubscriptionsService,
-    @Inject(OPERATOR_PORT) private readonly operator: OperatorPort,
     @Inject(AUTH_RATE_LIMITER) private readonly limiter: AuthRateLimiter,
     @Inject(SMS_PORT) private readonly sms: SmsPort,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -68,22 +61,9 @@ export class MobilePasswordService {
   async setup(claims: AccessTokenClaims, password: string) {
     this.validatePassword(password);
     await this.limit("password-setup", claims.sub, 5);
-    // Reuse existing verification; pilot access alone is not evidence of payment.
-    const overview = await this.subscriptions.mine(claims.sub);
-    const paid =
-      overview.current?.status === "ACTIVE" &&
-      overview.current.payment?.status === "PAID";
-    const carrierVerified =
-      this.operator.managesRemoteBilling === true &&
-      !overview.operatorStatusRefreshFailed &&
-      overview.operator?.status === "VERIFIED";
-    if (!paid && !carrierVerified) {
-      throw passwordError(
-        "PASSWORD_SUBSCRIPTION_REQUIRED",
-        "Complete the existing subscription verification before setting a password.",
-        HttpStatus.FORBIDDEN,
-      );
-    }
+    // An account without a password can only have been opened with a code sent
+    // to its number, so the person may always choose one. Waiting for the
+    // operator's charge would leave them with no way to sign in again.
     const passwordHash = await hash(password, 12);
     const result = await this.prisma.user.updateMany({
       where: {

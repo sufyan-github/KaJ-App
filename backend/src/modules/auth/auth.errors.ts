@@ -167,3 +167,15 @@ export function deviceNotFoundError(): KajHttpException {
     HttpStatus.NOT_FOUND,
   );
 }
+
+export function accountUsesPasswordError(): KajHttpException {
+  return new KajHttpException(
+    descriptor(
+      "ACCOUNT_USES_PASSWORD",
+      "error.auth.account_uses_password",
+      "This number already has an account. Sign in with your password.",
+      "phone",
+    ),
+    HttpStatus.CONFLICT,
+  );
+}

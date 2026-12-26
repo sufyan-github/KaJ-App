@@ -26,6 +26,7 @@ import {
   refreshInvalidError,
   refreshReuseError,
   unsupportedOperatorError,
+  accountUsesPasswordError,
 } from "./auth.errors";
 import { AUTH_RATE_LIMITER, AuthRateLimiter } from "./auth-rate-limiter";
 import {
@@ -90,6 +91,14 @@ export class AuthService {
     if (!isRobiOrAirtelPhone(phoneE164)) throw unsupportedOperatorError();
 
     await this.consumeOtpRequestLimits(phoneE164, ipAddress);
+    // One code per account: it starts a paid subscription, so it is for
+    // signing up. After that the person signs in with their password.
+    if (
+      purpose === "LOGIN" &&
+      (await this.repository.signsInWithPassword(phoneE164))
+    ) {
+      throw accountUsesPasswordError();
+    }
 
     const code = this.otpCodeGenerator.generate();
     const codeHash = await hash(code, OTP_BCRYPT_ROUNDS);

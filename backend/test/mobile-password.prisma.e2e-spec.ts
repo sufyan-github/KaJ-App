@@ -253,7 +253,7 @@ databaseDescribe(
       expect(await prisma.user.count({ where: { phone_e164: PHONE } })).toBe(1);
     });
 
-    it("new OTP account sets password only after existing activation; cannot overwrite it", async () => {
+    it("new OTP account sets a password at once; the number then gets no second sign-up code", async () => {
       await cleanup();
       const otp = await request(app.getHttpServer())
         .post("/api/v1/auth/otp/request")
@@ -276,8 +276,6 @@ databaseDescribe(
           .post("/api/v1/auth/password/setup")
           .auth(verified.body.data.accessToken, { type: "bearer" })
           .send({ password: PASSWORD });
-      await setup().expect(403);
-      await activate();
       await setup().expect(201);
       const user = await prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -286,6 +284,28 @@ databaseDescribe(
       expect(await compare(PASSWORD, user.mobile_password_hash!)).toBe(true);
       await setup().expect(409);
       await login().expect(201);
+
+      const requestCode = () =>
+        request(app.getHttpServer())
+          .post("/api/v1/auth/otp/request")
+          .send({ phone: PHONE });
+      sms.sendOtp.mockClear();
+      const refused = await requestCode().expect(409);
+      expect(refused.body.error.code).toBe("ACCOUNT_USES_PASSWORD");
+      expect(sms.sendOtp).not.toHaveBeenCalled();
+
+      // Someone whose subscription ended starts it again with a code.
+      const operator = await prisma.mobileOperator.findFirstOrThrow();
+      await prisma.userOperatorIdentity.upsert({
+        where: { user_id: userId },
+        create: {
+          user_id: userId,
+          operator_id: operator.id,
+          provider_status: "UNREGISTERED",
+        },
+        update: { provider_status: "UNREGISTERED" },
+      });
+      await requestCode().expect(201);
     });
 
     it("password reset uses only recovery OTP and invalidates every previous token", async () => {
@@ -441,7 +461,7 @@ databaseDescribe(
         .post("/api/v1/auth/password/setup")
         .auth(response.body.data.accessToken, { type: "bearer" })
         .send({ password: PASSWORD })
-        .expect(403);
+        .expect(201);
     });
   },
 );

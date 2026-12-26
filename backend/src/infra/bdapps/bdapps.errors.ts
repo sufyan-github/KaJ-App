@@ -61,3 +61,20 @@ export function operatorUnsubscribeFailedError(
     HttpStatus.SERVICE_UNAVAILABLE,
   );
 }
+
+/** E1378: the number has too little balance for the operator's charge. */
+export function operatorLowBalanceError(): KajHttpException {
+  return new KajHttpException(
+    {
+      action: null,
+      code: "OPERATOR_LOW_BALANCE",
+      details: [],
+      field: null,
+      message:
+        "This number does not have enough mobile balance. Recharge it and try again.",
+      messageKey: "error.auth.operator_low_balance",
+      retryable: false,
+    },
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  );
+}
