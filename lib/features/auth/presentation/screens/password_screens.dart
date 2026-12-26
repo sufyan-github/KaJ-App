@@ -232,11 +232,12 @@ class _AuthAccessScreenState extends ConsumerState<AuthAccessScreen> {
           KErrorMessage(failure: _failure!),
           const SizedBox(height: 16),
           KPrimaryButton(label: l.passwordRetry, onPressed: _check),
+          // Only a way out when the check fails, never while it runs.
+          TextButton(
+            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
+            child: Text(l.passwordSignOut),
+          ),
         ],
-        TextButton(
-          onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-          child: Text(l.passwordSignOut),
-        ),
       ],
     );
   }
@@ -375,12 +376,15 @@ class _PasswordSetupScreenState extends ConsumerState<PasswordSetupScreen> {
           onPressed: _busy ? null : () => context.go(AppRoutes.subscription),
           child: Text(l.passwordContinueSubscription),
         ),
-        TextButton(
-          onPressed: _busy
-              ? null
-              : () => ref.read(authControllerProvider.notifier).logout(),
-          child: Text(l.passwordSignOut),
-        ),
+        // Leaving without a password means not being able to come back, so
+        // this is offered only when saving one fails.
+        if (_failure != null)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => ref.read(authControllerProvider.notifier).logout(),
+            child: Text(l.passwordSignOut),
+          ),
       ],
     );
   }

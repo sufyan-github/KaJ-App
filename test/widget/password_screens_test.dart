@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,7 @@ void main() {
     _Passwords passwords, {
     String language = 'en',
     bool large = false,
+    bool settle = true,
   }) async {
     final controller = AuthController(_Auth());
     await tester.binding.setSurfaceSize(const Size(360, 760));
@@ -74,7 +77,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    settle ? await tester.pumpAndSettle() : await tester.pump();
     return controller;
   }
 
@@ -130,6 +133,26 @@ void main() {
       },
     );
   }
+
+  testWidgets('signing out is offered only when the account check fails', (
+    tester,
+  ) async {
+    final passwords = _Passwords();
+    final answer = Completer<bool>();
+    when(passwords.hasPassword).thenAnswer((_) => answer.future);
+    await mount(tester, const AuthAccessScreen(), passwords, settle: false);
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TextButton), findsNothing);
+
+    answer.completeError(
+      const Failure(kind: FailureKind.network, message: 'offline'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(TextButton), findsOneWidget);
+  });
 
   testWidgets(
     'password login stores authentication then requires access check',
