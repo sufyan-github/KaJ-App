@@ -24,6 +24,7 @@ const OTP_CODE = "234567";
 
 const allowAll: AuthRateLimiter = {
   consume: async () => ({ allowed: true, retryAfterSeconds: 1 }),
+  refund: async () => undefined,
 };
 const discardSms: SmsPort = { sendOtp: async () => undefined };
 const fixedCode: OtpCodeGenerator = { generate: () => OTP_CODE };

@@ -428,6 +428,36 @@ describe("bdapps adapters", () => {
     expect(redis.values.size).toBe(0);
   });
 
+  it("stops and restarts the subscription when a password is reset", async () => {
+    const redis = fakeRedis();
+    const post = jest
+      .fn()
+      .mockResolvedValueOnce({ statusCode: "E1351" })
+      .mockResolvedValueOnce({ statusCode: "S1000" })
+      .mockResolvedValueOnce({ statusCode: "S1000", referenceNo: "ref-9" });
+    const adapter = new BdappsSmsAdapter({ post } as never, redis as never);
+    const message = {
+      challengeId: "c-r",
+      code: "1",
+      expiresInSeconds: 300,
+      phoneE164: PHONE,
+      renewSubscription: true,
+    };
+    await adapter.sendOtp(message);
+    expect(post.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+      "otp_request.php",
+      "unsubscribe.php",
+      "otp_request.php",
+    ]);
+    expect(JSON.stringify([...redis.values])).toContain("ref-9");
+
+    // A number that is not subscribed just gets its code.
+    post.mockClear();
+    post.mockResolvedValueOnce({ statusCode: "S1000", referenceNo: "ref-10" });
+    await adapter.sendOtp({ ...message, challengeId: "c-r2" });
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
   it("asks for a recharge when the number has too little balance (E1378)", async () => {
     const redis = fakeRedis();
     const gateway = {

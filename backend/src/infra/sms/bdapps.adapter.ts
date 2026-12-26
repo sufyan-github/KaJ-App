@@ -24,6 +24,7 @@ import { RedisService } from "../redis/redis.service";
 import { SmsOtp, SmsPort, SmsVerificationResult } from "./sms.port";
 
 const FALLBACK_CODE_BCRYPT_ROUNDS = 10;
+const STOP_SETTLE_MS = 1_500;
 
 /**
  * `carrier`: BDApps sent its own subscription OTP (verify through BDApps).
@@ -51,9 +52,16 @@ export class BdappsSmsAdapter implements SmsPort {
   ) {}
 
   async sendOtp(message: SmsOtp): Promise<void> {
-    const response = await this.gateway.post("otp_request.php", {
-      subscriberId: toBdappsSubscriberId(message.phoneE164),
-    });
+    let response = await this.requestCarrierCode(message.phoneE164);
+    if (response.statusCode === "E1351" && message.renewSubscription) {
+      await this.stopSubscription(message.phoneE164);
+      response = await this.requestCarrierCode(message.phoneE164);
+      if (response.statusCode === "E1351") {
+        // The stop can take a moment to reach the code service.
+        await new Promise((resolve) => setTimeout(resolve, STOP_SETTLE_MS));
+        response = await this.requestCarrierCode(message.phoneE164);
+      }
+    }
     if (response.statusCode === "E1351") {
       await this.sendKaajCode(message);
       return;
@@ -167,6 +175,26 @@ export class BdappsSmsAdapter implements SmsPort {
             : "REGISTERED",
       },
     };
+  }
+
+  private requestCarrierCode(phoneE164: string) {
+    return this.gateway.post("otp_request.php", {
+      subscriberId: toBdappsSubscriberId(phoneE164),
+    });
+  }
+
+  /** Whether it worked shows in the answer to the next code request. */
+  private async stopSubscription(phoneE164: string): Promise<void> {
+    const response = await this.gateway.post("unsubscribe.php", {
+      subscriberId: subscriberIdFor(
+        phoneE164,
+        await this.storedSubscriberId(phoneE164),
+      ),
+    });
+    this.logger.log({
+      event: "bdapps_recovery_unsubscribe",
+      statusCode: String(response.statusCode ?? ""),
+    });
   }
 
   private async sendKaajCode(message: SmsOtp): Promise<void> {

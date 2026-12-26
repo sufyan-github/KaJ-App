@@ -31,4 +31,6 @@ export interface AuthRateLimitResult {
 
 export interface AuthRateLimiter {
   consume(input: AuthRateLimitRequest): Promise<AuthRateLimitResult>;
+  /** Gives one use back, for an action that did not happen after all. */
+  refund(input: Pick<AuthRateLimitRequest, "key" | "scope">): Promise<void>;
 }

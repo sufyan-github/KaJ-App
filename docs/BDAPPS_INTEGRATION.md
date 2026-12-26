@@ -27,13 +27,23 @@ for work.
    - **`E1351` (already registered, no OTP sent)** → fallback: KAAJ sends its own
      6-digit code (the challenge code) with `sms_send.php` to the stored
      subscriber id (or `tel:<msisdn>`), and Redis stores
-     `{mode:"kaaj_sms", codeHash}` (bcrypt). This makes login on a new phone and
-     password recovery work for numbers that are already subscribed. If the SMS
-     cannot be sent → **503 `OPERATOR_SMS_UNAVAILABLE`**.
+     `{mode:"kaaj_sms", codeHash}` (bcrypt). If the SMS cannot be sent →
+     **503 `OPERATOR_SMS_UNAVAILABLE`**.
+   - **`E1351` on a password reset** → the person agreed to a new charge, so
+     KAAJ stops the subscription (`unsubscribe.php`) and asks for the code
+     again. BDApps then sends its own OTP, and entering it subscribes the number
+     anew. A reset that is not finished leaves the number unsubscribed; at most
+     3 resets a day per number.
+   - `E1378` (too little balance) → 422 `OPERATOR_LOW_BALANCE`.
    - `E1853` (carrier OTP request limit) → 429 `OTP_RATE_LIMITED`.
    - `E1342` (number blacklisted for the application) / `E1343` (not on its
      whitelist) → 422 `OPERATOR_NUMBER_BLOCKED`. Only BDApps can lift it.
    - anything else → 503.
+
+A number that has a password and a running subscription gets no sign-up code
+(409 `ACCOUNT_USES_PASSWORD`). Only codes that were sent count towards the hourly
+limit. A verified sign-up code always clears an earlier password, and the app
+asks for a new one next.
 
 ### OTP verify (`POST /api/v1/auth/otp/verify`, `…/password/recovery/verify`)
 

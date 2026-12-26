@@ -56,6 +56,7 @@ describe("admin authentication hardening", () => {
         consume: jest
           .fn()
           .mockResolvedValue({ allowed: false, retryAfterSeconds: 600 }),
+        refund: jest.fn(),
       };
       const service = new AdminAuthService(
         { user: { findUnique } } as unknown as PrismaService,

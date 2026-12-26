@@ -25,11 +25,15 @@ import {
   otpInvalidError,
   unsupportedOperatorError,
 } from "./auth.errors";
-import { passwordError } from "./mobile-password.errors";
+import {
+  passwordError,
+  passwordRateLimitError,
+} from "./mobile-password.errors";
 import { isRobiOrAirtelPhone, normalizeBangladeshPhone } from "./phone";
 
 const DUMMY_HASH =
   "$2b$12$BTNgwRSiFFSrmHVwh7zE/OIJNDZWHrIbhGJvBFlJlmCwtGYYt0Kx6";
+const DAY_SECONDS = 86_400;
 const INVALID_CREDENTIALS = () =>
   passwordError(
     "AUTH_INVALID_CREDENTIALS",
@@ -183,8 +187,10 @@ export class MobilePasswordService {
 
   async requestRecovery(phone: string, ip: string) {
     const phoneE164 = this.phone(phone);
-    await this.limit("recovery-phone", phoneE164, 5);
     await this.limit("recovery-ip", ip, 20);
+    // Each reset stops and restarts a paid subscription, so few a day: it
+    // keeps a stranger who types this number from doing it again and again.
+    await this.limit("recovery-phone", phoneE164, 3, DAY_SECONDS);
     const user = await this.prisma.user.findUnique({
       where: { phone_e164: phoneE164 },
       select: { status: true, deleted_at: true },
@@ -201,7 +207,15 @@ export class MobilePasswordService {
       };
     }
     // Explicitly consented recovery reuses the operator's existing paid OTP flow.
-    return this.auth.requestOtp(phoneE164, ip, "ACCOUNT_RECOVERY");
+    try {
+      return await this.auth.requestOtp(phoneE164, ip, "ACCOUNT_RECOVERY");
+    } catch (error) {
+      await this.limiter.refund({
+        key: this.limitKey(phoneE164),
+        scope: "recovery-phone",
+      });
+      throw error;
+    }
   }
 
   async reset(challengeId: string, code: string, password: string, ip: string) {
@@ -335,18 +349,18 @@ export class MobilePasswordService {
     scope: AuthRateLimitRequest["scope"],
     value: string,
     limit: number,
+    windowSeconds = 900,
   ) {
     const result = await this.limiter.consume({
       scope,
-      key: createHash("sha256").update(value).digest("hex"),
+      key: this.limitKey(value),
       limit,
-      windowSeconds: 900,
+      windowSeconds,
     });
-    if (!result.allowed)
-      throw passwordError(
-        "AUTH_RATE_LIMITED",
-        "Too many attempts. Please try again later.",
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+    if (!result.allowed) throw passwordRateLimitError(result.retryAfterSeconds);
+  }
+
+  private limitKey(value: string): string {
+    return createHash("sha256").update(value).digest("hex");
   }
 }

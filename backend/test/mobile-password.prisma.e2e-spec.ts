@@ -48,6 +48,7 @@ databaseDescribe(
     };
     const limiter = {
       consume: jest.fn(async () => ({ allowed: true, retryAfterSeconds: 1 })),
+      refund: jest.fn(async () => undefined),
     };
 
     beforeAll(async () => {
@@ -305,7 +306,28 @@ databaseDescribe(
         },
         update: { provider_status: "UNREGISTERED" },
       });
-      await requestCode().expect(201);
+      const again = await requestCode().expect(201);
+      const back = await request(app.getHttpServer())
+        .post("/api/v1/auth/otp/verify")
+        .send({
+          challengeId: again.body.data.challengeId,
+          code: CODE,
+          deviceId: DEVICE,
+        })
+        .expect(201);
+      // The code replaces the old password: a new one is asked for next.
+      const asked = await request(app.getHttpServer())
+        .get("/api/v1/auth/password/status")
+        .auth(back.body.data.accessToken, { type: "bearer" })
+        .expect(200);
+      expect(asked.body.data.hasPassword).toBe(false);
+      await login().expect(401);
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/password/setup")
+        .auth(back.body.data.accessToken, { type: "bearer" })
+        .send({ password: NEXT_PASSWORD })
+        .expect(201);
+      await login(DEVICE, NEXT_PASSWORD).expect(201);
     });
 
     it("password reset uses only recovery OTP and invalidates every previous token", async () => {
@@ -343,6 +365,23 @@ databaseDescribe(
       expect(
         await prisma.subscriptionPayment.count({ where: { user_id: userId } }),
       ).toBe(0);
+    });
+
+    it("a reset renews the subscription, and a code that was not sent is not counted", async () => {
+      await recovery();
+      expect(sms.sendOtp).toHaveBeenLastCalledWith(
+        expect.objectContaining({ renewSubscription: true }),
+      );
+      expect(limiter.refund).not.toHaveBeenCalled();
+      sms.sendOtp.mockRejectedValueOnce(new Error("operator is down"));
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/password/recovery/request")
+        .send({ phone: PHONE, subscriptionConsent: true })
+        .expect(500);
+      const given = (
+        limiter.refund.mock.calls as unknown as Array<[{ scope: string }]>
+      ).map(([input]) => input.scope);
+      expect(given.sort()).toEqual(["otp-phone", "recovery-phone"]);
     });
 
     it("requires recovery consent at both endpoints", async () => {
@@ -429,7 +468,8 @@ databaseDescribe(
         allowed: false,
         retryAfterSeconds: 900,
       });
-      await login().expect(429);
+      const refused = await login().expect(429);
+      expect(refused.headers["retry-after"]).toBe("900");
     });
 
     it("rejects blocked accounts and overlong UTF-8 passwords", async () => {

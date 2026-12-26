@@ -90,15 +90,17 @@ export class AuthService {
     if (!phoneE164) throw invalidPhoneError();
     if (!isRobiOrAirtelPhone(phoneE164)) throw unsupportedOperatorError();
 
-    await this.consumeOtpRequestLimits(phoneE164, ipAddress);
+    await this.consumeOtpIpLimit(ipAddress);
     // One code per account: it starts a paid subscription, so it is for
     // signing up. After that the person signs in with their password.
+    // Being sent there is not an attempt, so it uses up nothing.
     if (
       purpose === "LOGIN" &&
       (await this.repository.signsInWithPassword(phoneE164))
     ) {
       throw accountUsesPasswordError();
     }
+    await this.consumeOtpPhoneLimits(phoneE164);
 
     const code = this.otpCodeGenerator.generate();
     const codeHash = await hash(code, OTP_BCRYPT_ROUNDS);
@@ -111,12 +113,22 @@ export class AuthService {
       expiresAt,
       phoneE164,
     });
-    await this.sms.sendOtp({
-      challengeId: challenge.id,
-      code,
-      expiresInSeconds: this.otpTtlSeconds,
-      phoneE164,
-    });
+    try {
+      await this.sms.sendOtp({
+        challengeId: challenge.id,
+        code,
+        expiresInSeconds: this.otpTtlSeconds,
+        phoneE164,
+        renewSubscription: purpose === "ACCOUNT_RECOVERY",
+      });
+    } catch (error) {
+      // No code went out: the short pause stays, the hourly count does not.
+      await this.rateLimiter.refund({
+        key: this.rateLimitKey(phoneE164),
+        scope: "otp-phone",
+      });
+      throw error;
+    }
     return { challengeId: challenge.id, expiresIn: this.otpTtlSeconds };
   }
 
@@ -352,18 +364,21 @@ export class AuthService {
    * apply exactly the same limits and can't be told apart by a 429.
    */
   async consumeOtpRequestLimits(phoneE164: string, ipAddress: string) {
-    await this.enforceRateLimit(
-      "otp-phone",
-      this.rateLimitKey(phoneE164),
-      OTP_PHONE_LIMIT,
-      OTP_WINDOW_SECONDS,
-    );
+    await this.consumeOtpIpLimit(ipAddress);
+    await this.consumeOtpPhoneLimits(phoneE164);
+  }
+
+  private async consumeOtpIpLimit(ipAddress: string): Promise<void> {
     await this.enforceRateLimit(
       "otp-ip",
       this.rateLimitKey(ipAddress),
       OTP_IP_LIMIT,
       OTP_WINDOW_SECONDS,
     );
+  }
+
+  private async consumeOtpPhoneLimits(phoneE164: string): Promise<void> {
+    // The pause first: asking again too soon must not use up the hour.
     if (this.otpCooldownSeconds > 0) {
       await this.enforceRateLimit(
         "otp-cooldown",
@@ -372,6 +387,12 @@ export class AuthService {
         this.otpCooldownSeconds,
       );
     }
+    await this.enforceRateLimit(
+      "otp-phone",
+      this.rateLimitKey(phoneE164),
+      OTP_PHONE_LIMIT,
+      OTP_WINDOW_SECONDS,
+    );
   }
 
   private async enforceRateLimit(

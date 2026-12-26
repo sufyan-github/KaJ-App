@@ -92,6 +92,11 @@ class InMemoryRateLimiter implements AuthRateLimiter {
     };
   }
 
+  async refund(input: { key: string; scope: string }): Promise<void> {
+    const counter = this.counters.get(`${input.scope}:${input.key}`);
+    if (counter && counter.count > 0) counter.count -= 1;
+  }
+
   reset(): void {
     this.counters.clear();
   }

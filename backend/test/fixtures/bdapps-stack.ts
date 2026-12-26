@@ -300,24 +300,31 @@ export function describeBdappsStack(connection: "gateway" | "direct") {
       expect(me.body.data.accessActive).toBe(true);
     });
 
-    it("recovers the password of a subscribed number", async () => {
+    it("resets the password of a subscribed number by subscribing it again", async () => {
       const otp = await http.recoveryRequest(PHONES.subscribed).expect(201);
-      const messages = await mock.sms(PHONES.subscribed);
-      expect(messages).toHaveLength(2);
+      // The operator's own code this time, so no second KAAJ message.
+      expect(await mock.sms(PHONES.subscribed)).toHaveLength(1);
+      expect((await mock.status(PHONES.subscribed)).status).toBe(
+        "UNREGISTERED",
+      );
       await http
         .recoveryVerify(
           otp.body.data.challengeId,
-          codeFrom(messages.at(-1)!.message),
+          OTP,
           "stack test passphrase 1",
         )
         .expect(201);
-      await http
+      expect((await mock.status(PHONES.subscribed)).status).toBe("REGISTERED");
+      const login = await http
         .passwordLogin(
           PHONES.subscribed,
           "stack test passphrase 1",
           randomUUID(),
         )
         .expect(201);
+      const me = await http.me(login.body.data.accessToken).expect(200);
+      expect(me.body.data.accessActive).toBe(true);
+      expect(await activeSubscriptions(PHONES.subscribed)).toBe(1);
     });
 
     it("stores and reuses masked subscriber ids", async () => {

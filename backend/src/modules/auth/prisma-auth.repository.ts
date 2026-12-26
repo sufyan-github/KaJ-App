@@ -121,6 +121,14 @@ export class PrismaAuthRepository implements AuthRepository {
           data: { phone_e164: input.phoneE164 },
           select: userSelect,
         }));
+      // A code proves the number, so an earlier password no longer counts:
+      // the person chooses a new one next, before anything else.
+      if (existing) {
+        await transaction.user.update({
+          data: { mobile_password_hash: null },
+          where: { id: existing.id },
+        });
+      }
 
       await transaction.refreshToken.updateMany({
         data: { revoked_at: input.now },

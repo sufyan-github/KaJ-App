@@ -5,6 +5,11 @@ export interface SmsOtp {
   code: string;
   expiresInSeconds: number;
   phoneE164: string;
+  /**
+   * A forgotten password: a number that is already subscribed is stopped and
+   * subscribed again, so the operator sends its own code and charges anew.
+   */
+  renewSubscription?: boolean;
 }
 
 /** Carrier confirmation returned when a carrier OTP (BDApps) was verified. */
