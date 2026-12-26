@@ -7,6 +7,10 @@ import 'package:uuid/uuid.dart';
 /// session could not be refreshed.
 typedef AccessTokenRefresher = Future<String?> Function();
 
+/// Asks the server for the next pair of tokens.
+typedef TokenPair = ({String accessToken, String refreshToken});
+typedef TokenRotation = Future<TokenPair> Function(String refreshToken);
+
 class SessionTokenStore {
   SessionTokenStore(this._storage);
 
@@ -17,6 +21,7 @@ class SessionTokenStore {
   final _expired = StreamController<void>.broadcast();
   String? _accessToken;
   AccessTokenRefresher? _refresher;
+  Future<String?>? _rotation;
 
   String? get accessToken => _accessToken;
 
@@ -37,6 +42,28 @@ class SessionTokenStore {
   }) async {
     _accessToken = accessToken;
     await _storage.write(key: _refreshTokenKey, value: refreshToken);
+  }
+
+  /// Exchanges the stored refresh token for a new pair and returns the new
+  /// access token, or null when nothing is stored. Errors of [send] pass
+  /// through.
+  ///
+  /// A refresh token works once, and the server ends the whole session when a
+  /// used one comes back. So every renewal goes through here: one runs at a
+  /// time, whoever asks meanwhile shares its result, and the token is read
+  /// only once the renewal has its turn.
+  Future<String?> rotate(TokenRotation send) =>
+      _rotation ??= _rotate(send).whenComplete(() => _rotation = null);
+
+  Future<String?> _rotate(TokenRotation send) async {
+    final refreshToken = await readRefreshToken();
+    if (refreshToken == null) return null;
+    final next = await send(refreshToken);
+    await saveTokens(
+      accessToken: next.accessToken,
+      refreshToken: next.refreshToken,
+    );
+    return next.accessToken;
   }
 
   Future<String> getOrCreateDeviceId() async {

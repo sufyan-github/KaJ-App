@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/core/errors/failure.dart';
 import 'package:kaaj/core/storage/session_token_store.dart';
@@ -9,17 +10,18 @@ import 'package:mocktail/mocktail.dart';
 
 class _Remote extends Mock implements AuthRemoteDataSource {}
 
-class _Tokens extends Mock implements SessionTokenStore {}
-
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   for (final status in [401, 503]) {
     test(
       'session restore handles HTTP $status without silent data loss',
       () async {
         final remote = _Remote();
-        final tokens = _Tokens();
-        when(() => tokens.readRefreshToken()).thenAnswer((_) async => 'saved');
-        when(() => tokens.clearSession()).thenAnswer((_) async {});
+        FlutterSecureStorage.setMockInitialValues({
+          'auth.refresh_token': 'saved',
+        });
+        final tokens = SessionTokenStore(const FlutterSecureStorage());
         final request = RequestOptions(path: '/auth/refresh');
         when(() => remote.refresh('saved')).thenThrow(
           DioException(
@@ -31,10 +33,10 @@ void main() {
         final repo = AuthRepositoryImpl(remote, tokens);
         if (status == 401) {
           expect(await repo.restoreSession(), isFalse);
-          verify(() => tokens.clearSession()).called(1);
+          expect(await tokens.readRefreshToken(), isNull);
         } else {
           await expectLater(repo.restoreSession(), throwsA(isA<Failure>()));
-          verifyNever(() => tokens.clearSession());
+          expect(await tokens.readRefreshToken(), 'saved');
           final controller = AuthController(repo);
           expect(await controller.restoreSession(), isFalse);
           expect(controller.state.status, AuthStatus.initial);

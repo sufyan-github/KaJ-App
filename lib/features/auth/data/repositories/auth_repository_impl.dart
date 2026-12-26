@@ -51,15 +51,15 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<bool> restoreSession() async {
-    final refreshToken = await _tokens.readRefreshToken();
-    if (refreshToken == null) return false;
     try {
-      final data = await _remote.refresh(refreshToken);
-      await _tokens.saveTokens(
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
-      );
-      return true;
+      final access = await _tokens.rotate((refreshToken) async {
+        final data = await _remote.refresh(refreshToken);
+        return (
+          accessToken: data['accessToken'] as String,
+          refreshToken: data['refreshToken'] as String,
+        );
+      });
+      return access != null;
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await _tokens.clearSession();

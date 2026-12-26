@@ -45,7 +45,7 @@ class ApiClient {
   late final Dio dio;
 }
 
-// Refresh is explicitly single-flight below. A QueuedInterceptor deadlocks when
+// Refresh is single-flight in [SessionTokenStore.rotate]. A QueuedInterceptor deadlocks when
 // a replay fails: its onError waits behind the original onError awaiting it.
 class _SessionInterceptor extends Interceptor {
   _SessionInterceptor(
@@ -62,7 +62,6 @@ class _SessionInterceptor extends Interceptor {
   final Dio _refreshClient;
   final ApiLocale _locale;
   final SessionTokenStore _tokenStore;
-  Future<String?>? _refreshInFlight;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -126,7 +125,7 @@ class _SessionInterceptor extends Interceptor {
       final currentToken = _tokenStore.accessToken;
       access = currentToken != null && currentToken != requestToken
           ? currentToken
-          : await _refreshAccessToken(refreshToken);
+          : await _tokenStore.rotate(_requestTokens);
       if (access == null) throw const FormatException('Missing access token');
     } on DioException catch (refreshError) {
       // A timeout, lost connection or 5xx does not invalidate the credential.
@@ -156,10 +155,8 @@ class _SessionInterceptor extends Interceptor {
   /// Shares the in-flight refresh with HTTP requests. A rejected refresh ends
   /// the session; a network failure keeps it and returns null.
   Future<String?> refreshFromStore() async {
-    final refreshToken = await _tokenStore.readRefreshToken();
-    if (refreshToken == null) return null;
     try {
-      return await _refreshAccessToken(refreshToken);
+      return await _tokenStore.rotate(_requestTokens);
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await _tokenStore.expireSession();
@@ -178,15 +175,7 @@ class _SessionInterceptor extends Interceptor {
     return authorization.substring('Bearer '.length);
   }
 
-  Future<String?> _refreshAccessToken(String refreshToken) {
-    final existing = _refreshInFlight;
-    if (existing != null) return existing;
-    final refresh = _performRefresh(refreshToken);
-    _refreshInFlight = refresh;
-    return refresh.whenComplete(() => _refreshInFlight = null);
-  }
-
-  Future<String> _performRefresh(String refreshToken) async {
+  Future<TokenPair> _requestTokens(String refreshToken) async {
     final response = await _refreshClient.post<Map<String, dynamic>>(
       '/auth/refresh',
       data: {'refreshToken': refreshToken},
@@ -205,11 +194,7 @@ class _SessionInterceptor extends Interceptor {
         rotatedRefresh.isEmpty) {
       throw const FormatException('Missing token pair');
     }
-    await _tokenStore.saveTokens(
-      accessToken: access,
-      refreshToken: rotatedRefresh,
-    );
-    return access;
+    return (accessToken: access, refreshToken: rotatedRefresh);
   }
 
   bool _isStateChanging(String method) =>
