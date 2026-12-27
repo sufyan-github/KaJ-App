@@ -66,12 +66,13 @@ export class CatalogService {
     type?: LocationType,
   ): Promise<LocationRecord[]> {
     return this.cached(
-      `locations:${parentId ?? "root"}:${type ?? "all"}`,
+      `locations:${parentId ?? (type ? "any" : "root")}:${type ?? "all"}`,
       async () => {
         const rows = await this.prisma.location.findMany({
           where: {
             is_active: true,
-            parent_id: parentId === undefined ? null : parentId,
+            // A type alone means every place of that type, not the top ones.
+            parent_id: parentId ?? (type ? undefined : null),
             type,
           },
           orderBy: { name_en: "asc" },

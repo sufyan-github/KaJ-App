@@ -32,6 +32,7 @@ export class AdminUserPageService {
           customer_profile: true,
           devices: { orderBy: { last_seen_at: "desc" }, take: 1 },
           profile: true,
+          subscription_activity: { select: { last_open_at: true } },
           worker_profile: true,
         },
       }),
@@ -145,7 +146,11 @@ export class AdminUserPageService {
       areaBn: area?.name_bn ?? null,
       areaEn: area?.name_en ?? null,
       createdAt: user.created_at,
-      lastSeenAt: user.last_active_at ?? user.devices[0]?.last_seen_at ?? null,
+      lastSeenAt: latest(
+        user.subscription_activity?.last_open_at,
+        user.last_active_at,
+        user.devices[0]?.last_seen_at,
+      ),
       appVersion: user.devices[0]?.app_version ?? null,
       moderationLevel: user.moderation_level,
       moderationReason: user.moderation_reason,
@@ -307,3 +312,10 @@ export class AdminUserPageService {
     };
   }
 }
+
+/** Each record is kept for its own purpose; the newest one is the truth. */
+const latest = (...times: Array<Date | null | undefined>) =>
+  times.reduce<Date | null>(
+    (newest, at) => (at && (!newest || at > newest) ? at : newest),
+    null,
+  );

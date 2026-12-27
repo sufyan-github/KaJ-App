@@ -624,6 +624,10 @@ export class JobsService {
     ) {
       throw new NotFoundException();
     }
+    // Raw, so that being looked at does not count as a change of the job.
+    if (!viewerIsPoster)
+      await this.prisma
+        .$executeRaw`UPDATE "jobs" SET "views_count" = "views_count" + 1 WHERE "id" = ${jobId}::uuid`;
     const { poster, applications, assignments: _assignments, ...rest } = job;
     const displayName = poster.profile?.display_name ?? "";
     return {
@@ -782,7 +786,14 @@ export class JobsService {
         OR: [{ worker_user_id: userId }, { job: { poster_user_id: userId } }],
       },
       include: {
-        job: { select: { title: true, poster_user_id: true, status: true } },
+        job: {
+          select: {
+            title: true,
+            poster_user_id: true,
+            status: true,
+            ...workAmount,
+          },
+        },
         payments: { orderBy: { created_at: "desc" }, take: 1 },
       },
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
@@ -803,6 +814,7 @@ export class JobsService {
           isRequestFor(userId, assignment) &&
           workedBefore.has(assignment.job.poster_user_id),
         title: assignment.job.title,
+        ...serializeWorkAmount(assignment.job),
         jobStatus: assignment.job.status,
         confirmationDeadlineAt:
           assignment.confirmation_deadline_at?.toISOString() ?? null,
@@ -865,6 +877,7 @@ export class JobsService {
       disputeUnavailableReason: dispute.reason,
       dispute: assignment.disputes[0] ?? null,
       title: assignment.job.title,
+      ...serializeWorkAmount(assignment.job),
       description: assignment.job.description,
       locationName: assignment.job.location.name_bn,
       jobStatus: assignment.job.status,
@@ -923,7 +936,9 @@ export class JobsService {
       });
       if (
         checkinFlag?.is_enabled === true &&
-        checkinFlag.rollout_percent === 100
+        checkinFlag.rollout_percent === 100 &&
+        // Weekly or by-a-date work has no one visit whose end finishes it.
+        !isOpenWork(assignment.job)
       ) {
         throw new ConflictException(
           "Check-in is enabled. Complete work through the check-out endpoint.",
@@ -2073,6 +2088,9 @@ function textSearch(text: string): Prisma.JobWhereInput {
       { category: named },
       { subcategory: named },
       { skills: { some: { skill: named } } },
+      // An area, or the thana or city it is in.
+      { location: named },
+      { location: { parent: named } },
     ],
   };
 }
@@ -2513,6 +2531,25 @@ function serializeApplication(application: {
     proposedPricePoisha: application.proposed_price_poisha?.toString() ?? null,
     proposedStartsAt: application.proposed_starts_at?.toISOString() ?? null,
     proposedEndsAt: application.proposed_ends_at?.toISOString() ?? null,
+  };
+}
+
+/** Work without a slot: how much of it, or by which day. */
+const workAmount = {
+  days_per_week: true,
+  hours_per_day: true,
+  due_at: true,
+} as const;
+
+function serializeWorkAmount(job: {
+  days_per_week: number | null;
+  hours_per_day: number | null;
+  due_at: Date | null;
+}) {
+  return {
+    daysPerWeek: job.days_per_week,
+    hoursPerDay: job.hours_per_day,
+    dueAt: job.due_at?.toISOString() ?? null,
   };
 }
 

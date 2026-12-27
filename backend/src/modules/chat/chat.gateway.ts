@@ -28,7 +28,12 @@ import { ChatService } from "./chat.service";
 import { JoinConversationDto, SocketSendMessageDto } from "./dto/chat.dto";
 
 interface AuthenticatedSocket extends Socket {
-  data: { userId?: string; accessToken?: string };
+  data: {
+    userId?: string;
+    accessToken?: string;
+    /** Settles once the token was looked at, whatever the answer. */
+    known?: Promise<void>;
+  };
 }
 
 @WebSocketGateway({
@@ -78,7 +83,16 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
     }
   }
 
+  /**
+   * The app asks to join its conversation the moment it is connected, while
+   * the token is still being checked; those questions wait for the answer.
+   */
   async handleConnection(client: AuthenticatedSocket) {
+    client.data.known = this.identify(client);
+    await client.data.known;
+  }
+
+  private async identify(client: AuthenticatedSocket) {
     try {
       const raw =
         client.handshake.auth.token ?? client.handshake.headers.authorization;
@@ -132,6 +146,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection {
   }
 
   private async userId(client: AuthenticatedSocket) {
+    await client.data.known;
     if (!client.data.userId) throw new WsException("Unauthorized.");
     try {
       await this.tokens.verifyAccessToken(client.data.accessToken ?? "");

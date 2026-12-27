@@ -139,8 +139,10 @@ export class JourneyService {
             ${applied(Prisma.sql`j.poster_user_id = u.id`)} AS answered,`;
     return Prisma.sql`WITH people AS (
       SELECT u.id, pr.display_name AS name, u.phone_e164 AS phone, u.created_at,
-        COALESCE(u.last_active_at, (
+        GREATEST(u.last_active_at, (
           SELECT MAX(d.last_seen_at) FROM user_devices d WHERE d.user_id = u.id
+        ), (
+          SELECT sa.last_open_at FROM subscription_activity sa WHERE sa.user_id = u.id
         )) AS last_seen,
         ${flags}
         ${assigned(AGREED)} AS confirmed,

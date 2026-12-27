@@ -1132,4 +1132,10 @@ export const smartBangla: Record<string, string> = {
   "The post did not say which work": "কোন কাজ তা পোস্টে বাছা নেই",
   "They have not reached": "যে ধাপে পৌঁছাননি",
   "Less than a day": "এক দিনেরও কম",
+  "Started, no check-in": "শুরুর সময় গেছে, চেক-ইন নেই",
+  "Ended, no check-out": "শেষের সময় গেছে, চেক-আউট নেই",
+  "All live assignments": "চলমান সব কাজ",
+  "Agreed time": "ঠিক করা সময়",
+  "Check-in": "চেক-ইন",
+  "Check-out": "চেক-আউট",
 };

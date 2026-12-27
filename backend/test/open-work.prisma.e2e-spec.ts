@@ -118,6 +118,66 @@ databaseDescribe("online, part-time and project work (real HTTP)", () => {
     await step(`assignments/${id}/payment/cash-paid`, poster);
   });
 
+  it("weekly work is ended by the worker, not by one visit", async () => {
+    const flag = { where: { key: "checkin_enabled" } };
+    const before = await api.db.featureFlag.findUniqueOrThrow(flag);
+    await api.db.featureFlag.update({
+      ...flag,
+      data: { is_enabled: true, rollout_percent: 100 },
+    });
+    try {
+      const jobId = await open(PART_TIME);
+      const applied = await step(`jobs/${jobId}/applications`, worker, {
+        proposedPricePoisha: "150000",
+      });
+      const booked = await step(`applications/${applied.id}/accept`, poster);
+      await step(`assignments/${booked.id}/confirm`, worker);
+      const list = await api.get("assignments/mine", worker);
+      const page = await api.get(`assignments/${booked.id}`, worker);
+      const amount = { daysPerWeek: 3, dueAt: null, hoursPerDay: 2 };
+      expect(page.body.data).toMatchObject(amount);
+      if (list.status === 200)
+        expect(list.body.data.items[0]).toMatchObject(amount);
+      await api.db.job.update({
+        data: { status: "IN_PROGRESS" },
+        where: { id: jobId },
+      });
+      await step(`assignments/${booked.id}/submit`, worker);
+    } finally {
+      await api.db.featureFlag.update({
+        ...flag,
+        data: {
+          is_enabled: before.is_enabled,
+          rollout_percent: before.rollout_percent,
+        },
+      });
+    }
+  });
+
+  it("the app gets every area at once, to find the nearest", async () => {
+    const all = await api.get("locations?type=AREA").expect(200);
+    const kinds = all.body.data.map((item: { type: string }) => item.type);
+    expect(new Set(kinds)).toEqual(new Set(["AREA"]));
+    const top = await api.get("locations").expect(200);
+    expect(top.body.data[0].type).toBe("CITY");
+  });
+
+  it("is found by its area and counts who looked at it", async () => {
+    const area = await api.db.location.findUniqueOrThrow({
+      include: { parent: true },
+      where: { id: base.locationId as string },
+    });
+    const id = await open(PART_TIME);
+    for (const name of [area.name_bn, area.name_en, area.parent!.name_bn])
+      expect(await feed(`q=${encodeURIComponent(name)}`)).toContain(id);
+    const before = await api.db.job.findUniqueOrThrow({ where: { id } });
+    await api.get(`jobs/${id}`, worker).expect(200);
+    await api.get(`jobs/${id}`, poster).expect(200);
+    const after = await api.db.job.findUniqueOrThrow({ where: { id } });
+    expect(after.views_count - before.views_count).toBe(1);
+    expect(after.updated_at).toEqual(before.updated_at);
+  });
+
   it("nobody can report a no-show when no time was agreed", async () => {
     const jobId = await open(ONLINE);
     const applied = await step(`jobs/${jobId}/applications`, worker);

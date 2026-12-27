@@ -120,6 +120,27 @@ databaseDescribe("chat socket safety (real socket.io)", () => {
     await api?.close();
   });
 
+  it("lets the app join the moment it is connected", async () => {
+    // As the app does it: without waiting for the token to be checked.
+    for (let round = 0; round < 5; round++) {
+      const socket = io(`${api.url}/chat`, {
+        auth: { token: worker.token },
+        forceNew: true,
+        reconnection: false,
+        transports: ["websocket"],
+      });
+      sockets.push(socket);
+      await new Promise<void>((resolve, reject) => {
+        socket.once("connect", () => resolve());
+        socket.once("connect_error", reject);
+      });
+      const joined = await emit(socket, "conversation:join", {
+        conversationId,
+      });
+      expect(joined).toEqual({ ack: { conversationId, joined: true } });
+    }
+  });
+
   it("delivers a valid message to the other participant", async () => {
     const [sender, receiver] = await Promise.all([
       connect(worker),
