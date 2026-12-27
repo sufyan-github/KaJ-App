@@ -5,7 +5,7 @@ import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { STORAGE_PORT, StoragePort } from "../../infra/storage/storage.port";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { CompleteUploadDto, SignUploadDto } from "./dto/upload.dto";
-import { ImageProcessor } from "./image.processor";
+import { ImageMime, ImageProcessor, ImageVariant } from "./image.processor";
 import {
   extensionForMime,
   getUploadPolicy,
@@ -80,18 +80,25 @@ export class UploadsService {
       return this.saveDocument(userId, input, body, "application/pdf");
     }
 
-    let processed;
+    const isProfilePhoto = input.kind === "PROFILE_PHOTO";
+    let variants: ImageVariant[] = [];
+    let sanitized: Awaited<ReturnType<ImageProcessor["sanitize"]>> | undefined;
+    let detectedMime: ImageMime;
     try {
-      processed = await this.images.inspectAndProcess(body);
+      detectedMime = await this.images.inspect(body);
+      if (detectedMime === input.mime) {
+        if (isProfilePhoto) variants = await this.images.profileVariants(body);
+        else sanitized = await this.images.sanitize(body, detectedMime);
+      }
     } catch {
       this.throwMimeSpoof();
     }
-    if (processed.detectedMime !== input.mime) this.throwMimeSpoof();
+    if (detectedMime !== input.mime) this.throwMimeSpoof();
 
-    if (input.kind === "PROFILE_PHOTO") {
+    if (isProfilePhoto) {
       const base = `profile/${userId}/${randomUUID()}`;
       const keys = await Promise.all(
-        processed.variants.map(async (variant) => {
+        variants.map(async (variant) => {
           const key = `${base}/${variant.name}.webp`;
           await this.storage.writeObject({
             body: variant.body,
@@ -112,7 +119,7 @@ export class UploadsService {
         variants: Object.fromEntries(keys.map((item) => [item.name, item.key])),
       };
     }
-    return this.saveDocument(userId, input, processed.sanitized, "image/webp");
+    return this.saveDocument(userId, input, sanitized!.body, sanitized!.mime);
   }
 
   async createDocumentDownload(userId: string, documentId: string) {

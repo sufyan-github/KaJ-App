@@ -168,6 +168,71 @@ describe("UploadsService", () => {
     });
   });
 
+  it.each([
+    ["jpeg" as const, "image/jpeg"],
+    ["png" as const, "image/webp"],
+  ])(
+    "stores a %s document once, upright and without EXIF, as %s",
+    async (format, stored) => {
+      const original = await sharp({
+        create: { width: 64, height: 48, channels: 3, background: "#00ff00" },
+      })
+        .withMetadata({ orientation: 6 })
+        .withExifMerge({ IFD0: { Copyright: "GPS-bearing test source" } })
+        .toFormat(format)
+        .toBuffer();
+      const mime = `image/${format}`;
+      const key = `private/pending/${userId}/nid.${format}`;
+      storage.objects.set(key, { body: original, contentType: mime });
+
+      const result = await service.complete(userId, {
+        key,
+        kind: "VERIFICATION_DOCUMENT",
+        mime,
+        sizeBytes: original.byteLength,
+      });
+
+      expect(result).toMatchObject({ mime: stored });
+      expect(storage.objects.size).toBe(1);
+      const [storedKey, file] = [...storage.objects][0]!;
+      expect(storedKey).toMatch(
+        stored === "image/jpeg" ? /\.jpg$/u : /\.webp$/u,
+      );
+      expect(file.contentType).toBe(stored);
+      const metadata = await sharp(file.body).metadata();
+      expect(metadata.exif).toBeUndefined();
+      expect([metadata.width, metadata.height]).toEqual([48, 64]);
+    },
+  );
+
+  it("rejects a picture that is cut short", async () => {
+    const whole = await sharp({
+      create: {
+        width: 400,
+        height: 300,
+        channels: 3,
+        background: "#888",
+        noise: { type: "gaussian", mean: 128, sigma: 40 },
+      },
+    })
+      .jpeg()
+      .toBuffer();
+    const body = whole.subarray(0, whole.byteLength / 2);
+    const key = `private/pending/${userId}/cut.jpg`;
+    storage.objects.set(key, { body, contentType: "image/jpeg" });
+    await expect(
+      service.complete(userId, {
+        key,
+        kind: "VERIFICATION_DOCUMENT",
+        mime: "image/jpeg",
+        sizeBytes: body.byteLength,
+      }),
+    ).rejects.toMatchObject({
+      descriptor: { messageKey: "error.upload.content_invalid" },
+    });
+    expect(documentCreate).not.toHaveBeenCalled();
+  });
+
   it("stores a verified PDF privately without returning its object key", async () => {
     const key = `private/pending/${userId}/identity.pdf`;
     const body = Buffer.from("%PDF-1.7\nprivate identity document");
