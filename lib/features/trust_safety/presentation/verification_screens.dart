@@ -41,6 +41,19 @@ class VerificationCenterScreen extends ConsumerWidget {
             children: [
               const _TrustHeader(),
               const SizedBox(height: KSpacing.md),
+              if (_latest(items, 'IDENTITY')?.status == 'PENDING') ...[
+                const Card(
+                  key: ValueKey('identity-waiting-note'),
+                  child: ListTile(
+                    leading: Icon(Icons.hourglass_top, color: KColors.warning),
+                    title: KLocalizedText('আপনার যাচাই চলছে'),
+                    subtitle: KLocalizedText(
+                      'NID ও সেলফি পেয়েছি, এখন দেখা হচ্ছে। ততক্ষণ অ্যাপ ব্যবহার করুন, আবেদনও করুন। শুধু কাজ কনফার্ম যাচাইয়ের পর। ফল নোটিফিকেশনে জানাব।',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: KSpacing.sm),
+              ],
               _VerificationStep(
                 title: 'ফোন',
                 subtitle: 'OTP দিয়ে নিশ্চিত',
@@ -49,7 +62,7 @@ class VerificationCenterScreen extends ConsumerWidget {
               ),
               _VerificationStep(
                 title: 'পরিচয়',
-                subtitle: 'আবেদনের জন্য আবশ্যিক · NID ও সেলফি',
+                subtitle: 'কাজ কনফার্ম করতে লাগে · NID ও সেলফি',
                 icon: Icons.badge_outlined,
                 status: _latest(items, 'IDENTITY')?.status,
                 rejection: _latest(items, 'IDENTITY')?.rejectionReason,
@@ -122,7 +135,7 @@ class _TrustHeader extends StatelessWidget {
                   ).textTheme.titleLarge?.copyWith(color: Colors.white),
                 ),
                 const KLocalizedText(
-                  'পরিচয় আবশ্যিক · দক্ষতা ও অভিজ্ঞতা ঐচ্ছিক',
+                  'সব কাগজ একসঙ্গে দিতে পারেন · একটার জন্য আরেকটা আটকাবে না',
                   style: TextStyle(color: Colors.white),
                 ),
               ],
@@ -255,7 +268,7 @@ class _VerificationCaptureScreenState
         const SizedBox(height: KSpacing.sm),
         KLocalizedText(
           _isIdentity
-              ? 'আবেদন করার আগে পরিচয় যাচাই আবশ্যিক। NID-এর সামনের দিক পরিষ্কারভাবে তুলুন এবং নিজের একটি সরাসরি সেলফি দিন।'
+              ? 'কাজ কনফার্ম করতে পরিচয় যাচাই লাগে। NID-এর সামনের দিক পরিষ্কারভাবে তুলুন এবং নিজের একটি সরাসরি সেলফি দিন।'
               : 'চার কোণা ফ্রেমে রাখুন, আলো বা ঝাপসা যেন না থাকে। সর্বোচ্চ ৫টি ছবি দিন।',
         ),
         const SizedBox(height: KSpacing.md),
@@ -424,7 +437,7 @@ class _VerificationCaptureScreenState
       ref.invalidate(verificationRequestsProvider);
       ref.invalidate(applicationEligibilityProvider);
       if (mounted) {
-        _snack('যাচাই অনুরোধ জমা হয়েছে। ফল নোটিফিকেশনে জানানো হবে।');
+        _snack('জমা হয়েছে। যাচাই চলছে, ফল নোটিফিকেশনে জানাব।');
         context.leaveScreen(AppRoutes.verification);
       }
     } on Object catch (error) {

@@ -136,8 +136,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Verify your identity (NID and selfie) before applying for or '
-        'confirming work.',
+        'Verify your identity (NID and selfie) before confirming work.',
       ),
       findsOneWidget,
     );

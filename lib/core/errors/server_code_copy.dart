@@ -140,8 +140,8 @@ const serverCodeCopy = <String, ({String bn, String en})>{
     en: "This job is no longer taking applications.",
   ),
   "WORKER_NOT_VERIFIED": (
-    bn: "এই কর্মীর পরিচয় এখনও যাচাই হয়নি, তাই বুক করা যাবে না।",
-    en: "This worker hasn't verified their identity yet, so they can't be booked.",
+    bn: "এই কর্মীর পরিচয় যাচাই এখনো শেষ হয়নি। শেষ হলে কাজ দিতে পারবেন।",
+    en: "This worker's identity isn't verified yet. You can hire them once it is.",
   ),
   "SESSION_BEFORE_ENROLMENT": (
     bn: "শিক্ষার্থী ভর্তি হওয়ার আগের তারিখে সেশন লেখা যায় না।",
@@ -584,12 +584,12 @@ const serverMessageKeyCopy = <String, ({String bn, String en})>{
     en: "This account is not set up to take work.",
   ),
   "error.jobs.identity_required": (
-    bn: "কাজে আবেদন বা নিশ্চিত করার আগে পরিচয় (এনআইডি ও সেলফি) যাচাই করুন।",
-    en: "Verify your identity (NID and selfie) before applying for or confirming work.",
+    bn: "কাজ কনফার্ম করার আগে পরিচয় (এনআইডি ও সেলফি) যাচাই করুন।",
+    en: "Verify your identity (NID and selfie) before confirming work.",
   ),
   "error.jobs.worker_not_verified": (
-    bn: "এই কর্মীর পরিচয় এখনও যাচাই হয়নি, তাই বুক করা যাবে না।",
-    en: "This worker hasn't verified their identity yet, so they can't be booked.",
+    bn: "এই কর্মীর পরিচয় যাচাই এখনো শেষ হয়নি। শেষ হলে কাজ দিতে পারবেন।",
+    en: "This worker's identity isn't verified yet. You can hire them once it is.",
   ),
   "error.learning.session_before_enrolment": (
     bn: "শিক্ষার্থী ভর্তি হওয়ার আগের তারিখে সেশন লেখা যায় না।",

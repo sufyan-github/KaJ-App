@@ -83,6 +83,14 @@ class ApplicantCard extends StatelessWidget {
                 avatar: Icon(Icons.verified_user, size: 16),
                 label: KLocalizedText('পরিচয় যাচাই করা'),
               ),
+            ] else if (applicant != null) ...[
+              const SizedBox(height: KSpacing.xs),
+              const Chip(
+                key: ValueKey('applicant-unverified'),
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(Icons.hourglass_top, size: 16),
+                label: KLocalizedText('পরিচয় যাচাই বাকি'),
+              ),
             ],
             const SizedBox(height: KSpacing.xs),
             if (price != null)

@@ -15,6 +15,7 @@ import '../../../catalog/presentation/category_icon.dart';
 import '../../../catalog/presentation/widgets/area_picker.dart';
 import '../../../diary/domain/diary_models.dart';
 import '../../../diary/presentation/diary_providers.dart';
+import '../../../trust_safety/presentation/identity_gate.dart';
 import '../../domain/job_models.dart';
 import '../../domain/past_worker.dart';
 import '../controllers/jobs_providers.dart';
@@ -373,7 +374,14 @@ class _BookAgainFormState extends ConsumerState<_BookAgainForm> {
         );
     } on Object catch (error) {
       if (!mounted) return;
-      showFailureSnack(context, error, 'ডাক পাঠানো যায়নি। আবার চেষ্টা করুন।');
+      if (!await showIdentityRefusal(context, ref, error) && mounted) {
+        showFailureSnack(
+          context,
+          error,
+          'ডাক পাঠানো যায়নি। আবার চেষ্টা করুন।',
+        );
+      }
+      if (!mounted) return;
       // The time may have gone to somebody else.
       ref.invalidate(bookingSlotsProvider(widget.worker.workerId));
       setState(() {

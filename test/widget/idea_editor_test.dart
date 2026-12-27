@@ -102,7 +102,9 @@ void main() {
     expect(find.text('route:/ideas/idea-1'), findsOneWidget);
   });
 
-  testWidgets('explains that a public summary needs identity', (tester) async {
+  testWidgets('explains what a public summary shows, and an identity refusal', (
+    tester,
+  ) async {
     final api = FakeApi()
       ..on('GET /business-categories', FakeResponse.data(_sectors))
       ..on('POST /ideas', FakeResponse.error(409, 'IDENTITY_REQUIRED'));
@@ -113,10 +115,7 @@ void main() {
       size: const Size(400, 3000),
     );
     await _fill(tester);
-    expect(
-      find.textContaining('This needs your identity verification'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Everyone can find the title'), findsOneWidget);
     await _tapKey(tester, 'idea-visibility-SUMMARY_PUBLIC');
     await _tapKey(tester, 'idea-save');
     expect(

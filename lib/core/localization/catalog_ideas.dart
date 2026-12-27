@@ -11,8 +11,8 @@ const ideaTranslations = <String, String>{
   "সারাংশ সবার জন্য খোলা": "Summary open to all",
   "শুধু আইডিয়ার দল": "Idea team only",
   "গোপন আইডিয়া": "Private idea",
-  "শিরোনাম ও এক লাইনের সারাংশ খোঁজে সবাই দেখবেন। সমস্যা, সমাধান ও বিস্তারিত দেখবেন শুধু আপনার দল ও আপনি যাঁদের অনুমতি দেন। এর জন্য আপনার পরিচয় যাচাই (এনআইডি ও সেলফি) থাকতে হবে।":
-      "Everyone can find the title and the one-line summary in search. Only your team and the people you approve see the problem, solution and details. This needs your identity verification (NID and selfie).",
+  "শিরোনাম ও এক লাইনের সারাংশ খোঁজে সবাই দেখবেন। সমস্যা, সমাধান ও বিস্তারিত দেখবেন শুধু আপনার দল ও আপনি যাঁদের অনুমতি দেন।":
+      "Everyone can find the title and the one-line summary in search. Only your team and the people you approve see the problem, solution and details.",
   "শুধু আপনার দলের সদস্যরা দেখবেন। আগে যাঁদের অনুমতি দিয়েছিলেন, তাঁদের অনুমতি এই সময় স্থগিত থাকবে।":
       "Only your team members see it. People you approved earlier are paused while it stays this way.",
   "শুধু আপনি, আপনার দল ও আপনি যাঁদের অনুমতি দেন তাঁরা দেখবেন। খোঁজে আসবে না।":

@@ -10,6 +10,7 @@ import 'package:kaaj/core/localization/catalog_diary.dart';
 import 'package:kaaj/core/localization/catalog_home.dart';
 import 'package:kaaj/core/localization/catalog_homemade.dart';
 import 'package:kaaj/core/localization/catalog_ideas.dart';
+import 'package:kaaj/core/localization/catalog_verification.dart';
 import 'package:kaaj/core/localization/catalog_work_card.dart';
 import 'package:kaaj/core/localization/generated_translation_catalog.dart';
 import 'package:kaaj/core/localization/kaaj_localizations.dart';
@@ -52,6 +53,7 @@ void main() {
       ...browseTranslations,
       ...diaryTranslations,
       ...homemadeTranslations,
+      ...verificationTranslations,
     }.entries) {
       expect(
         entry.value,
@@ -73,6 +75,7 @@ void main() {
       diaryTranslations,
       browseTranslations,
       homemadeTranslations,
+      verificationTranslations,
     ];
     final seen = <String>{};
     for (final catalog in catalogs) {

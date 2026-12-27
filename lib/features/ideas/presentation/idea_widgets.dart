@@ -29,7 +29,7 @@ String ideaVisibilityLabel(String? visibility) => switch (visibility) {
 
 String ideaVisibilityExplanation(String visibility) => switch (visibility) {
   IdeaVisibilities.summaryPublic =>
-    'শিরোনাম ও এক লাইনের সারাংশ খোঁজে সবাই দেখবেন। সমস্যা, সমাধান ও বিস্তারিত দেখবেন শুধু আপনার দল ও আপনি যাঁদের অনুমতি দেন। এর জন্য আপনার পরিচয় যাচাই (এনআইডি ও সেলফি) থাকতে হবে।',
+    'শিরোনাম ও এক লাইনের সারাংশ খোঁজে সবাই দেখবেন। সমস্যা, সমাধান ও বিস্তারিত দেখবেন শুধু আপনার দল ও আপনি যাঁদের অনুমতি দেন।',
   IdeaVisibilities.members =>
     'শুধু আপনার দলের সদস্যরা দেখবেন। আগে যাঁদের অনুমতি দিয়েছিলেন, তাঁদের অনুমতি এই সময় স্থগিত থাকবে।',
   _ =>

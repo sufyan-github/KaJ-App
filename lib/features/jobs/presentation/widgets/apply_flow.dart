@@ -15,6 +15,7 @@ import '../../../../core/widgets/k_localized_text.dart';
 import '../../../../core/widgets/k_text_field.dart';
 import '../../../onboarding/presentation/controllers/onboarding_controller.dart';
 import '../../../trust_safety/domain/trust_models.dart';
+import '../../../trust_safety/presentation/identity_gate.dart';
 import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../domain/job_models.dart';
 import '../../domain/open_work.dart';
@@ -24,7 +25,8 @@ import 'opportunity_listing.dart';
 
 /// The apply flow shared by the job feed and the job detail page.
 ///
-/// Checks identity eligibility first, then shows the proposal dialog.
+/// Applying is open while an NID is checked. The first question only stops an
+/// account asked to verify again; then comes the proposal dialog.
 /// [onApplied] runs after the application is accepted by the API.
 Future<void> showJobApplyFlow(
   BuildContext context,
@@ -222,10 +224,13 @@ Future<void> showJobApplyFlow(
                         if (dialogContext.mounted) Navigator.pop(dialogContext);
                         onApplied?.call();
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: KLocalizedText('আবেদন পাঠানো হয়েছে।'),
-                            ),
+                          await showSentWithIdentityHint(
+                            context,
+                            ref,
+                            known: eligibility,
+                            sent: 'আবেদন পাঠানো হয়েছে।',
+                            sentAndHint:
+                                'আবেদন পাঠানো হয়েছে। কাজ পেতে পরিচয় যাচাই লাগবে; এখনই NID দিলে পরে দেরি হবে না।',
                           );
                         }
                       } on Object catch (error) {

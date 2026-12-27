@@ -33,6 +33,7 @@ import '../../../profile/domain/public_worker_profile.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../profile/presentation/controllers/public_profile_provider.dart';
 import '../../../profile/presentation/widgets/worker_avatar.dart';
+import '../../../trust_safety/presentation/identity_gate.dart';
 import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../data/jobs_repository.dart';
 import '../../domain/job_alert_errors.dart';
@@ -584,7 +585,13 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                                                   assignmentsProvider,
                                                 );
                                               } on Object catch (error) {
-                                                if (sheetContext.mounted) {
+                                                if (sheetContext.mounted &&
+                                                    !await showIdentityRefusal(
+                                                      sheetContext,
+                                                      ref,
+                                                      error,
+                                                    ) &&
+                                                    sheetContext.mounted) {
                                                   showFailureSnack(
                                                     sheetContext,
                                                     error,
@@ -1104,16 +1111,24 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       ref.invalidate(jobFeedProvider);
       ref.invalidate(myJobsProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          posted.awaitingApproval
-              ? const SnackBar(
-                  duration: Duration(seconds: 8),
-                  content: KLocalizedText(_awaitingApprovalText),
-                )
-              : const SnackBar(
-                  content: KLocalizedText('কাজটি প্রকাশ করা হয়েছে।'),
-                ),
-        );
+        if (posted.awaitingApproval) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              duration: Duration(seconds: 8),
+              content: KLocalizedText(_awaitingApprovalText),
+            ),
+          );
+        } else {
+          unawaited(
+            showSentWithIdentityHint(
+              context,
+              ref,
+              sent: 'কাজটি প্রকাশ করা হয়েছে।',
+              sentAndHint:
+                  'কাজ পোস্ট হয়েছে। কর্মী বাছতে পরিচয় যাচাই লাগবে; এখনই NID দিলে পরে দেরি হবে না।',
+            ),
+          );
+        }
         context.leaveScreen(AppRoutes.activity);
       }
     } on JobDraftPublishFailure catch (failure) {
@@ -1536,7 +1551,9 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
         );
       }
     } on Object catch (error) {
-      if (mounted) {
+      if (mounted &&
+          !await showIdentityRefusal(context, ref, error) &&
+          mounted) {
         showFailureSnack(
           context,
           error,
@@ -1893,6 +1910,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
             label: item.isRepeatCustomer ? 'কাজটা নেব' : 'কাজটি নিশ্চিত করুন',
             onPressed: () => _run(
               context,
+              ref,
               () => ref.read(jobsRepositoryProvider).confirmAssignment(item.id),
             ),
           ),
@@ -1900,6 +1918,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
           OutlinedButton(
             onPressed: () => _run(
               context,
+              ref,
               () => ref.read(jobsRepositoryProvider).declineAssignment(item.id),
             ),
             child: KLocalizedText(
@@ -1916,6 +1935,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
             label: 'কাজ শেষ—গ্রাহকের কাছে পাঠান',
             onPressed: () => _run(
               context,
+              ref,
               () => ref.read(jobsRepositoryProvider).submitWork(item.id),
             ),
           ),
@@ -1924,6 +1944,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
             label: 'কাজ সম্পন্ন নিশ্চিত করুন',
             onPressed: () => _run(
               context,
+              ref,
               () => ref.read(jobsRepositoryProvider).completeWork(item.id),
             ),
           ),
@@ -2091,13 +2112,16 @@ class _AssignmentDetailBody extends ConsumerWidget {
 
   Future<void> _run(
     BuildContext context,
+    WidgetRef ref,
     Future<void> Function() action,
   ) async {
     try {
       await action();
       onChanged();
     } on Object catch (error) {
-      if (context.mounted) {
+      if (context.mounted &&
+          !await showIdentityRefusal(context, ref, error) &&
+          context.mounted) {
         showFailureSnack(
           context,
           error,
