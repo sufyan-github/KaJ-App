@@ -153,7 +153,7 @@ export const pages = {
       sections: [
         ['যেসব তথ্য নিই', 'মোবাইল নম্বর, নাম, এলাকা, দক্ষতা আর আপনি যা যোগ করেন (ছবি, নিজের সম্পর্কে লেখা)। কাজের পোস্ট, আবেদন, চ্যাট, রেটিং আর কাজের খাতা। কর্মীদের পরিচয় যাচাইয়ের জন্য NID আর সেলফি।'],
         ['লোকেশন আর ক্যামেরা', 'কাজের জায়গায় চেক-ইন করার সময় বা কাজের জায়গা ঠিক করার সময় অনুমতি নিয়ে লোকেশন নিই। আপনি ছবি তুলতে চাইলে তবেই ক্যামেরা চালু হয়।'],
-        ['কে কী দেখতে পায়', 'সাইন আপ ছাড়া কেউ কাজের তালিকায় নাম, ফোন বা ঠিকানা দেখতে পায় না। অ্যাপের ভেতরে অন্যরা আপনার সংক্ষিপ্ত নাম দেখে, পুরো নাম দেখাবেন কি না সেটা আপনার সিদ্ধান্ত। কাজের কার্ড আপনি চালু করলে তবেই লিংক দিয়ে সবাই দেখতে পায়।'],
+        ['কে কী দেখতে পায়', 'সাইন আপ ছাড়া কেউ কাজের তালিকায় নাম, ফোন বা ঠিকানা দেখতে পায় না। অ্যাপের ভেতরে অন্যরা আপনার সংক্ষিপ্ত নাম দেখে, পুরো নাম দেখাবেন কি না সেটা আপনার সিদ্ধান্ত। কাজের কার্ড আপনি চালু করলে তবেই লিংক দিয়ে সবাই দেখতে পায়। আপনাদের চ্যাট KAAJ টিম পড়ে না। কেউ চ্যাট রিপোর্ট করলে তবেই টিম রিপোর্টের আগের শেষ ৩০টা মেসেজ দেখতে পারে, আর কে দেখল তা লেখা থাকে।'],
         ['কাদের সঙ্গে শেয়ার হয়', 'সেবা চালাতে হোস্টিং আর ফাইল রাখার প্রতিষ্ঠান, আর OTP ও চার্জের জন্য রবি, সার্কেল ও bdapps। AI ফিচার ব্যবহার করলে, আপনার সম্মতি নিয়ে, ওই লেখাটা AI সেবাদাতার কাছে যায়। আমরা কারও কাছে আপনার তথ্য বিক্রি করি না।'],
         ['কতদিন রাখি', 'অ্যাকাউন্ট যতদিন আছে ততদিন। মুছে ফেলতে বললে ৩০ দিন পরে নাম, নম্বর, ছবি, NID আর সেলফি মুছে যায়। তখনও দৈনিক চার্জ চালু থাকলে, অপারেটর সেটা বন্ধ করা নিশ্চিত না করা পর্যন্ত এগুলো থাকে। লেনদেনের হিসাব আর নাম ছাড়া রিভিউ থেকে যেতে পারে।'],
         ['বয়স', 'KAAJ ১৮ বছর বা তার বেশি বয়সীদের জন্য।'],
@@ -165,7 +165,7 @@ export const pages = {
       sections: [
         ['What we collect', 'Your mobile number, name, area, skills and anything you add (photos, a few words about you). Job posts, applications, chats, ratings and your work diary. For workers, an NID and a selfie to verify identity.'],
         ['Location and camera', 'With your permission we read your location when you check in at a job or set where a job is. The camera is used only when you choose to take a photo.'],
-        ['Who sees what', 'Without an account, nobody sees a name, phone number or address in the job list. Inside the app others see a short form of your name, and showing the full name is your choice. A work card is public by link only if you turn it on.'],
+        ['Who sees what', 'Without an account, nobody sees a name, phone number or address in the job list. Inside the app others see a short form of your name, and showing the full name is your choice. A work card is public by link only if you turn it on. The KAAJ team does not read your chats. Only when someone reports a chat can the team see the last 30 messages before the report, and who looked is recorded.'],
         ['Who we share with', 'The companies that host the service and store files, and Robi, Cirkle and bdapps for OTPs and charges. If you use an AI feature, that text goes to an AI provider with your consent. We do not sell your information to anyone.'],
         ['How long we keep it', 'For as long as you have an account. Thirty days after you ask to delete it, your name, number, photos, NID and selfie are erased. If the daily charge is still running then, they are kept until the operator confirms it has stopped. Payment records and reviews without your name may remain.'],
         ['Age', 'KAAJ is for people aged 18 or over.'],
