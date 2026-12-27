@@ -121,6 +121,44 @@ void main() {
     expect(find.text('Cancel by SMS'), findsNothing);
   });
 
+  testWidgets('after the stop, saying why is one tap and never needed', (
+    tester,
+  ) async {
+    api
+      ..on(
+        'POST /subscriptions/cancel',
+        FakeResponse.data(
+          _overview(
+            status: 'CANCELLED',
+            carrier: 'UNREGISTERED',
+            access: false,
+          ),
+        ),
+      )
+      // Even a server that does not know the question changes nothing.
+      ..on(
+        'POST /subscriptions/stop-reason',
+        FakeResponse.error(404, 'NOT_FOUND'),
+      );
+    await pumpScreen(tester);
+    await stopCharge(tester);
+
+    expect(find.text('Why did you stop?'), findsOneWidget);
+    expect(find.text("You don't have to say"), findsOneWidget);
+    expect(api.called('POST /subscriptions/stop-reason'), isEmpty);
+
+    final reason = find.text('It costs too much');
+    await tester.ensureVisible(reason);
+    await tester.tap(reason);
+    await tester.pumpAndSettle();
+
+    final sent = api.called('POST /subscriptions/stop-reason');
+    expect(sent, hasLength(1));
+    expect(sent.single.data, {'reason': 'TOO_COSTLY'});
+    expect(find.text('Thank you for telling us'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'operator failure offers the SMS fallback with open and copy actions',
     (tester) async {

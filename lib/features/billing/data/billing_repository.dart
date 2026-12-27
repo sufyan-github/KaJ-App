@@ -51,6 +51,18 @@ class BillingRepository {
     }
   }
 
+  /// Why the charge was stopped, for who wants to say.
+  Future<void> sendStopReason(String code) async {
+    try {
+      await _dio.post<Map<String, dynamic>>(
+        '/subscriptions/stop-reason',
+        data: {'reason': code},
+      );
+    } on Object catch (error) {
+      throw ErrorMapper.from(error);
+    }
+  }
+
   /// Answers the "you were away" or "we stopped the charge" notice.
   Future<void> chargeNoticeSeen() async {
     try {

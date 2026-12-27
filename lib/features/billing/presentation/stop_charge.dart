@@ -14,6 +14,7 @@ import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../auth/presentation/controllers/auth_providers.dart';
 import '../domain/billing_models.dart';
 import 'billing_providers.dart';
+import 'stop_reason_question.dart';
 
 /// Stops at once: a paid service must be as easy to leave as to join. The
 /// button names what it does and the sheet afterwards says what happened.
@@ -35,7 +36,10 @@ Future<void> stopDailyCharge(
     container.invalidate(subscriptionOverviewProvider);
     onAnswer();
     if (!context.mounted) return;
-    await _showStopped(context);
+    await _showStopped(
+      context,
+      onReason: container.read(billingRepositoryProvider).sendStopReason,
+    );
     final auth = container.read(authControllerProvider);
     if (updated != null &&
         !updated.accessActive &&
@@ -72,7 +76,10 @@ Future<void> stopDailyCharge(
   }
 }
 
-Future<void> _showStopped(BuildContext context) => showModalBottomSheet<void>(
+Future<void> _showStopped(
+  BuildContext context, {
+  required Future<void> Function(String code) onReason,
+}) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
@@ -113,6 +120,8 @@ Future<void> _showStopped(BuildContext context) => showModalBottomSheet<void>(
             ],
           ),
           const SizedBox(height: KSpacing.lg),
+          StopReasonQuestion(onAnswer: onReason),
+          const SizedBox(height: KSpacing.sm),
           KPrimaryButton(
             label: 'ঠিক আছে',
             onPressed: () => Navigator.pop(context),
