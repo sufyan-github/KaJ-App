@@ -13,6 +13,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_error_state.dart';
 import '../../../../core/widgets/on_return.dart';
 import '../../../../core/widgets/while_open.dart';
+import '../../../notifications/presentation/phone_news_host.dart';
 import '../../domain/work_card.dart';
 import '../controllers/jobs_providers.dart';
 import '../widgets/work_actions.dart';
@@ -303,6 +304,10 @@ class _WorkBody extends StatelessWidget {
               Text(news.now, style: style.bodyLarge?.copyWith(height: 1.5)),
             ],
           ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: KSpacing.md),
+          child: AllowPhoneNews(),
         ),
         if (asksStars) ...[
           const SizedBox(height: KSpacing.md),

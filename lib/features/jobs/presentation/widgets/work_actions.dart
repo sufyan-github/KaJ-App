@@ -73,7 +73,10 @@ class WorkActions {
       WorkState.asked => [
         WorkTap(
           w.notNow,
-          () => _send(() => repository.declineAssignment(assignment)),
+          () => _send(
+            () => repository.declineAssignment(assignment),
+            isOver: true,
+          ),
           kind: WorkTapKind.second,
         ),
         WorkTap(
@@ -91,6 +94,7 @@ class WorkActions {
           w.takeBack,
           () => _send(
             () => repository.withdrawApplication(card.applicationId ?? ''),
+            isOver: true,
           ),
         ),
       ],
@@ -147,13 +151,19 @@ class WorkActions {
         if (chat) message(),
         quiet(
           w.cancelRequest,
-          () => _send(() => repository.releaseAssignment(assignment)),
+          () => _send(
+            () => repository.releaseAssignment(assignment),
+            isOver: true,
+          ),
         ),
       ],
       WorkState.noAnswer => [
         WorkTap(w.askAnother, () => _goOn(AppRoutes.workers)),
         quiet(w.postForAll, () => _goOn(AppRoutes.createJob)),
-        quiet(w.noLonger, () => _send(() => repository.closeJob(card.jobId))),
+        quiet(
+          w.noLonger,
+          () => _send(() => repository.closeJob(card.jobId), isOver: true),
+        ),
       ],
       WorkState.finish => [
         WorkTap(w.donePaid, () => _finish(paid: true, stars: stars)),
@@ -177,12 +187,17 @@ class WorkActions {
   Future<bool> _send(
     Future<void> Function() action, {
     bool showPage = false,
+    bool isOver = false,
   }) async {
     try {
       await action();
       _refresh();
       if (showPage && !onPage && context.mounted) {
         await context.push(AppRoutes.work(card.side.name, card.jobId));
+      }
+      // Nothing is left to see on the page of work that was let go.
+      if (isOver && onPage && context.mounted) {
+        context.canPop() ? context.pop() : context.go(AppRoutes.home);
       }
       return true;
     } on Object catch (error) {
@@ -271,6 +286,7 @@ class WorkActions {
       () => ref
           .read(jobsRepositoryProvider)
           .releaseAssignment(card.assignmentId!),
+      isOver: true,
     );
   }
 

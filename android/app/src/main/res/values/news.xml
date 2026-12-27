@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="news_green">#076943</color>
+    <string name="news_channel">কাজের খবর</string>
+</resources>

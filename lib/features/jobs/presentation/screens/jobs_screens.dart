@@ -518,7 +518,9 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
     if (startsAt == null || startsAt.isBefore(DateTime.now())) return;
     _date = startsAt;
     _start = TimeOfDay.fromDateTime(startsAt);
-    if (endsAt != null) _end = TimeOfDay.fromDateTime(endsAt);
+    _end = TimeOfDay.fromDateTime(
+      endsAt ?? startsAt.add(const Duration(hours: 2)),
+    );
   }
 
   @override

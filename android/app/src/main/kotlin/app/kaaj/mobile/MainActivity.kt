@@ -1,6 +1,8 @@
 package app.kaaj.mobile
 
 import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -35,6 +37,18 @@ class MainActivity : FlutterActivity() {
          * fraud surface rather than a convenience.
          */
         const val MAX_FIX_AGE_MS = 90_000L
+    }
+
+    /** News of work rings and shows on top, like a call from a customer. */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val channel = NotificationChannel(
+            "kaaj_news",
+            getString(R.string.news_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(channel)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

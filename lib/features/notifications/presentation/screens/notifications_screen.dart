@@ -124,11 +124,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: FilterChip(
                     label: KLocalizedText(_groupLabel(group)),
                     selected: _selectedGroup == group,
-                    selectedColor: Color.alphaBlend(
-                      KColors.primary.withValues(alpha: 0.12),
-                      Theme.of(context).colorScheme.surface,
-                    ),
-                    checkmarkColor: KColors.primary,
                     side: BorderSide(
                       color: _selectedGroup == group
                           ? KColors.primary

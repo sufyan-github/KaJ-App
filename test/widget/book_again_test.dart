@@ -56,7 +56,7 @@ FakeResponse _window(DateTime from, DateTime to) => FakeResponse.data({
 FakeApi _api({List<Map<String, dynamic>>? workers}) => FakeApi()
   ..on(_past, _workers(workers ?? [_worker('w1')]))
   ..on(_slots, _window(DateTime(2026, 12, 25, 9), DateTime(2026, 12, 25, 17)))
-  ..on(_book, FakeResponse.data({'id': 'new'}));
+  ..on(_book, FakeResponse.data({'id': 'new', 'jobId': 'job-9'}));
 
 Future<GoRouter> _pump(
   WidgetTester tester,
@@ -183,10 +183,9 @@ void main() {
         'offeredPricePoisha': '50000',
         'repeatOfAssignmentId': 'asg-w1',
       });
-      expect(
-        find.text('Request sent. The worker will answer next.'),
-        findsOneWidget,
-      );
+      // Its own page says whom we wait for.
+      expect(find.text('Send request'), findsNothing);
+      expect(api.called('GET /me/work'), isNotEmpty);
     });
 
     testWidgets('a longer visit clears a start that may not fit', (

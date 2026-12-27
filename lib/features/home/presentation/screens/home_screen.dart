@@ -28,6 +28,7 @@ import '../../../jobs/domain/work_card.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../../jobs/presentation/screens/work_screen.dart';
 import '../../../notifications/presentation/controllers/notifications_providers.dart';
+import '../../../notifications/presentation/phone_news_host.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../profile/presentation/controllers/my_profile_provider.dart';
 import '../../../profile/presentation/widgets/profile_completeness_card.dart';
@@ -161,6 +162,7 @@ class HomeScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const HomeNews(),
+                        const PhoneNewsHost(),
                         const HomeNoticeCard(),
                         const HomeChargeNotice(),
                         HomeModeSwitch(role: me.role),

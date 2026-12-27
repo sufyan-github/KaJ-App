@@ -137,6 +137,11 @@ class WorkWords {
     'এখন আপনার কিছু করতে হবে না।',
     'You do not have to do anything now.',
   );
+  String get allowNews => pick(
+    'অ্যাপ বন্ধ থাকলেও ফোনে খবর পেতে অনুমতি দিন। না দিলে কাজের খবর দেরিতে পাবেন।',
+    'Allow news on your phone while the app is closed. Without it you hear about work late.',
+  );
+  String get allowNewsButton => pick('ফোনে খবর চাই', 'Send me news');
   String get listen => pick('পড়তে না চাইলে শুনুন', 'Listen instead');
   String get stopListening => pick('থামান', 'Stop');
   String get work => pick('কাজ', 'Work');

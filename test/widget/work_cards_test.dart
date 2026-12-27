@@ -167,8 +167,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.called('POST $request'), hasLength(1));
       expect(find.byType(AlertDialog), findsNothing);
-      // The page asks how it stands now.
-      expect(api.called('GET /me/work').length, greaterThan(1));
+      const over = {'decline', 'withdraw', 'release', 'close'};
+      if (over.contains(request.split('/').last)) {
+        // Nothing is left to see: back to where they came from.
+        expect(find.byKey(const ValueKey('work-now')), findsNothing);
+      } else {
+        // The page asks how it stands now.
+        expect(api.called('GET /me/work').length, greaterThan(1));
+      }
     });
   }
 
