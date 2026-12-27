@@ -187,6 +187,8 @@ export class MyWorkService {
           description: true,
           status: true,
           invite_only: true,
+          category_id: true,
+          skills: { select: { skill_id: true }, take: 1 },
           _count: {
             select: {
               applications: { where: { status: { in: WAITING_APPLICATIONS } } },
@@ -230,6 +232,9 @@ export class MyWorkService {
                 : "OPEN";
         return {
           ...card(state, job, null, refused?.worker ?? null),
+          // To ask somebody else without writing it all again.
+          categoryId: job.category_id,
+          skillId: job.skills[0]?.skill_id ?? null,
           applicants,
           saidNo: refused
             ? refused.cancel_reason !== "Confirmation window expired"

@@ -20,3 +20,6 @@ the most urgent first. `state` says what the card shows:
   (22:00–08:00 does not count).
 - `POST /assignments/:id/complete` works once the work has begun, even if the
   worker did not say it is done. `submit` works with check-in switched on.
+- The customer may also `release` a request nobody has answered; it is closed.
+- `POST /assignments/:id/resume`: the worker takes back a "done" tapped too
+  early, until the customer agrees.

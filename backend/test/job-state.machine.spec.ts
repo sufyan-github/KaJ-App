@@ -36,7 +36,7 @@ describe("JobStateMachine", () => {
   it.each([
     [JobStatus.DRAFT, JobStatus.COMPLETED, JobActorType.POSTER],
     [JobStatus.DRAFT, JobStatus.PUBLISHED, JobActorType.WORKER],
-    [JobStatus.CONFIRMED, JobStatus.APPLICATIONS_OPEN, JobActorType.POSTER],
+    [JobStatus.CONFIRMED, JobStatus.APPLICATIONS_OPEN, JobActorType.SYSTEM],
     [JobStatus.REVIEWED, JobStatus.DRAFT, JobActorType.SYSTEM],
     [JobStatus.EXPIRED, JobStatus.APPLICATIONS_OPEN, JobActorType.SYSTEM],
     [JobStatus.CANCELLED_BY_CUSTOMER, JobStatus.PUBLISHED, JobActorType.POSTER],

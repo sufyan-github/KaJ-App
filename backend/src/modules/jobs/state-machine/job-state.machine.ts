@@ -54,6 +54,11 @@ const transitions = new Map<TransitionKey, readonly JobActorType[]>([
     [JobActorType.WORKER, JobActorType.POSTER, JobActorType.ADMIN],
   ],
   [key(JobStatus.SUBMITTED, JobStatus.CUSTOMER_REVIEW), [JobActorType.SYSTEM]],
+  // The worker tapped "done" too early.
+  [
+    key(JobStatus.CUSTOMER_REVIEW, JobStatus.IN_PROGRESS),
+    [JobActorType.WORKER],
+  ],
   [
     key(JobStatus.CUSTOMER_REVIEW, JobStatus.COMPLETED),
     [JobActorType.POSTER, JobActorType.SYSTEM],

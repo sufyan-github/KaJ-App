@@ -45,6 +45,15 @@ export class MyWorkController {
     return this.jobs.withdrawApplication(claims.sub, id);
   }
 
+  @Post("assignments/:id/resume")
+  @Policy(Policies.authenticated())
+  resume(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.jobs.resumeWork(claims.sub, id);
+  }
+
   @Post("assignments/:id/release")
   @Policy(Policies.authenticated())
   release(

@@ -277,6 +277,29 @@ databaseDescribe("the simple booking flow (real HTTP)", () => {
     expect((await news(poster))[0]![1]).toBe("Kamal রাজি হয়েছেন, কাজটা করবেন");
   });
 
+  it("takes a request back while nobody has answered", async () => {
+    const { id } = await ask();
+    await api.post(`assignments/${id}/release`, poster).expect(201);
+    expect(await states(poster, "customer")).toEqual([]);
+    expect(await states(worker, "worker")).toEqual([]);
+    expect((await news(worker))[0]![1]).toBe("Rahima কাজটা বাতিল করেছেন");
+    await api.post(`assignments/${id}/confirm`, worker).expect(409);
+  });
+
+  it('undoes a "done" tapped by mistake', async () => {
+    const { id } = await ask();
+    await api.post(`assignments/${id}/confirm`, worker).expect(201);
+    await begin(id);
+    await api.post(`assignments/${id}/resume`, worker).expect(409);
+    await api.post(`assignments/${id}/submit`, worker).expect(201);
+    await api.post(`assignments/${id}/resume`, poster).expect(404);
+    await api.post(`assignments/${id}/resume`, worker).expect(201);
+    expect(await states(worker, "worker")).toEqual(["WORKING"]);
+    expect(await states(poster, "customer")).toEqual(["WORKING"]);
+    await api.post(`assignments/${id}/submit`, worker).expect(201);
+    await api.post(`assignments/${id}/complete`, poster).expect(201);
+  });
+
   it("keeps a refused request private, for the customer to go on with", async () => {
     const { id, jobId } = await ask();
     await api.post(`assignments/${id}/decline`, worker).expect(201);

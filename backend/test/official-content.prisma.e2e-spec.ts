@@ -112,6 +112,11 @@ databaseDescribe("official content (real HTTP)", () => {
   });
 
   it("declines, but never decides for another person's job", async () => {
+    // The worker was hired for this time above: give them their time back.
+    await api.db.assignment.updateMany({
+      where: { worker_user_id: worker.id },
+      data: { status: "CANCELLED" },
+    });
     const created = await api.post("admin/jobs", admin, job());
     const mine = await apply(created.body.data.id);
     const declined = await api.post(

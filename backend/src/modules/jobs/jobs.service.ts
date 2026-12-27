@@ -1828,6 +1828,92 @@ export class JobsService {
     throw new ConflictException("Application is no longer pending.");
   }
 
+  /** The customer no longer waits for the answer of the one they asked. */
+  private async takeRequestBack(
+    posterUserId: string,
+    assignment: {
+      id: string;
+      job_id: string;
+      application_id: string;
+      worker_user_id: string;
+      agreed_starts_at: Date | null;
+    },
+  ) {
+    await this.prisma.$transaction(async (transaction) => {
+      const { count } = await transaction.assignment.updateMany({
+        where: {
+          id: assignment.id,
+          status: AssignmentStatus.PENDING_CONFIRMATION,
+        },
+        data: {
+          status: AssignmentStatus.DECLINED,
+          cancel_reason: "Customer released",
+        },
+      });
+      if (count !== 1)
+        throw new ConflictException("Assignment can no longer be released.");
+      await transaction.application.update({
+        where: { id: assignment.application_id },
+        data: { status: ApplicationStatus.EXPIRED },
+      });
+      const opened = await this.states.transitionInTransaction(
+        transaction,
+        await transaction.job.findUniqueOrThrow({
+          where: { id: assignment.job_id },
+        }),
+        JobStatus.APPLICATIONS_OPEN,
+        { type: JobActorType.SYSTEM },
+      );
+      await this.states.transitionInTransaction(
+        transaction,
+        opened,
+        JobStatus.CANCELLED_BY_CUSTOMER,
+        { type: JobActorType.POSTER, userId: posterUserId },
+        "Request taken back.",
+      );
+    });
+    await this.tell({
+      userId: assignment.worker_user_id,
+      type: "ASSIGNMENT_CANCELLED",
+      text: "work.cancelled",
+      jobId: assignment.job_id,
+      aboutUserId: posterUserId,
+      payload: { route: "/assignments", assignmentId: assignment.id },
+      dedupeKey: `assignment:${assignment.id}:cancelled`,
+    });
+    return { id: assignment.id, status: AssignmentStatus.DECLINED };
+  }
+
+  /** "Work done" was tapped too early; possible until the customer agrees. */
+  async resumeWork(workerUserId: string, assignmentId: string) {
+    const assignment = await this.participantAssignment(
+      workerUserId,
+      assignmentId,
+    );
+    if (assignment.worker_user_id !== workerUserId)
+      throw new NotFoundException();
+    assertWork(assignment.job);
+    if (
+      assignment.status !== AssignmentStatus.CONFIRMED ||
+      assignment.job.status !== JobStatus.CUSTOMER_REVIEW
+    )
+      throw new ConflictException("This work is not waiting for the customer.");
+    const updated = await this.prisma.$transaction(async (transaction) => {
+      await this.states.transitionInTransaction(
+        transaction,
+        assignment.job,
+        JobStatus.IN_PROGRESS,
+        { type: JobActorType.WORKER, userId: workerUserId },
+        "Marked as done by mistake.",
+      );
+      return transaction.assignment.update({
+        where: { id: assignmentId },
+        data: { submitted_at: null, completion_due_at: null },
+      });
+    });
+    return serializeAssignment(updated);
+  }
+
   /**
    * Letting go of agreed work before it begins, without a fee or a mark:
    * the worker soon after being booked, the customer while the worker has
@@ -1837,6 +1923,11 @@ export class JobsService {
     const assignment = await this.participantAssignment(userId, assignmentId);
     assertWork(assignment.job);
     const byWorker = assignment.worker_user_id === userId;
+    if (
+      !byWorker &&
+      assignment.status === AssignmentStatus.PENDING_CONFIRMATION
+    )
+      return this.takeRequestBack(userId, assignment);
     if (!canRelease(assignment, byWorker, this.now()))
       throw new ConflictException({
         code: "RELEASE_NOT_FREE",
