@@ -1,3 +1,5 @@
+import { WORK_TEXTS } from "./work-texts";
+
 /**
  * R3 / W14: what each notification says in English, by type. Services store
  * the Bangla text when they send (often with a job or session title in it);
@@ -9,6 +11,18 @@ export const ENGLISH_BY_TYPE: Record<string, { title: string; body: string }> =
     ADMIN_CAMPAIGN: {
       title: "Message from KAAJ",
       body: "KAAJ sent you a message.",
+    },
+    APPLICANTS_WAITING: {
+      title: "People are waiting to do your job",
+      body: "Choose one of them. Nobody comes until you choose.",
+    },
+    APPLICATION_NOT_CHOSEN: {
+      title: "Somebody else got this job",
+      body: "You do not need to go. See other jobs in the app.",
+    },
+    JOB_REMINDER_24H: {
+      title: "You have a job today",
+      body: "Open the app to see when and where.",
     },
     APPLICATION_ACCEPTED: {
       title: "Application accepted",
@@ -398,6 +412,7 @@ const named = (payload: Payload, lang: "bn" | "en") => {
  * languages, so a warned person knows it is a warning, and why.
  */
 export const TEXT_BY_KEY: Record<string, Texts> = {
+  ...WORK_TEXTS,
   "booking.repeat.title": {
     bn: () => "আবার ডাক এসেছে",
     en: () => "A customer wants you back",

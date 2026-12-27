@@ -1,3 +1,4 @@
+import { callName } from "../users/call-name";
 import { createHash } from "node:crypto";
 import { assertWork, WORK_ONLY } from "../jobs/opportunity";
 
@@ -196,12 +197,24 @@ export class PaymentsService {
       }
       return { assignment, payment };
     });
+    const poster = await this.prisma.profile.findUnique({
+      where: { user_id: posterUserId },
+      select: { display_name: true },
+    });
     await this.notifications?.create({
       userId: result.assignment.worker_user_id,
       type: "CASH_PAYMENT_RECORDED",
-      title: "Cash payment recorded",
-      body: `${result.assignment.job.title} has been marked as paid in cash.`,
-      payload: { assignmentId, route: "/assignments" },
+      title: "work.paid.title",
+      body: "work.paid.body",
+      payload: {
+        assignmentId,
+        route: "/assignments",
+        jobId: result.assignment.job_id,
+        jobTitle: result.assignment.job.title,
+        daysPerWeek: result.assignment.job.days_per_week,
+        pricePoisha: result.payment.worker_earning_poisha.toString(),
+        name: callName(poster?.display_name),
+      },
       dedupeKey: `cash-payment:${result.payment.id}:recorded`,
     });
     return serializeHistory(

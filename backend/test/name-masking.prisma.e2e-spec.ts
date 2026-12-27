@@ -63,15 +63,8 @@ databaseDescribe("names in the chat list and job page (real HTTP)", () => {
     await api.put("profiles/me/privacy", poster, { showFullName: false });
   });
 
-  it("stays masked while an offer waits, and shows full names once the hire is confirmed", async () => {
-    const accepted = await api
-      .post(`applications/${applicationId}/accept`, poster)
-      .expect(201);
-    // Offered but not yet confirmed by the worker.
-    expect(await chatName(worker)).toBe("সাবিনা র.");
-    await api
-      .post(`assignments/${accepted.body.data.id}/confirm`, worker)
-      .expect(201);
+  it("shows full names once the poster has chosen", async () => {
+    await api.post(`applications/${applicationId}/accept`, poster).expect(201);
     expect(await chatName(worker)).toBe("সাবিনা রহমান");
     expect(await chatName(poster)).toBe("আরিফ হোসেন");
     expect(await jobPosterName(worker)).toBe("সাবিনা রহমান");

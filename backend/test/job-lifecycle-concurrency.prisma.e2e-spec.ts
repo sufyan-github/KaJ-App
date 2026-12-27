@@ -164,6 +164,11 @@ databaseDescribe("job lifecycle under concurrent requests", () => {
     const statuses = responses.map((response) => response.status).sort();
     expect(statuses).toEqual([201, 409]);
     expect(await db.assignment.count({ where: { job_id: id } })).toBe(1);
+    // Chosen is booked: give the time back for the tests that follow.
+    const { id: booked } = await db.assignment.findFirstOrThrow({
+      where: { job_id: id },
+    });
+    await post(`assignments/${booked}/release`, worker.token).expect(201);
   });
 
   it("lets only one side win when customer and worker cancel at once", async () => {
@@ -192,19 +197,21 @@ databaseDescribe("job lifecycle under concurrent requests", () => {
 
   describe("guarded lifecycle exits", () => {
     async function pendingAssignment() {
-      const id = await draft();
-      await post(`jobs/${id}/publish`, poster.token).expect(201);
-      const application = await post(`jobs/${id}/applications`, worker.token, {
-        message: "I can do this job on time.",
-        proposedPricePoisha: "15000",
-        proposedStartsAt: start.toISOString(),
-        proposedEndsAt: end.toISOString(),
-      }).expect(201);
-      const accepted = await post(
-        `applications/${application.body.data.id}/accept`,
+      const { body } = await post(
+        `workers/${worker.id}/booking-requests`,
         poster.token,
+        {
+          title: "Concurrency test job",
+          description: "A synthetic job used only by the concurrency test.",
+          categoryId,
+          locationId,
+          startsAt: start.toISOString(),
+          endsAt: end.toISOString(),
+          offeredPricePoisha: "15000",
+        },
       ).expect(201);
-      return { jobId: id, assignmentId: accepted.body.data.id as string };
+      const { id: assignmentId, jobId } = body.data;
+      return { jobId, assignmentId } as { jobId: string; assignmentId: string };
     }
 
     /** Moves a confirmed assignment's agreed start into the past and the job to IN_PROGRESS, as the clock runner would. */

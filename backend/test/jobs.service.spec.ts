@@ -8,7 +8,7 @@ import { Clock } from "../src/common/time/clock";
 
 describe("JobsService slot confirmation", () => {
   const assignmentFindUnique = jest.fn();
-  const assignmentFindFirst = jest.fn();
+  const assignmentCount = jest.fn();
   const assignmentUpdateMany = jest.fn();
   const assignmentFindUniqueOrThrow = jest.fn();
   const jobUpdate = jest.fn();
@@ -20,10 +20,11 @@ describe("JobsService slot confirmation", () => {
   const transactionClient = {
     $executeRaw: executeRaw,
     assignment: {
-      findFirst: assignmentFindFirst,
+      count: assignmentCount,
       updateMany: assignmentUpdateMany,
       findUniqueOrThrow: assignmentFindUniqueOrThrow,
     },
+    application: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     job: {
       update: jobUpdate,
       updateMany: jobUpdateMany,
@@ -44,6 +45,7 @@ describe("JobsService slot confirmation", () => {
   } as unknown as PrismaService;
   const availability = {
     evaluate: jest.fn(),
+    isTaken: jest.fn().mockResolvedValue(false),
   } as unknown as AvailabilityService;
   const service = new JobsService(prisma, availability);
 
@@ -59,11 +61,9 @@ describe("JobsService slot confirmation", () => {
       agreed_ends_at: new Date("2026-09-03T10:00:00Z"),
       job: { opportunity_type: "WORK" },
     });
-    (availability.evaluate as jest.Mock).mockResolvedValue({
-      isAvailable: true,
-    });
+    (availability.isTaken as jest.Mock).mockResolvedValue(false);
     executeRaw.mockResolvedValue(1);
-    assignmentFindFirst.mockResolvedValue(null);
+    assignmentCount.mockResolvedValue(0);
     assignmentUpdateMany.mockResolvedValue({ count: 1 });
     assignmentFindUniqueOrThrow.mockResolvedValue({
       id: "assignment-id",
@@ -104,7 +104,7 @@ describe("JobsService slot confirmation", () => {
   });
 
   it("rejects confirmation when another confirmed assignment owns the slot", async () => {
-    assignmentFindFirst.mockResolvedValue({ id: "existing-assignment" });
+    assignmentCount.mockResolvedValue(1);
 
     await expect(
       service.confirmAssignment("worker-id", "assignment-id"),
@@ -263,7 +263,7 @@ describe("JobsService application identity gate", () => {
 
   it("lets a worker apply while the NID and selfie are being checked", async () => {
     const availability = {
-      evaluate: jest.fn().mockResolvedValue({ isAvailable: false }),
+      isTaken: jest.fn().mockResolvedValue(true),
     } as unknown as AvailabilityService;
     const prisma = {
       ...eligibleWorkerLookups(TrustLevel.PHONE),
@@ -283,12 +283,12 @@ describe("JobsService application identity gate", () => {
     ).rejects.not.toMatchObject({
       descriptor: expect.objectContaining({ code: "IDENTITY_REQUIRED" }),
     });
-    expect(availability.evaluate).toHaveBeenCalled();
+    expect(availability.isTaken).toHaveBeenCalled();
   });
 
   it("allows an identity-approved worker through to slot validation", async () => {
     const availability = {
-      evaluate: jest.fn().mockResolvedValue({ isAvailable: false }),
+      isTaken: jest.fn().mockResolvedValue(true),
     } as unknown as AvailabilityService;
     const prisma = {
       ...eligibleWorkerLookups(TrustLevel.IDENTITY),
@@ -305,7 +305,7 @@ describe("JobsService application identity gate", () => {
     await expect(
       service.apply("worker-id", job.id, input),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(availability.evaluate).toHaveBeenCalledTimes(1);
+    expect(availability.isTaken).toHaveBeenCalledTimes(1);
   });
 });
 

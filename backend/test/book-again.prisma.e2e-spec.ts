@@ -167,8 +167,8 @@ databaseDescribe("book again (real HTTP)", () => {
       (item: { type: string }) => item.type === "BOOKING_REQUESTED",
     );
     expect(note).toMatchObject({
-      titleBn: "আবার ডাক এসেছে",
-      titleEn: "A customer wants you back",
+      titleBn: expect.stringContaining("আপনাকে আবার একটা কাজে ডাকছেন"),
+      titleEn: expect.stringContaining("is asking you to work again"),
     });
     expect(note.bodyBn).toContain("Synthetic test job");
 
@@ -205,6 +205,6 @@ databaseDescribe("book again (real HTTP)", () => {
       .expect(201);
     const [note] = (await api.get("notifications?limit=1", worker).expect(200))
       .body.data.items;
-    expect(note.titleBn).toBe("নতুন বুকিং অনুরোধ");
+    expect(note.titleBn).toContain("আপনাকে একটা কাজে ডাকছেন");
   });
 });

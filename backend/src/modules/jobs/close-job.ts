@@ -63,7 +63,7 @@ export async function endOpenJob(
           in: [ApplicationStatus.PENDING, ApplicationStatus.SHORTLISTED],
         },
       },
-      data: { status: ApplicationStatus.EXPIRED },
+      data: { status: ApplicationStatus.EXPIRED, responded_at: new Date() },
     });
     return updated;
   });

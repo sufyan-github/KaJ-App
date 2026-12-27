@@ -161,6 +161,7 @@ export class OpportunityRetrievalService {
     const base: Prisma.JobWhereInput = {
       ...(learning ? LEARNING_ONLY : WORK_ONLY),
       status: JobStatus.APPLICATIONS_OPEN,
+      invite_only: false,
       deleted_at: null,
       poster_user_id: { notIn: hidden },
       OR: [{ expires_at: null }, { expires_at: { gt: this.clock.now() } }],

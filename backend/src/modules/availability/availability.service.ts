@@ -124,6 +124,39 @@ export class AvailabilityService {
     return { deleted: true };
   }
 
+  /**
+   * Booked elsewhere (with time to travel) or off at that time. The weekly
+   * hours are not asked: somebody saying yes to a job knows their own day.
+   */
+  async isTaken(userId: string, window: TimeWindow, exceptAssignment?: string) {
+    const travel = 30 * 60_000;
+    const [off, booked] = await Promise.all([
+      this.prisma.availabilityException.count({
+        where: {
+          user_id: userId,
+          starts_at: { lt: window.endsAt },
+          ends_at: { gt: window.startsAt },
+        },
+      }),
+      this.prisma.assignment.count({
+        where: {
+          id: exceptAssignment ? { not: exceptAssignment } : undefined,
+          worker_user_id: userId,
+          status: { in: BLOCKING_ASSIGNMENT_STATUSES },
+          agreed_starts_at: {
+            not: null,
+            lt: new Date(window.endsAt.getTime() + travel),
+          },
+          agreed_ends_at: {
+            not: null,
+            gt: new Date(window.startsAt.getTime() - travel),
+          },
+        },
+      }),
+    ]);
+    return off + booked > 0;
+  }
+
   async evaluate(
     userId: string,
     jobWindow: TimeWindow | undefined,

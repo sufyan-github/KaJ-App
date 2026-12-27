@@ -30,6 +30,14 @@ const transitions = new Map<TransitionKey, readonly JobActorType[]>([
     key(JobStatus.CONFIRMATION_PENDING, JobStatus.APPLICATIONS_OPEN),
     [JobActorType.SYSTEM, JobActorType.WORKER],
   ],
+  // Let go again before the work began: the job looks for somebody else.
+  ...[JobStatus.CONFIRMED, JobStatus.UPCOMING].map(
+    (from) =>
+      [
+        key(from, JobStatus.APPLICATIONS_OPEN),
+        [JobActorType.WORKER, JobActorType.POSTER],
+      ] as const,
+  ),
   [key(JobStatus.CONFIRMED, JobStatus.UPCOMING), [JobActorType.SYSTEM]],
   [key(JobStatus.UPCOMING, JobStatus.CHECKED_IN), [JobActorType.WORKER]],
   [

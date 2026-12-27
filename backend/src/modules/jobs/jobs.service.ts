@@ -83,6 +83,14 @@ import {
   jobNotClosable,
 } from "./close-job";
 import { managesJob } from "../business/job-managers";
+import { callName } from "../users/call-name";
+import { isNight, replyDeadline } from "./reply-window";
+import {
+  canRelease,
+  jobFacts,
+  jobFactsSelect,
+  WAITING_APPLICATIONS,
+} from "./work-facts";
 import { assertWork, isWork, WORK_ONLY } from "./opportunity";
 import {
   assertOpenWorkInput,
@@ -436,6 +444,7 @@ export class JobsService {
       where: {
         ...WORK_ONLY,
         status: JobStatus.APPLICATIONS_OPEN,
+        invite_only: false,
         deleted_at: null,
         poster_user_id: { notIn: [userId, ...hidden] },
         // DB-3: nothing from a suspended, banned or deleting account.
@@ -614,7 +623,10 @@ export class JobsService {
       viewerIsPoster ||
       job.applications.length > 0 ||
       job.assignments.length > 0;
-    if (!involved && !PUBLICLY_OPEN_STATUSES.includes(job.status)) {
+    if (
+      !involved &&
+      (job.invite_only || !PUBLICLY_OPEN_STATUSES.includes(job.status))
+    ) {
       throw new NotFoundException();
     }
     // A blocked pair can't see each other's jobs, open or not.
@@ -656,6 +668,7 @@ export class JobsService {
         where: {
           id: jobId,
           status: JobStatus.APPLICATIONS_OPEN,
+          invite_only: false,
           deleted_at: null,
         },
       }),
@@ -696,23 +709,49 @@ export class JobsService {
       if (!window)
         throw new BadRequestException("Both slot start and end are required.");
       this.assertFutureSlot(window.startsAt);
-      const result = await this.availability.evaluate(workerUserId, window, 1);
-      if (!result.isAvailable) {
+      if (await this.availability.isTaken(workerUserId, window)) {
         throw slotUnavailable("Worker is not available for this slot.");
       }
     }
     const application = await this.prisma
       .$transaction(async (transaction) => {
-        const created = await transaction.application.create({
-          data: {
+        const answer = {
+          message: input.message?.trim() ?? null,
+          proposed_price_poisha: toBigInt(input.proposedPricePoisha) ?? null,
+          proposed_starts_at: window?.startsAt ?? null,
+          proposed_ends_at: window?.endsAt ?? null,
+        };
+        // Taken back earlier: the same person may change their mind again.
+        const { count: again } = await transaction.application.updateMany({
+          where: {
             job_id: jobId,
             worker_user_id: workerUserId,
-            message: input.message?.trim(),
-            proposed_price_poisha: toBigInt(input.proposedPricePoisha),
-            proposed_starts_at: window?.startsAt ?? null,
-            proposed_ends_at: window?.endsAt ?? null,
+            status: ApplicationStatus.WITHDRAWN,
+            assignments: { none: {} },
+          },
+          data: {
+            ...answer,
+            status: ApplicationStatus.PENDING,
+            withdrawn_at: null,
+            responded_at: null,
           },
         });
+        const created = again
+          ? await transaction.application.findUniqueOrThrow({
+              where: {
+                job_id_worker_user_id: {
+                  job_id: jobId,
+                  worker_user_id: workerUserId,
+                },
+              },
+            })
+          : await transaction.application.create({
+              data: {
+                job_id: jobId,
+                worker_user_id: workerUserId,
+                ...answer,
+              },
+            });
         await transaction.job.update({
           where: { id: jobId },
           data: { applications_count: { increment: 1 } },
@@ -733,12 +772,14 @@ export class JobsService {
         }
         throw error;
       });
-    await this.notifications?.create({
+    await this.tell({
       userId: job.poster_user_id,
       type: "JOB_APPLICATION_RECEIVED",
-      title: "নতুন আবেদন",
-      body: `${job.title} কাজটিতে একজন কর্মী আবেদন করেছেন। আবেদন দেখুন।`,
-      payload: { route: "/jobs", jobId: job.id },
+      text: "work.applied",
+      jobId: job.id,
+      aboutUserId: workerUserId,
+      pricePoisha: application.proposed_price_poisha,
+      payload: { route: "/jobs" },
       dedupeKey: `application:${application.id}`,
     });
     await this.chat?.systemMessageForJob(
@@ -761,7 +802,11 @@ export class JobsService {
     const limit = query.limit ?? 100;
     const hidden = await this.blocks.hiddenFrom(posterUserId);
     const rows = await this.prisma.application.findMany({
-      where: { job_id: jobId, worker_user_id: { notIn: hidden } },
+      where: {
+        job_id: jobId,
+        worker_user_id: { notIn: hidden },
+        status: { not: ApplicationStatus.WITHDRAWN },
+      },
       orderBy: [{ created_at: "desc" }, { id: "desc" }],
       include: { worker: { select: applicantSelect } },
       ...pageArgs({ limit, cursor: query.cursor }),
@@ -856,6 +901,7 @@ export class JobsService {
       },
     });
     if (!assignment) throw new NotFoundException();
+    await this.markSeen(userId, [assignment]);
     const dispute = disputeEligibility({
       jobStatus: assignment.job.status,
       jobCompletedAt: assignment.job.completed_at,
@@ -900,6 +946,29 @@ export class JobsService {
     };
   }
 
+  /** So that the customer knows the worker has the news. */
+  async markSeen(
+    userId: string,
+    assignments: readonly {
+      id: string;
+      worker_user_id: string;
+      status: AssignmentStatus;
+      worker_seen_at: Date | null;
+    }[],
+  ) {
+    const unseen = assignments.filter(
+      (item) =>
+        item.worker_user_id === userId &&
+        item.status === AssignmentStatus.CONFIRMED &&
+        !item.worker_seen_at,
+    );
+    if (unseen.length === 0) return;
+    await this.prisma.assignment.updateMany({
+      where: { id: { in: unseen.map((item) => item.id) } },
+      data: { worker_seen_at: this.now() },
+    });
+  }
+
   /** Of `posterIds`, the people this worker has finished a job for. */
   private async workedTogether(
     workerUserId: string,
@@ -931,19 +1000,6 @@ export class JobsService {
     const settings = await this.assignmentSettings();
     const now = this.now();
     const updated = await this.prisma.$transaction(async (transaction) => {
-      const checkinFlag = await transaction.featureFlag.findUnique({
-        where: { key: "checkin_enabled" },
-      });
-      if (
-        checkinFlag?.is_enabled === true &&
-        checkinFlag.rollout_percent === 100 &&
-        // Weekly or by-a-date work has no one visit whose end finishes it.
-        !isOpenWork(assignment.job)
-      ) {
-        throw new ConflictException(
-          "Check-in is enabled. Complete work through the check-out endpoint.",
-        );
-      }
       let job = await transaction.job.findUniqueOrThrow({
         where: { id: assignment.job_id },
       });
@@ -975,11 +1031,13 @@ export class JobsService {
         },
       });
     });
-    await this.notifications?.create({
+    await this.tell({
       userId: assignment.job.poster_user_id,
       type: "WORK_SUBMITTED",
-      title: "কাজ জমা হয়েছে",
-      body: `${assignment.job.title} কাজটি পর্যালোচনা করে নিশ্চিত করুন।`,
+      text: "work.finished",
+      jobId: assignment.job_id,
+      aboutUserId: workerUserId,
+      pricePoisha: assignment.agreed_price_poisha,
       payload: { route: "/assignments", assignmentId },
       dedupeKey: `assignment:${assignmentId}:submitted`,
     });
@@ -994,11 +1052,64 @@ export class JobsService {
     if (assignment.job.poster_user_id !== posterUserId)
       throw new NotFoundException();
     assertWork(assignment.job);
+    await this.finishForWorker(posterUserId, assignment);
     return this.finishAssignment(
       assignmentId,
       JobActorType.POSTER,
       posterUserId,
     );
+  }
+
+  /**
+   * The customer says the work is done though the worker has not: people
+   * forget to tap. The work must have begun.
+   */
+  private async finishForWorker(
+    posterUserId: string,
+    assignment: {
+      id: string;
+      job_id: string;
+      status: AssignmentStatus;
+      agreed_starts_at: Date | null;
+    },
+  ) {
+    if (assignment.status !== AssignmentStatus.CONFIRMED) return;
+    const now = this.now();
+    await this.prisma.$transaction(async (transaction) => {
+      let job = await this.advanceForTime(
+        transaction,
+        await transaction.job.findUniqueOrThrow({
+          where: { id: assignment.job_id },
+        }),
+        assignment,
+        now,
+      );
+      if (job.status === JobStatus.CHECKED_IN)
+        job = await this.states.transitionInTransaction(
+          transaction,
+          job,
+          JobStatus.IN_PROGRESS,
+          { type: JobActorType.SYSTEM },
+        );
+      if (job.status !== JobStatus.IN_PROGRESS) return;
+      const submitted = await this.states.transitionInTransaction(
+        transaction,
+        job,
+        JobStatus.SUBMITTED,
+        { type: JobActorType.POSTER, userId: posterUserId },
+        "The customer said the work is done.",
+      );
+      await this.states.transitionInTransaction(
+        transaction,
+        submitted,
+        JobStatus.CUSTOMER_REVIEW,
+        { type: JobActorType.SYSTEM },
+      );
+      await transaction.assignment.update({
+        where: { id: assignment.id },
+        data: { submitted_at: now },
+      });
+    });
   }
 
   async cancelPreview(
@@ -1143,11 +1254,12 @@ export class JobsService {
       actor === "customer"
         ? assignment.worker_user_id
         : assignment.job.poster_user_id;
-    await this.notifications?.create({
+    await this.tell({
       userId: otherUserId,
       type: "ASSIGNMENT_CANCELLED",
-      title: "কাজ বাতিল হয়েছে",
-      body: `${assignment.job.title} কাজটি বাতিল হয়েছে। বিস্তারিত দেখুন।`,
+      text: "work.cancelled",
+      jobId: assignment.job_id,
+      aboutUserId: userId,
       payload: { route: "/assignments", assignmentId },
       dedupeKey: `assignment:${assignmentId}:cancelled`,
     });
@@ -1159,7 +1271,6 @@ export class JobsService {
     applicationId: string,
     input: AcceptApplicationDto,
   ) {
-    const settings = await this.assignmentSettings();
     const application = await this.prisma.application.findUnique({
       where: { id: applicationId },
       include: { job: true },
@@ -1187,6 +1298,14 @@ export class JobsService {
       throw new BadRequestException("Application has no proposed slot.");
     }
     if (!openWork) this.assertFutureSlot(agreedStartsAt);
+    if (
+      agreedEndsAt &&
+      (await this.availability.isTaken(application.worker_user_id, {
+        startsAt: agreedStartsAt,
+        endsAt: agreedEndsAt,
+      }))
+    )
+      throw slotUnavailable("This worker has taken other work for that time.");
     const price =
       toBigInt(input.agreedPricePoisha) ??
       application.proposed_price_poisha ??
@@ -1230,9 +1349,6 @@ export class JobsService {
             agreed_price_poisha: price,
             agreed_starts_at: agreedStartsAt,
             agreed_ends_at: agreedEndsAt,
-            confirmation_deadline_at: new Date(
-              this.now().getTime() + settings.confirmWindowMinutes * 60_000,
-            ),
           },
         });
         await createContractSnapshot(transaction, {
@@ -1243,24 +1359,28 @@ export class JobsService {
           agreedStartsAt,
           agreedEndsAt,
         });
-        await this.states.transitionInTransaction(
+        const pending = await this.states.transitionInTransaction(
           transaction,
           selected,
           JobStatus.CONFIRMATION_PENDING,
           { type: JobActorType.SYSTEM },
         );
-        return created;
+        // They said yes when they applied, so there is nothing left to ask.
+        return this.bookInTransaction(transaction, pending, created);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    await this.notifications?.create({
+    await this.tell({
       userId: application.worker_user_id,
       type: "APPLICATION_ACCEPTED",
-      title: "আবেদন গ্রহণ করা হয়েছে",
-      body: `${application.job.title} কাজের জন্য আপনাকে নির্বাচিত করা হয়েছে। বুকিং নিশ্চিত করুন।`,
+      text: "work.chosen",
+      jobId: application.job_id,
+      aboutUserId: application.job.poster_user_id,
+      pricePoisha: price,
       payload: { route: "/assignments", assignmentId: assignment.id },
       dedupeKey: `assignment:${assignment.id}:accepted`,
     });
+    await this.afterBooking(assignment);
     return serializeAssignment(assignment);
   }
 
@@ -1327,6 +1447,7 @@ export class JobsService {
           lat: site.lat,
           lng: site.lng,
           job_type: JobType.SERVICE_BOOKING,
+          invite_only: true,
           payment_model: PaymentModel.FIXED,
           budget_min_poisha: price,
           budget_max_poisha: price,
@@ -1380,8 +1501,10 @@ export class JobsService {
           agreed_price_poisha: price,
           agreed_starts_at: window.startsAt,
           agreed_ends_at: window.endsAt,
-          confirmation_deadline_at: new Date(
-            this.now().getTime() + settings.confirmWindowMinutes * 60_000,
+          confirmation_deadline_at: replyDeadline(
+            this.now(),
+            settings.confirmWindowMinutes,
+            window.startsAt,
           ),
         },
       });
@@ -1401,17 +1524,18 @@ export class JobsService {
       );
       return assignment;
     });
-    await this.notifications?.create({
+    await this.tell({
       userId: workerUserId,
       type: "BOOKING_REQUESTED",
-      title: isRepeat ? "booking.repeat.title" : "নতুন বুকিং অনুরোধ",
-      body: isRepeat
-        ? "booking.repeat.body"
-        : `${input.title.trim()} কাজের নতুন বুকিং অনুরোধ এসেছে। সময় দেখে নিশ্চিত করুন।`,
+      text: "work.asked",
+      jobId: assignment.job_id,
+      aboutUserId: posterUserId,
+      pricePoisha: price,
       payload: {
         route: "/assignments",
         assignmentId: assignment.id,
-        ...(isRepeat ? { jobTitle: input.title.trim() } : {}),
+        replyBy: assignment.confirmation_deadline_at!.toISOString(),
+        isRepeat,
       },
       dedupeKey: `assignment:${assignment.id}:booking`,
     });
@@ -1427,6 +1551,10 @@ export class JobsService {
       throw new NotFoundException();
     }
     assertWork(assignment.job);
+    // Chosen from the applicants, the work is agreed at once; versions of the
+    // app that still ask the worker to confirm get the same answer again.
+    if (assignment.status === AssignmentStatus.CONFIRMED)
+      return serializeAssignment(assignment);
     if (assignment.status !== AssignmentStatus.PENDING_CONFIRMATION) {
       throw new ConflictException(
         "Assignment is no longer awaiting confirmation.",
@@ -1471,65 +1599,19 @@ export class JobsService {
     };
     if (
       slot &&
-      !(await this.availability.evaluate(workerUserId, slot, 1)).isAvailable
+      (await this.availability.isTaken(workerUserId, slot, assignmentId))
     ) {
       throw slotUnavailable("This slot is no longer available.");
     }
     const updated = await this.prisma.$transaction(
       async (transaction) => {
-        await transaction.$executeRaw(
-          Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${workerUserId}))`,
-        );
-        const conflict =
-          slot &&
-          (await transaction.assignment.findFirst({
-            where: {
-              id: { not: assignmentId },
-              worker_user_id: workerUserId,
-              status: AssignmentStatus.CONFIRMED,
-              agreed_starts_at: {
-                not: null,
-                lt: new Date(slot.endsAt.getTime() + 30 * 60_000),
-              },
-              agreed_ends_at: {
-                not: null,
-                gt: new Date(slot.startsAt.getTime() - 30 * 60_000),
-              },
-            },
-            select: { id: true },
-          }));
-        if (conflict) {
-          throw slotUnavailable("This slot is no longer available.");
-        }
-        const confirmed = await transaction.assignment.updateMany({
-          where: {
-            id: assignmentId,
-            status: AssignmentStatus.PENDING_CONFIRMATION,
-          },
-          data: {
-            status: AssignmentStatus.CONFIRMED,
-            confirmed_at: this.now(),
-          },
-        });
-        if (confirmed.count !== 1) {
-          throw new ConflictException(
-            "Assignment is no longer awaiting confirmation.",
-          );
-        }
-        const result = await transaction.assignment.findUniqueOrThrow({
-          where: { id: assignmentId },
-        });
         const job = await transaction.job.findUniqueOrThrow({
           where: { id: assignment.job_id },
         });
-        if (job.workers_filled >= job.workers_required) {
-          throw new ConflictException("All worker slots are already filled.");
-        }
-        await this.states.transitionInTransaction(
+        const result = await this.bookInTransaction(
           transaction,
           job,
-          JobStatus.CONFIRMED,
-          { type: JobActorType.WORKER, userId: workerUserId },
+          assignment,
         );
         await createContractSnapshot(transaction, {
           assignmentId: result.id,
@@ -1539,37 +1621,289 @@ export class JobsService {
           agreedStartsAt: result.agreed_starts_at!,
           agreedEndsAt: result.agreed_ends_at,
         });
-        await transaction.job.update({
-          where: { id: assignment.job_id },
-          data: {
-            workers_filled: { increment: 1 },
-          },
-        });
         return result;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
-    if (this.notifications) {
-      const confirmedJob = await this.prisma.job.findUnique({
-        where: { id: assignment.job_id },
-        select: { poster_user_id: true, title: true },
+    await this.tell({
+      userId: assignedJob.poster_user_id,
+      type: "ASSIGNMENT_CONFIRMED",
+      text: "work.agreed",
+      jobId: assignment.job_id,
+      aboutUserId: workerUserId,
+      pricePoisha: updated.agreed_price_poisha,
+      payload: { route: "/assignments", assignmentId: assignment.id },
+      dedupeKey: `assignment:${assignment.id}:confirmed`,
+    });
+    await this.afterBooking(updated);
+    return serializeAssignment(updated);
+  }
+
+  /**
+   * The work is agreed: the worker is booked, everybody else who applied is
+   * let go, and so are the worker's own applications for the same time.
+   */
+  private async bookInTransaction(
+    transaction: Prisma.TransactionClient,
+    job: Job,
+    assignment: {
+      id: string;
+      worker_user_id: string;
+      agreed_starts_at: Date | null;
+      agreed_ends_at: Date | null;
+    },
+  ) {
+    const now = this.now();
+    const worker = assignment.worker_user_id;
+    await transaction.$executeRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${worker}))`,
+    );
+    const { agreed_starts_at: startsAt, agreed_ends_at: endsAt } = assignment;
+    const travel = 30 * 60_000;
+    if (startsAt && endsAt) {
+      const clash = await transaction.assignment.count({
+        where: {
+          id: { not: assignment.id },
+          worker_user_id: worker,
+          status: AssignmentStatus.CONFIRMED,
+          agreed_starts_at: { lt: new Date(endsAt.getTime() + travel) },
+          agreed_ends_at: { gt: new Date(startsAt.getTime() - travel) },
+        },
       });
-      if (confirmedJob)
-        await this.notifications.create({
-          userId: confirmedJob.poster_user_id,
-          type: "ASSIGNMENT_CONFIRMED",
-          title: "বুকিং নিশ্চিত হয়েছে",
-          body: `কর্মী ${confirmedJob.title} কাজটি নিশ্চিত করেছেন।`,
-          payload: { route: "/assignments", assignmentId: assignment.id },
-          dedupeKey: `assignment:${assignment.id}:confirmed`,
-        });
+      if (clash) throw slotUnavailable("This slot is no longer available.");
     }
+    if (job.workers_filled >= job.workers_required) {
+      throw new ConflictException("All worker slots are already filled.");
+    }
+    const { count } = await transaction.assignment.updateMany({
+      where: {
+        id: assignment.id,
+        status: AssignmentStatus.PENDING_CONFIRMATION,
+      },
+      data: {
+        status: AssignmentStatus.CONFIRMED,
+        confirmed_at: now,
+        confirmation_deadline_at: null,
+      },
+    });
+    if (count !== 1) {
+      throw new ConflictException(
+        "Assignment is no longer awaiting confirmation.",
+      );
+    }
+    await this.states.transitionInTransaction(
+      transaction,
+      job,
+      JobStatus.CONFIRMED,
+      { type: JobActorType.WORKER, userId: worker },
+    );
+    await transaction.job.update({
+      where: { id: job.id },
+      data: { workers_filled: { increment: 1 } },
+    });
+    if (job.workers_filled + 1 >= job.workers_required)
+      await transaction.application.updateMany({
+        where: { job_id: job.id, status: { in: WAITING_APPLICATIONS } },
+        data: { status: ApplicationStatus.EXPIRED, responded_at: now },
+      });
+    if (startsAt && endsAt)
+      await transaction.application.updateMany({
+        where: {
+          job_id: { not: job.id },
+          worker_user_id: worker,
+          status: { in: WAITING_APPLICATIONS },
+          proposed_starts_at: { lt: new Date(endsAt.getTime() + travel) },
+          proposed_ends_at: { gt: new Date(startsAt.getTime() - travel) },
+        },
+        data: { status: ApplicationStatus.WITHDRAWN, withdrawn_at: now },
+      });
+    return transaction.assignment.findUniqueOrThrow({
+      where: { id: assignment.id },
+    });
+  }
+
+  private async afterBooking(assignment: {
+    job_id: string;
+    worker_user_id: string;
+    confirmed_at: Date | null;
+  }) {
     await this.chat?.systemMessageForJob(
       assignment.job_id,
-      workerUserId,
-      "কাজটি নিশ্চিত হয়েছে। এখন দুই পক্ষ এখানে নিরাপদে কথা বলতে পারবেন।",
+      assignment.worker_user_id,
+      "কাজটা ঠিক হয়েছে। ঠিকানা আর সময় নিয়ে এখানে কথা বলে নিন।",
     );
-    return serializeAssignment(updated);
+    if (assignment.confirmed_at)
+      await this.tellNotChosen(
+        assignment.job_id,
+        assignment.confirmed_at,
+        "work.not_chosen",
+      );
+  }
+
+  /** Those who were still waiting when the job was filled or closed. */
+  private async tellNotChosen(jobId: string, since: Date, text: string) {
+    if (!this.notifications) return;
+    const job = await this.prisma.job.findUniqueOrThrow({
+      where: { id: jobId },
+      select: { poster_user_id: true, invite_only: true },
+    });
+    if (job.invite_only) return;
+    const rows = await this.prisma.application.findMany({
+      where: {
+        job_id: jobId,
+        status: ApplicationStatus.EXPIRED,
+        responded_at: { gte: since },
+        assignments: { none: {} },
+      },
+      select: { id: true, worker_user_id: true },
+    });
+    for (const row of rows)
+      await this.tell({
+        userId: row.worker_user_id,
+        type: "APPLICATION_NOT_CHOSEN",
+        text,
+        jobId,
+        aboutUserId: job.poster_user_id,
+        payload: { route: "/jobs" },
+        dedupeKey: `application:${row.id}:not-chosen`,
+      });
+  }
+
+  /** Sends one of the WORK_TEXTS with the facts of the job in it. */
+  private async tell(input: {
+    userId: string;
+    type: string;
+    text: string;
+    jobId: string;
+    /** The other person, who is named in the text. */
+    aboutUserId: string;
+    pricePoisha?: bigint | null;
+    payload?: Prisma.InputJsonObject;
+    dedupeKey: string;
+  }) {
+    if (!this.notifications) return;
+    const [job, about] = await Promise.all([
+      this.prisma.job.findUniqueOrThrow({
+        where: { id: input.jobId },
+        select: jobFactsSelect,
+      }),
+      this.prisma.profile.findUnique({
+        where: { user_id: input.aboutUserId },
+        select: { display_name: true },
+      }),
+    ]);
+    await this.notifications.create({
+      userId: input.userId,
+      type: input.type,
+      title: `${input.text}.title`,
+      body: `${input.text}.body`,
+      payload: {
+        ...jobFacts(job, input.pricePoisha),
+        name: callName(about?.display_name),
+        ...input.payload,
+      },
+      dedupeKey: input.dedupeKey,
+    });
+  }
+
+  /** The worker changes their mind while the customer is still choosing. */
+  async withdrawApplication(workerUserId: string, applicationId: string) {
+    const { count } = await this.prisma.application.updateMany({
+      where: {
+        id: applicationId,
+        worker_user_id: workerUserId,
+        status: { in: WAITING_APPLICATIONS },
+        job: WORK_ONLY,
+      },
+      data: { status: ApplicationStatus.WITHDRAWN, withdrawn_at: this.now() },
+    });
+    if (count) {
+      return { id: applicationId, status: ApplicationStatus.WITHDRAWN };
+    }
+    const row = await this.prisma.application.findFirst({
+      where: { id: applicationId, worker_user_id: workerUserId },
+      select: { id: true },
+    });
+    if (!row) throw new NotFoundException();
+    throw new ConflictException("Application is no longer pending.");
+  }
+
+  /**
+   * Letting go of agreed work before it begins, without a fee or a mark:
+   * the worker soon after being booked, the customer while the worker has
+   * not even seen it. The job looks for somebody else again.
+   */
+  async releaseAssignment(userId: string, assignmentId: string) {
+    const assignment = await this.participantAssignment(userId, assignmentId);
+    assertWork(assignment.job);
+    const byWorker = assignment.worker_user_id === userId;
+    if (!canRelease(assignment, byWorker, this.now()))
+      throw new ConflictException({
+        code: "RELEASE_NOT_FREE",
+        message: "This job can only be cancelled now.",
+        messageKey: "error.jobs.release_not_free",
+      });
+    await this.prisma.$transaction(async (transaction) => {
+      const { count } = await transaction.assignment.updateMany({
+        where: {
+          id: assignmentId,
+          status: AssignmentStatus.CONFIRMED,
+          ...(byWorker ? {} : { worker_seen_at: null }),
+        },
+        data: {
+          status: AssignmentStatus.DECLINED,
+          cancel_reason: byWorker ? "Worker released" : "Customer released",
+        },
+      });
+      if (count !== 1)
+        throw new ConflictException("Assignment can no longer be released.");
+      const job = await transaction.job.findUniqueOrThrow({
+        where: { id: assignment.job_id },
+      });
+      await this.states.transitionInTransaction(
+        transaction,
+        job,
+        JobStatus.APPLICATIONS_OPEN,
+        {
+          type: byWorker ? JobActorType.WORKER : JobActorType.POSTER,
+          userId,
+        },
+        "Released before the work began.",
+      );
+      await transaction.job.update({
+        where: { id: job.id },
+        data: { workers_filled: { decrement: 1 } },
+      });
+      await transaction.application.update({
+        where: { id: assignment.application_id },
+        data: { status: ApplicationStatus.EXPIRED },
+      });
+      // Those let go when the job was filled can be chosen again.
+      await transaction.application.updateMany({
+        where: {
+          job_id: job.id,
+          status: ApplicationStatus.EXPIRED,
+          assignments: { none: {} },
+        },
+        data: { status: ApplicationStatus.PENDING, responded_at: null },
+      });
+    });
+    await this.tell({
+      userId: byWorker
+        ? assignment.job.poster_user_id
+        : assignment.worker_user_id,
+      type: byWorker ? "ASSIGNMENT_DECLINED" : "ASSIGNMENT_CANCELLED",
+      text: !byWorker
+        ? "work.taken_back"
+        : assignment.job.invite_only
+          ? "work.cannot"
+          : "work.reopened",
+      jobId: assignment.job_id,
+      aboutUserId: userId,
+      payload: { route: "/jobs", assignmentId },
+      dedupeKey: `assignment:${assignmentId}:released`,
+    });
+    return { id: assignmentId, status: AssignmentStatus.DECLINED };
   }
 
   async declineAssignment(workerUserId: string, assignmentId: string) {
@@ -1591,7 +1925,12 @@ export class JobsService {
   }
 
   private async expirePendingAssignment(
-    assignment: { id: string; job_id: string; application_id: string },
+    assignment: {
+      id: string;
+      job_id: string;
+      application_id: string;
+      worker_user_id: string;
+    },
     reason: string,
   ) {
     const result = await this.prisma.$transaction(async (transaction) => {
@@ -1627,12 +1966,13 @@ export class JobsService {
       return job;
     });
     if (result) {
-      await this.notifications?.create({
+      await this.tell({
         userId: result.poster_user_id,
         type: "ASSIGNMENT_DECLINED",
-        title: "কর্মী কাজটি নিশ্চিত করেননি",
-        body: `${result.title} কাজটি আবার আবেদনের জন্য খোলা হয়েছে।`,
-        payload: { route: "/jobs", jobId: result.id },
+        text: reason === "Worker declined" ? "work.cannot" : "work.no_answer",
+        jobId: result.id,
+        aboutUserId: assignment.worker_user_id,
+        payload: { route: "/jobs" },
         dedupeKey: `assignment:${assignment.id}:declined`,
       });
     }
@@ -1664,13 +2004,19 @@ export class JobsService {
         confirmation_deadline_at: { lte: now },
         ...participantWhere,
       },
-      select: { id: true, job_id: true, application_id: true },
+      select: {
+        id: true,
+        job_id: true,
+        application_id: true,
+        worker_user_id: true,
+      },
       orderBy: { confirmation_deadline_at: "asc" },
       take: RECONCILE_BATCH,
     });
     for (const item of pending) {
       await this.expirePendingAssignment(item, "Confirmation window expired");
     }
+    if (!userId) await this.remind(now);
 
     const active = await this.prisma.assignment.findMany({
       where: {
@@ -1725,11 +2071,13 @@ export class JobsService {
             (now.getTime() - item.submitted_at.getTime()) / 3_600_000;
           for (const hour of [24, 44]) {
             if (elapsedHours >= hour) {
-              await this.notifications?.create({
+              await this.tell({
                 userId: item.job.poster_user_id,
                 type: "WORK_REVIEW_REMINDER",
-                title: "কাজটি পর্যালোচনার অপেক্ষায়",
-                body: `${item.job.title} কাজটি পর্যালোচনা করে নিশ্চিত করুন।`,
+                text: "work.finished",
+                jobId: item.job_id,
+                aboutUserId: item.worker_user_id,
+                pricePoisha: item.agreed_price_poisha,
                 payload: { route: "/assignments", assignmentId: item.id },
                 dedupeKey: `assignment:${item.id}:review:${hour}h`,
               });
@@ -1738,6 +2086,108 @@ export class JobsService {
         }
       }
     }
+  }
+
+  /**
+   * A nudge where somebody is being waited for, once each and never at
+   * night: a request not answered, applicants nobody has looked at for a
+   * day, and work that begins in a few hours.
+   */
+  private async remind(now: Date) {
+    const hours = (count: number) =>
+      new Date(now.getTime() + count * 3_600_000);
+    const night = isNight(now);
+    const [asked, soon, choosing] = await Promise.all([
+      night
+        ? []
+        : this.prisma.assignment.findMany({
+            where: {
+              status: AssignmentStatus.PENDING_CONFIRMATION,
+              confirmation_deadline_at: { gt: now, lte: hours(1) },
+              created_at: { lte: hours(-0.5) },
+              job: WORK_ONLY,
+            },
+            include: { job: { select: { poster_user_id: true } } },
+            take: RECONCILE_BATCH,
+          }),
+      this.prisma.assignment.findMany({
+        where: {
+          status: AssignmentStatus.CONFIRMED,
+          confirmed_at: { lte: hours(-1) },
+          // Early work is announced shortly before, not in the night.
+          agreed_starts_at: { gt: now, lte: hours(night ? 1.5 : 3) },
+          agreed_ends_at: { not: null },
+          job: WORK_ONLY,
+        },
+        include: { job: { select: { poster_user_id: true } } },
+        take: RECONCILE_BATCH,
+      }),
+      night
+        ? []
+        : this.prisma.job.findMany({
+            where: {
+              ...WORK_ONLY,
+              status: JobStatus.APPLICATIONS_OPEN,
+              invite_only: false,
+              deleted_at: null,
+              applications: {
+                some: {
+                  status: { in: WAITING_APPLICATIONS },
+                  created_at: { gte: hours(-40), lte: hours(-20) },
+                },
+              },
+            },
+            select: {
+              id: true,
+              poster_user_id: true,
+              _count: {
+                select: {
+                  applications: {
+                    where: { status: { in: WAITING_APPLICATIONS } },
+                  },
+                },
+              },
+            },
+            take: RECONCILE_BATCH,
+          }),
+    ]);
+    for (const item of asked)
+      await this.tell({
+        userId: item.worker_user_id,
+        type: "BOOKING_REQUESTED",
+        text: "work.asked.reminder",
+        jobId: item.job_id,
+        aboutUserId: item.job.poster_user_id,
+        pricePoisha: item.agreed_price_poisha,
+        payload: { route: "/assignments", assignmentId: item.id },
+        dedupeKey: `assignment:${item.id}:booking:reminder`,
+      });
+    for (const item of soon)
+      for (const toWorker of [true, false])
+        await this.tell({
+          userId: toWorker ? item.worker_user_id : item.job.poster_user_id,
+          type: "JOB_REMINDER_24H",
+          text: toWorker ? "work.soon.worker" : "work.soon.customer",
+          jobId: item.job_id,
+          aboutUserId: toWorker ? item.job.poster_user_id : item.worker_user_id,
+          pricePoisha: item.agreed_price_poisha,
+          payload: {
+            route: "/assignments",
+            assignmentId: item.id,
+            startsAt: item.agreed_starts_at!.toISOString(),
+          },
+          dedupeKey: `assignment:${item.id}:soon`,
+        });
+    for (const job of choosing)
+      await this.tell({
+        userId: job.poster_user_id,
+        type: "APPLICANTS_WAITING",
+        text: "work.choose",
+        jobId: job.id,
+        aboutUserId: job.poster_user_id,
+        payload: { route: "/jobs", count: job._count.applications },
+        dedupeKey: `job:${job.id}:choose`,
+      });
   }
 
   private async advanceForTime(
@@ -2028,6 +2478,7 @@ export class JobsService {
       { type: JobActorType.POSTER, userId },
       "Closed by the poster.",
     );
+    await this.tellNotChosen(jobId, closed.updated_at, "work.ended");
     return { id: jobId, status: closed.status };
   }
 
@@ -2058,6 +2509,7 @@ export class JobsService {
           { type: JobActorType.SYSTEM },
           "Not filled before its date.",
         );
+        await this.tellNotChosen(job.id, this.now(), "work.ended");
         expired += 1;
       } catch {
         // Changed meanwhile (booked, closed): the next run looks again.

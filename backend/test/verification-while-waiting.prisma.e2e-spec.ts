@@ -172,9 +172,21 @@ databaseDescribe("using KAAJ while the identity is checked", () => {
   it("does not let a worker confirm whose approval was withdrawn", async () => {
     const poster = await api.actor([RoleMode.CUSTOMER]);
     const worker = await api.actor([RoleMode.WORKER]);
-    const application = await apply(worker, await post(poster));
-    const assignment = (await accept(poster, application).expect(201)).body.data
-      .id as string;
+    const job = await api.db.job.findUniqueOrThrow({
+      where: { id: await post(poster) },
+    });
+    const asked = await api
+      .post(`workers/${worker.id}/booking-requests`, poster, {
+        title: job.title,
+        description: job.description,
+        categoryId: job.category_id,
+        locationId: job.location_id,
+        startsAt: job.starts_at!.toISOString(),
+        endsAt: job.ends_at!.toISOString(),
+        offeredPricePoisha: "15000",
+      })
+      .expect(201);
+    const assignment = asked.body.data.id as string;
     await api.db.profile.update({
       where: { user_id: worker.id },
       data: { trust_level: TrustLevel.PHONE },

@@ -500,7 +500,7 @@ databaseDescribe("console and app stay in step (real HTTP)", () => {
       }
     });
 
-    it("the check-in switch: one way to finish work, the one the app shows", async () => {
+    it("the check-in switch: the worker can always say the work is done", async () => {
       const { checkin_enabled: before } = (
         await ok(api.get("auth/session", worker))
       ).flags;
@@ -517,9 +517,10 @@ databaseDescribe("console and app stay in step (real HTTP)", () => {
           await setSwitch("checkin_enabled", on);
           const { flags } = await ok(api.get("auth/session", worker));
           expect(flags.checkin_enabled).toBe(on);
-          const answer = await refusal(`assignments/${id}/submit`);
-          if (on) expect(answer).toContain("check-out endpoint");
-          else expect(answer).not.toContain("check-out endpoint");
+          // Refused only because the work has not begun.
+          expect(await refusal(`assignments/${id}/submit`)).toContain(
+            "before it starts",
+          );
         }
       } finally {
         await setSwitch("checkin_enabled", before);

@@ -390,11 +390,15 @@ databaseDescribe("attendance lifecycle with PostgreSQL", () => {
     });
   });
 
-  it("blocks the legacy submit path while attendance is enabled", async () => {
+  it("lets the worker finish without a check-out while attendance is enabled", async () => {
     const item = await fixture("legacy-submit");
-    await expect(
-      jobs.submitWork(item.workerId, item.assignmentId),
-    ).rejects.toBeInstanceOf(ConflictException);
+    await jobs.submitWork(item.workerId, item.assignmentId);
+    const row = await prisma.assignment.findUniqueOrThrow({
+      where: { id: item.assignmentId },
+      include: { job: { select: { status: true } } },
+    });
+    expect(row.submitted_at).not.toBeNull();
+    expect(row.job.status).toBe("CUSTOMER_REVIEW");
   });
 
   describe("a job with no coordinates can always finish (N1)", () => {

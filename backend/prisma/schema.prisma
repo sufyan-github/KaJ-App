@@ -1527,6 +1527,8 @@ model Job {
   approval_requested_at   DateTime?
   /// Why it was refused, for the poster.
   approval_note           String?
+  /// Asked of one worker: never listed, found or applied to by others.
+  invite_only             Boolean            @default(false)
   /// Online or project work: finished by this time, at hours the worker
   /// chooses. Work with a slot uses starts_at and ends_at instead.
   due_at                  DateTime?
@@ -1683,6 +1685,8 @@ model Assignment {
   status                   AssignmentStatus     @default(PENDING_CONFIRMATION)
   confirmed_at             DateTime?
   confirmation_deadline_at DateTime?
+  /// When the worker first saw that the job is theirs.
+  worker_seen_at           DateTime?
   submitted_at             DateTime?
   completion_due_at        DateTime?
   cancelled_at             DateTime?

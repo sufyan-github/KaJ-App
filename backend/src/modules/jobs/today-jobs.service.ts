@@ -55,6 +55,7 @@ export class TodayJobsService {
       where: {
         ...WORK_ONLY,
         status: JobStatus.APPLICATIONS_OPEN,
+        invite_only: false,
         deleted_at: null,
         poster_user_id: { notIn: [userId, ...hidden] },
         poster: ACTIVE_ACCOUNT,

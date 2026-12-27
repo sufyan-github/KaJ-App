@@ -28,6 +28,7 @@ export class BrowseService {
     const where = {
       ...WORK_ONLY,
       status: JobStatus.APPLICATIONS_OPEN,
+      invite_only: false,
       deleted_at: null,
       poster: ACTIVE_ACCOUNT,
       category_id: query.categoryId,
