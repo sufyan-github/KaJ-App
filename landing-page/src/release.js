@@ -10,17 +10,17 @@ export const PACKAGE_NAME = 'app.kaaj.mobile';
 
 // Last known build. Used until (or instead of) the live GitHub lookup.
 export const FALLBACK_RELEASE = Object.freeze({
-  tag: 'v1.0.6',
-  version: '1.0.6',
-  versionCode: 7,
-  name: 'KAAJ 1.0.6',
+  tag: 'v1.0.7',
+  version: '1.0.7',
+  versionCode: 9,
+  name: 'KAAJ 1.0.7',
   prerelease: false,
-  publishedAt: '2026-12-27T13:23:17Z',
-  fileName: 'Kaaj-1.0.6-android.apk',
-  sizeBytes: 36379768,
-  downloadUrl: `https://github.com/${GITHUB_REPO}/releases/download/v1.0.6/Kaaj-1.0.6-android.apk`,
-  releaseUrl: `https://github.com/${GITHUB_REPO}/releases/tag/v1.0.6`,
-  sha256: '5133f426c673ba519ca696749e9038c9f5bb3365756c9c5ea52ff31c0c1e46ea',
+  publishedAt: '2026-12-27T20:06:55Z',
+  fileName: 'Kaaj-1.0.7-android.apk',
+  sizeBytes: 36401828,
+  downloadUrl: `https://github.com/${GITHUB_REPO}/releases/download/v1.0.7/Kaaj-1.0.7-android.apk`,
+  releaseUrl: `https://github.com/${GITHUB_REPO}/releases/tag/v1.0.7`,
+  sha256: '9c0b915a1c465333a0c78530dec74ce8c8b6f112028d298bd4de83a50b3cc2a6',
   source: 'fallback',
 });
 
