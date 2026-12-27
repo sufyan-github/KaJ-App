@@ -33,7 +33,7 @@ for work.
      KAAJ stops the subscription (`unsubscribe.php`) and asks for the code
      again. BDApps then sends its own OTP, and entering it subscribes the number
      anew. A reset that is not finished leaves the number unsubscribed; at most
-     3 resets a day per number.
+     5 reset codes a day per number.
    - `E1378` (too little balance) → 422 `OPERATOR_LOW_BALANCE`.
    - `E1853` (carrier OTP request limit) → 429 `OTP_RATE_LIMITED`.
    - `E1342` (number blacklisted for the application) / `E1343` (not on its

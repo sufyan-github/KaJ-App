@@ -122,6 +122,7 @@ databaseDescribe("BDApps carrier subscription with the database", () => {
       .overrideProvider(AUTH_RATE_LIMITER)
       .useValue({
         consume: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        refund: async () => undefined,
       })
       .compile();
     app = moduleRef.createNestApplication({ logger: false, rawBody: true });
@@ -230,9 +231,11 @@ databaseDescribe("BDApps carrier subscription with the database", () => {
     expect(me.body.data.accessActive).toBe(true);
   });
 
-  it("recovers a password for a subscribed number with the fallback code", async () => {
+  it("resets a subscribed number's password with a new operator code", async () => {
+    const sent = gateway.sms.length;
     const otp = await http.recoveryRequest(PHONES.subscribed).expect(201);
-    const code = codeFrom(gateway.sms.at(-1)!.message);
+    expect(gateway.sms).toHaveLength(sent);
+    const code = OTP;
     await http
       .recoveryVerify(
         otp.body.data.challengeId,

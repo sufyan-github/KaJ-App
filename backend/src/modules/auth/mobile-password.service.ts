@@ -190,7 +190,7 @@ export class MobilePasswordService {
     await this.limit("recovery-ip", ip, 20);
     // Each reset stops and restarts a paid subscription, so few a day: it
     // keeps a stranger who types this number from doing it again and again.
-    await this.limit("recovery-phone", phoneE164, 3, DAY_SECONDS);
+    await this.limit("recovery-phone", phoneE164, 5, DAY_SECONDS);
     const user = await this.prisma.user.findUnique({
       where: { phone_e164: phoneE164 },
       select: { status: true, deleted_at: true },

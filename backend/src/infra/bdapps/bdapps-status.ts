@@ -30,6 +30,9 @@ export function normalizeCarrierStatus(
     .replace(/[_\s]+/gu, " ");
   if (status === "REGISTERED") return "REGISTERED";
   if (unregisteredStatuses.has(status)) return "UNREGISTERED";
-  if (chargePendingStatuses.has(status)) return "CHARGE_PENDING";
+  // Right after a sign-up the live service answers "INITIAL CHARGING PENDING";
+  // every wording with PENDING means subscribed, first charge still to come.
+  if (chargePendingStatuses.has(status) || /\bPENDING\b/u.test(status))
+    return "CHARGE_PENDING";
   return null;
 }
