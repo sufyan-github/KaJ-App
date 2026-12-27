@@ -15,6 +15,7 @@ export const jobFactsSelect = {
   id: true,
   title: true,
   starts_at: true,
+  ends_at: true,
   begins_at: true,
   due_at: true,
   days_per_week: true,

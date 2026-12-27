@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { NotificationChannel, Prisma } from "@prisma/client";
 import { pageArgs, pageResult } from "../../common/api/cursor-page";
 import { CursorQueryDto } from "../../common/api/cursor-query.dto";
@@ -6,6 +6,7 @@ import { CursorQueryDto } from "../../common/api/cursor-query.dto";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { NotificationPreferenceDto } from "./dto/notification-preference.dto";
 import { ENGLISH_BY_TYPE, TEXT_BY_KEY } from "./notification-texts";
+import { PushService } from "./push.service";
 
 export interface NotificationInput {
   userId: string;
@@ -18,7 +19,10 @@ export interface NotificationInput {
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly push?: PushService,
+  ) {}
 
   /** Pass a transaction client to make the notification part of a larger write. */
   async create(
@@ -51,7 +55,7 @@ export class NotificationsService {
       });
       if (existing) return existing;
     }
-    return client.notification.create({
+    const created = await client.notification.create({
       data: {
         user_id: input.userId,
         type: input.type,
@@ -60,6 +64,26 @@ export class NotificationsService {
         payload_json: payload,
       },
     });
+    // Inside a transaction the change may still be undone: only the bell.
+    if (client === this.prisma) this.toPhone(created);
+    return created;
+  }
+
+  /** Also on the person's phone, without making the caller wait for it. */
+  private toPhone(row: Parameters<typeof serializeNotification>[0]) {
+    if (!this.push?.isOn) return;
+    const item = serializeNotification(row);
+    const text = (value: unknown) => (typeof value === "string" ? value : "");
+    void this.push.send(row.user_id, (language) => ({
+      title: language === "en" ? item.titleEn : item.titleBn,
+      body: language === "en" ? item.bodyEn : item.bodyBn,
+      data: {
+        notificationId: item.id,
+        type: item.type,
+        jobId: text(item.payload.jobId),
+        deepLink: item.deepLink ?? "",
+      },
+    }));
   }
 
   /**
@@ -123,8 +147,13 @@ export class NotificationsService {
         },
       }));
     if (data.length === 0) return 0;
-    const result = await this.prisma.notification.createMany({ data });
-    return result.count;
+    if (!this.push?.isOn) {
+      const result = await this.prisma.notification.createMany({ data });
+      return result.count;
+    }
+    const rows = await this.prisma.notification.createManyAndReturn({ data });
+    for (const row of rows) this.toPhone(row);
+    return rows.length;
   }
 
   async list(userId: string, query: CursorQueryDto = {}) {
@@ -202,6 +231,7 @@ export class NotificationsService {
 
 function serializeNotification(item: {
   id: string;
+  user_id: string;
   type: string;
   title_key: string;
   body_key: string;

@@ -306,6 +306,7 @@ databaseDescribe("the simple booking flow (real HTTP)", () => {
     expect((await cards(poster, "customer"))[0]).toMatchObject({
       state: "NO_ANSWER",
       saidNo: true,
+      endsAt: expect.any(String),
       description: "The tap drips, please bring your tools.",
       other: { callName: "Kamal" },
     });

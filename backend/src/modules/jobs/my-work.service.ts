@@ -320,7 +320,7 @@ function card(
     needsYou: NEEDS_YOU.includes(state),
     ...jobFacts(job, pricePoisha),
     description: job.description,
-    endsAt: null as string | null,
+    endsAt: job.ends_at?.toISOString() ?? null,
     applicationId: null as string | null,
     assignmentId: null as string | null,
     applicants: 0,

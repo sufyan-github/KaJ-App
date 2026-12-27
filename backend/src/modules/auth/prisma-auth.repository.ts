@@ -306,6 +306,12 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async upsertDevice(input: UpsertDeviceInput): Promise<void> {
+    // One phone is one address: whoever signed in on it last gets its news.
+    if (input.fcmToken)
+      await this.prisma.userDevice.updateMany({
+        where: { fcm_token: input.fcmToken, id: { not: input.deviceId } },
+        data: { fcm_token: null },
+      });
     await this.prisma.userDevice.upsert({
       create: {
         app_version: input.appVersion,
