@@ -104,6 +104,9 @@ Required in production (the API exits at boot if `NODE_ENV` is missing, a secret
 | `BDAPPS_PLAN_CODE`, `BDAPPS_SHORT_CODE`, `BDAPPS_SMS_KEYWORD`  | as agreed with BDApps                                                                                    |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_KEY`, `S3_SECRET`, `S3_REGION` | object storage (private bucket); Cloudflare R2 needs `S3_REGION=auto`                                    |
 
+At each start the API sends one tiny file to the store and deletes it. Look in the log for
+`Photo storage check passed`, or `Photo storage check failed:` with the reason the store gave.
+
 Must **not** be set in production: `OTP_FIXED_CODE`, `ADMIN_SEED_*`.
 
 Optional: `SENTRY_DSN` (unused today), `DEFAULT_LOCALE`, `DEFAULT_TIMEZONE`, `PLATFORM_FEE_DEFAULT_BPS`, `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `OTP_*` limits.

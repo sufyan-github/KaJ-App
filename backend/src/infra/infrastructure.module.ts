@@ -20,6 +20,7 @@ import { DisabledSmsAdapter } from "./sms/disabled.adapter";
 import { SMS_PORT, SmsPort } from "./sms/sms.port";
 import { selectSmsAdapter } from "./sms/sms.provider";
 import { S3StorageAdapter } from "./storage/s3.adapter";
+import { StorageStartupCheck } from "./storage/storage-startup.check";
 import { STORAGE_PORT } from "./storage/storage.port";
 
 @Global()
@@ -53,6 +54,7 @@ import { STORAGE_PORT } from "./storage/storage.port";
     ManualPaymentAdapter,
     PendingOperatorAdapter,
     S3StorageAdapter,
+    StorageStartupCheck,
     {
       inject: [
         ConfigService,
