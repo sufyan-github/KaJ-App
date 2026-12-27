@@ -59,10 +59,13 @@ export function PageLink({
   kind,
   id,
   children,
+  onOpen,
 }: {
   kind: PageKind;
   id: string | null | undefined;
   children: ReactNode;
+  /** For a link in a dialog, which must close first. */
+  onOpen?: () => void;
 }) {
   const can = useCan();
   const { open } = usePages();
@@ -71,7 +74,10 @@ export function PageLink({
     <button
       type="button"
       className="page-link"
-      onClick={() => open({ id, kind })}
+      onClick={() => {
+        onOpen?.();
+        open({ id, kind });
+      }}
     >
       {children}
     </button>
@@ -79,8 +85,14 @@ export function PageLink({
 }
 
 export type Person = { id: string; name: string };
-export const PersonLink = ({ person }: { person: Person }) => (
-  <PageLink kind="user" id={person.id}>
+export const PersonLink = ({
+  person,
+  onOpen,
+}: {
+  person: Person;
+  onOpen?: () => void;
+}) => (
+  <PageLink kind="user" id={person.id} onOpen={onOpen}>
     {person.name || tr("No name")}
   </PageLink>
 );

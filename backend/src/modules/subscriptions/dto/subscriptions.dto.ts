@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -18,6 +19,20 @@ import { SubscriptionPaymentStatus, SubscriptionStatus } from "@prisma/client";
 
 const CODE = /^[A-Z0-9]+(?:_[A-Z0-9]+)*$/u;
 const FEATURE = /^[A-Z0-9]+(?:_[A-Z0-9]+)*$/u;
+
+/** What the app asks after a stop; the admin counts the same words. */
+export const STOP_REASONS = [
+  "NO_SUITABLE_WORK",
+  "TOO_COSTLY",
+  "NO_LONGER_NEEDED",
+  "HARD_TO_USE",
+  "OTHER",
+] as const;
+
+export class StopReasonDto {
+  @IsIn(STOP_REASONS)
+  reason!: (typeof STOP_REASONS)[number];
+}
 
 export class RequestSubscriptionDto {
   @IsUUID()

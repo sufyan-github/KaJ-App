@@ -1904,6 +1904,8 @@ model Subscription {
   starts_at    DateTime?
   expires_at   DateTime?
   cancelled_at DateTime?
+  /// One of STOP_REASONS, when the person chose to say why.
+  stop_reason  String?
   created_at   DateTime              @default(now())
   updated_at   DateTime              @updatedAt
   user         User                  @relation(fields: [user_id], references: [id], onDelete: Restrict)

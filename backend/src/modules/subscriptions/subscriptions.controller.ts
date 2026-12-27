@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Post,
   RawBodyRequest,
   Req,
@@ -18,7 +19,7 @@ import { AccessTokenClaims } from "../auth/auth-token.service";
 import { BdappsNotificationReceiver } from "../../infra/bdapps/bdapps-notification.receiver";
 import { isBdappsSubscriberId } from "../../infra/bdapps/bdapps-subscriber";
 import { BdappsWebhookVerifier } from "../../infra/bdapps/bdapps-webhook.verifier";
-import { RequestSubscriptionDto } from "./dto/subscriptions.dto";
+import { RequestSubscriptionDto, StopReasonDto } from "./dto/subscriptions.dto";
 import { SubscriptionsService } from "./subscriptions.service";
 import { Idempotent } from "../../common/idempotency/idempotency";
 
@@ -110,6 +111,17 @@ export class SubscriptionsController {
   @Policy(Policies.authenticated())
   cancel(@CurrentUser() claims: AccessTokenClaims) {
     return this.subscriptions.cancel(claims.sub);
+  }
+
+  /** Asked after the charge has stopped, and only for who wants to say. */
+  @Post("stop-reason")
+  @HttpCode(200)
+  @Policy(Policies.authenticated())
+  stopReason(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Body() body: StopReasonDto,
+  ) {
+    return this.subscriptions.recordStopReason(claims.sub, body.reason);
   }
 
   @Post("charge-notice/seen")

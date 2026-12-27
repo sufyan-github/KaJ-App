@@ -433,6 +433,25 @@ export class SubscriptionsService {
     return this.mine(userId);
   }
 
+  /** Kept with the subscription that has just ended; nothing else changes. */
+  async recordStopReason(userId: string, reason: string) {
+    const ended = await this.prisma.subscription.findFirst({
+      where: {
+        user_id: userId,
+        status: SubscriptionStatus.CANCELLED,
+        cancelled_at: { gte: new Date(Date.now() - DAY_MS) },
+      },
+      orderBy: { cancelled_at: "desc" },
+      select: { id: true },
+    });
+    if (!ended) return { recorded: false };
+    await this.prisma.subscription.update({
+      where: { id: ended.id },
+      data: { stop_reason: reason },
+    });
+    return { recorded: true };
+  }
+
   async accessFor(userId: string, featureKey: string) {
     return this.access(userId, featureKey, { ignoreGlobalGate: false });
   }

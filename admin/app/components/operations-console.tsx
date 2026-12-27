@@ -68,6 +68,7 @@ import { RefuseDialog, useApprove } from "./decision";
 import { InboxProvider, useInbox } from "./inbox";
 import { PageLink, PagesProvider, PersonLink, usePages } from "./pages";
 import { Bookings } from "./views/bookings";
+import { Journey, Shortage, Stops } from "./views/insights";
 import { JobPage } from "./views/job-page";
 import { OrderPage, Orders } from "./views/orders";
 import { ReportedChat } from "./views/reported-chat";
@@ -252,7 +253,19 @@ function ClassicView({
   if (active === "jobPayments") return <JobPayments />;
   if (active === "orderPayments") return <OrderPayments />;
   if (active === "notifications") return <Notifications />;
-  if (active === "analytics") return <Analytics />;
+  if (active === "analytics")
+    return (
+      <TabbedModule
+        module={module}
+        role={role}
+        views={{
+          journey: () => <Journey />,
+          shortage: () => <Shortage />,
+          stops: () => <Stops />,
+          week: () => <Analytics />,
+        }}
+      />
+    );
   if (active === "learn")
     return (
       <TabbedModule

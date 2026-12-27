@@ -370,8 +370,34 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
     key: "analytics",
     group: "system",
     name: "Analytics",
-    note: "Marketplace health",
-    requires: ["GET analytics"],
+    note: "Where people stop, and what is missing",
+    requires: [],
+    tabs: [
+      {
+        key: "journey",
+        name: "Where people stop",
+        note: "",
+        requires: ["GET insights/journey"],
+      },
+      {
+        key: "shortage",
+        name: "Where workers are missing",
+        note: "",
+        requires: ["GET insights/shortage"],
+      },
+      {
+        key: "stops",
+        name: "Who stops the subscription",
+        note: "",
+        requires: ["GET insights/stops"],
+      },
+      {
+        key: "week",
+        name: "This week",
+        note: "",
+        requires: ["GET analytics"],
+      },
+    ],
   },
   {
     key: "aiUsage",

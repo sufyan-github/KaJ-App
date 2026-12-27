@@ -1872,6 +1872,59 @@
     border-radius: 50%;
     background: var(--green);
   }
+  .classic .bars {
+    display: grid;
+    gap: 10px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .classic .bars li {
+    display: grid;
+    grid-template-columns: minmax(120px, 230px) 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  .classic .bars small,
+  .classic .page-row-words small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .classic .page-row-words {
+    text-align: right;
+  }
+  .classic .bars .bar {
+    height: 16px;
+    border-radius: 5px;
+    background: #edf0ee;
+    overflow: hidden;
+  }
+  .classic .bars .bar i {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: var(--green);
+  }
+  .classic .bars .worst .bar i {
+    background: #c4574c;
+  }
+  .classic .bars .worst small {
+    color: #a5281c;
+    font-weight: 600;
+  }
+  .classic .bars strong {
+    min-width: 34px;
+    text-align: right;
+  }
+  .classic .tip,
+  .classic .few-note {
+    margin: 12px 0 8px;
+    padding: 9px 13px;
+    border-radius: 9px;
+    background: #fff3da;
+    font-size: 14px;
+  }
   .classic .chips {
     display: flex;
     flex-wrap: wrap;
@@ -1974,6 +2027,19 @@
     }
     .classic td:empty {
       display: none;
+    }
+    /* The bar gets the whole width, under its words. */
+    .classic .bars li {
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+    }
+    .classic .bars .bar {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .classic td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--muted);
     }
     .classic td small {
       max-width: none;
