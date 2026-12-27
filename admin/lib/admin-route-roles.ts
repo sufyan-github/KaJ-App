@@ -6,6 +6,7 @@
 export type AdminRole = "ADMIN" | "MODERATOR" | "SUPPORT" | "FINANCE";
 
 export const ADMIN_ROUTE_ROLES = {
+  "DELETE subscriptions/statements/:id": ["ADMIN", "FINANCE"],
   "GET ai/usage": ["ADMIN"],
   "GET analytics": ["ADMIN", "MODERATOR", "SUPPORT", "FINANCE"],
   "GET applications": ["ADMIN", "MODERATOR", "SUPPORT", "FINANCE"],
@@ -27,6 +28,7 @@ export const ADMIN_ROUTE_ROLES = {
   "GET homemade-payments": ["ADMIN", "FINANCE"],
   "GET homemade-products": ["ADMIN", "MODERATOR", "SUPPORT"],
   "GET ideas": ["ADMIN", "MODERATOR"],
+  "GET inbox": ["ADMIN", "MODERATOR", "SUPPORT", "FINANCE"],
   "GET introductions": ["ADMIN", "MODERATOR"],
   "GET job-payments/overview": ["ADMIN", "FINANCE", "SUPPORT"],
   "GET jobs": ["ADMIN", "MODERATOR", "SUPPORT", "FINANCE"],
@@ -41,6 +43,7 @@ export const ADMIN_ROUTE_ROLES = {
   "GET staff": ["ADMIN"],
   "GET subscriptions": ["ADMIN", "FINANCE"],
   "GET subscriptions/overview": ["ADMIN", "FINANCE"],
+  "GET subscriptions/revenue": ["ADMIN", "FINANCE"],
   "GET training/courses": ["ADMIN", "MODERATOR", "SUPPORT"],
   "GET training/courses/:id": ["ADMIN", "MODERATOR"],
   "GET users": ["ADMIN", "MODERATOR", "SUPPORT", "FINANCE"],
@@ -95,6 +98,7 @@ export const ADMIN_ROUTE_ROLES = {
   "POST staff/:userId/deactivate": ["ADMIN"],
   "POST staff/:userId/reactivate": ["ADMIN"],
   "POST subscriptions/plans": ["ADMIN"],
+  "POST subscriptions/statements": ["ADMIN", "FINANCE"],
   "POST training/courses": ["ADMIN"],
   "POST training/courses/:id/publish": ["ADMIN"],
   "POST training/courses/:id/unpublish": ["ADMIN"],

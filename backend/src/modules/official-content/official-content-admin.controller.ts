@@ -15,7 +15,8 @@ import { Policies } from "../../common/policy/policy.types";
 import { AdminRoles, CurrentAdmin } from "../admin-auth/admin-auth.decorators";
 import { AdminSessionGuard } from "../admin-auth/admin-session.guard";
 import { AdminActor } from "../admin-auth/admin-auth.types";
-import { ReasonDto } from "../admin-ops/dto/admin-ops.dto";
+import { decisionReason } from "../admin-ops/decision-reason";
+import { DecisionReasonDto } from "../admin-ops/dto/admin-ops.dto";
 import { context } from "../learning/learning-admin.controller";
 import {
   OfficialBusinessDto,
@@ -92,14 +93,14 @@ export class OfficialContentAdminController {
   @AdminRoles(AdminRole.ADMIN, AdminRole.MODERATOR)
   approve(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body() body: ReasonDto,
+    @Body() body: DecisionReasonDto,
     @CurrentAdmin() actor: AdminActor,
     @Req() request: Request,
   ) {
     return this.content.decideApplication(
       id,
       true,
-      body.reason,
+      decisionReason(true, body.reason),
       actor,
       context(request),
     );
@@ -110,14 +111,14 @@ export class OfficialContentAdminController {
   @AdminRoles(AdminRole.ADMIN, AdminRole.MODERATOR)
   decline(
     @Param("id", new ParseUUIDPipe()) id: string,
-    @Body() body: ReasonDto,
+    @Body() body: DecisionReasonDto,
     @CurrentAdmin() actor: AdminActor,
     @Req() request: Request,
   ) {
     return this.content.decideApplication(
       id,
       false,
-      body.reason,
+      decisionReason(false, body.reason),
       actor,
       context(request),
     );

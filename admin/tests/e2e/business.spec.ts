@@ -58,6 +58,7 @@ test("verifies a registered business, showing its licence", async ({
         id: "request-b1",
         kind: "BUSINESS",
         status: "PENDING",
+        createdAt: "2026-12-27T12:00:00.000Z",
         user: { name: "Monira Sultana", trustLevel: "IDENTITY" },
         documents: [],
         business: {
@@ -79,11 +80,7 @@ test("verifies a registered business, showing its licence", async ({
   await expect(row).toContainText("Padma Agro Traders");
   await expect(row).toContainText("RAJ-2026-04567");
   await row.getByRole("button", { name: "Approve" }).click();
-  await page
-    .getByLabel("Required operational reason")
-    .fill("Trade licence matches the city corporation register.");
-  await page.getByRole("button", { name: "Confirm Approved" }).click();
-  await expect.poll(() => decision.body).toMatchObject({ status: "APPROVED" });
+  await expect.poll(() => decision.body).toEqual({ status: "APPROVED" });
 });
 
 test("adds a sub-sector to the taxonomy", async ({ page }) => {

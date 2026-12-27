@@ -39,6 +39,7 @@ import { MatchingService } from "../matching/matching.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { FeatureSwitches } from "../feature-switches/feature-switches";
 import { FeatureSwitchesService } from "../feature-switches/feature-switches.service";
+import { isOfficialAccount } from "../official-content/official-account";
 import { ChatService } from "../chat/chat.service";
 import {
   AcceptApplicationDto,
@@ -283,7 +284,10 @@ export class JobsService {
       where: { id: job.category_id },
       select: { requires_manual_approval: true },
     });
-    if (category.requires_manual_approval) {
+    if (
+      category.requires_manual_approval ||
+      (await this.waitsForStaff(posterUserId))
+    ) {
       // Stays a draft, which nobody else can see, until KAAJ decides. Asking
       // twice keeps the first place in the queue.
       return serializeJob(
@@ -298,6 +302,16 @@ export class JobsService {
       );
     }
     return this.openForApplications(job);
+  }
+
+  /** With the switch on every post waits, except what the KAAJ team posts. */
+  private async waitsForStaff(posterUserId: string): Promise<boolean> {
+    if (!(await this.switches?.isOn(FeatureSwitches.jobApproval))) return false;
+    const poster = await this.prisma.user.findUniqueOrThrow({
+      where: { id: posterUserId },
+      select: { email: true },
+    });
+    return !isOfficialAccount(poster);
   }
 
   /**

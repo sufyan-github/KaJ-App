@@ -37,6 +37,7 @@ import {
   MODULE_GROUPS,
   type ModuleKey,
 } from "@/lib/permissions";
+import { InboxBell, WaitingCount } from "./inbox";
 import { humanize } from "./ui";
 import { KumoWords } from "./console-providers";
 
@@ -135,6 +136,7 @@ export function ConsoleShell(props: ShellProps) {
               <h1>{tr(props.current?.name ?? "")}</h1>
               <p className="only-wide">{tr(props.current?.note ?? "")}</p>
             </div>
+            <InboxBell />
             <div className="locale-switch" aria-label={tr("Language")}>
               <button
                 className={props.locale === "en" ? "active" : ""}
@@ -204,6 +206,9 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
                     onClick={() => toggle(group.key)}
                   >
                     <span>{tr(group.name)}</span>
+                    {!open && (
+                      <WaitingCount modules={items.map((item) => item.key)} />
+                    )}
                     <CaretDownIcon aria-hidden="true" />
                   </button>
                 </Sidebar.GroupLabel>
@@ -223,6 +228,7 @@ function Menu({ admin, modules, current, onSelect, busy, logout }: ShellProps) {
                         }}
                       >
                         {tr(name)}
+                        <WaitingCount modules={[key]} />
                       </Sidebar.MenuButton>
                     ))}
                 </Sidebar.Menu>

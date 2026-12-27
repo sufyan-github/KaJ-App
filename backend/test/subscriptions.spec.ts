@@ -138,7 +138,13 @@ describe("subscription and operator Version 1", () => {
         updateMany: jest.fn(),
       },
       auditLog: { create: jest.fn() },
-      subscription: { create: jest.fn().mockResolvedValue({ id: planId }) },
+      subscription: {
+        create: jest.fn().mockResolvedValue({ id: planId }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ plan: { price_poisha: 10_000n } }),
+      },
+      subscriptionChargeDay: { createMany: jest.fn() },
       subscriptionPayment: { create: jest.fn() },
       userOperatorIdentity: { upsert: jest.fn() },
     };
@@ -190,6 +196,10 @@ describe("subscription and operator Version 1", () => {
         status: "PAID",
       }),
     });
+    // The day counts as one charge.
+    expect(transaction.subscriptionChargeDay.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skipDuplicates: true }),
+    );
   });
 
   it("stops carrier billing before ending access and offers the SMS fallback on failure", async () => {

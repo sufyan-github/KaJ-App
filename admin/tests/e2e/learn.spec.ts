@@ -57,6 +57,7 @@ test("approves a mentor application showing what they will teach", async ({
         id: "request-1",
         kind: "MENTOR",
         status: "PENDING",
+        createdAt: "2026-12-27T12:00:00.000Z",
         user: { name: "Karim Mia", trustLevel: "IDENTITY" },
         documents: [],
         mentorApplication: {
@@ -83,11 +84,7 @@ test("approves a mentor application showing what they will teach", async ({
     "Phone repair (Expert)",
   );
   await page.getByRole("button", { name: "Approve" }).click();
-  await page
-    .getByLabel("Required operational reason")
-    .fill("Evidence of ten years of repairs checked.");
-  await page.getByRole("button", { name: "Confirm Approved" }).click();
-  await expect.poll(() => decision.body).toMatchObject({ status: "APPROVED" });
+  await expect.poll(() => decision.body).toEqual({ status: "APPROVED" });
 });
 
 test("suspends a learning opportunity with a reason", async ({ page }) => {

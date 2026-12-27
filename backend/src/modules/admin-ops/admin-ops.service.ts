@@ -38,6 +38,7 @@ import {
   AdminActor,
   AdminRequestContext,
 } from "../admin-auth/admin-auth.types";
+import { decisionReason } from "./decision-reason";
 import {
   ApplicationActionDto,
   AuditLogQueryDto,
@@ -553,7 +554,8 @@ export class AdminOpsService {
     context: AdminRequestContext,
   ) {
     if (!this.jobsService) throw new Error("JobsService is not wired");
-    await this.jobsService.decideApproval(id, input.approve, input.reason);
+    const reason = decisionReason(input.approve, input.reason);
+    await this.jobsService.decideApproval(id, input.approve, reason);
     await this.prisma.$transaction([
       this.prisma.moderationAction.create({
         data: {
@@ -561,7 +563,7 @@ export class AdminOpsService {
           target_type: "JOB",
           target_id: id,
           action: input.approve ? "APPROVE" : "REJECT",
-          reason: input.reason,
+          reason,
         },
       }),
       this.auditCreate(
@@ -570,7 +572,7 @@ export class AdminOpsService {
         "JOB",
         id,
         { status: JobStatus.DRAFT },
-        { approved: input.approve, reason: input.reason },
+        { approved: input.approve, reason },
         context,
       ),
     ]);
@@ -663,6 +665,9 @@ export class AdminOpsService {
         id: item.id,
         status: item.status,
         createdAt: item.created_at,
+        message: item.message,
+        pricePoisha: item.proposed_price_poisha?.toString() ?? null,
+        canReset: UNSTICKABLE_APPLICATION_STATUSES.includes(item.status),
         job: {
           id: item.job.id,
           title: item.job.title,
@@ -818,6 +823,7 @@ export class AdminOpsService {
         documents: item.documents.map(({ document }) => ({
           id: document.id,
           kind: document.kind,
+          side: identitySide(item.documents_json, document.id),
           mime: document.mime,
           sizeBytes: document.size_bytes.toString(),
         })),
@@ -904,6 +910,10 @@ export class AdminOpsService {
       input.status !== VerificationStatus.REJECTED
     )
       throw new ConflictException("Decision must approve or reject.");
+    const reason = decisionReason(
+      input.status === VerificationStatus.APPROVED,
+      input.reason,
+    );
     const request = await this.prisma.verificationRequest.findUnique({
       where: { id },
       include: {
@@ -958,7 +968,7 @@ export class AdminOpsService {
           reviewer_user_id: actor.userId,
           reviewed_at: decidedAt,
           rejection_reason:
-            input.status === VerificationStatus.REJECTED ? input.reason : null,
+            input.status === VerificationStatus.REJECTED ? reason : null,
         },
       });
       await transaction.verificationDocument.updateMany({
@@ -1071,7 +1081,7 @@ export class AdminOpsService {
                     null,
                 }
               : {}),
-            reason: input.reason,
+            reason,
             documentPurgeAfter: purgeAfter.toISOString(),
           },
           context,
@@ -2699,8 +2709,8 @@ function campaignWhere(
   };
 }
 
+/** One of these can go back to waiting; a waiting one already is. */
 const UNSTICKABLE_APPLICATION_STATUSES: ApplicationStatus[] = [
-  ApplicationStatus.PENDING,
   ApplicationStatus.SHORTLISTED,
   ApplicationStatus.REJECTED,
   ApplicationStatus.EXPIRED,
@@ -2722,4 +2732,16 @@ function serializeSkill(skill: {
     nameBn: skill.name_bn,
     isActive: skill.is_active,
   };
+}
+
+/** Which photo of an identity request this is; null for any other paper. */
+function identitySide(
+  documents: Prisma.JsonValue,
+  documentId: string,
+): "NID" | "SELFIE" | null {
+  const pair = (
+    documents as { identityDocuments?: Record<string, unknown> } | null
+  )?.identityDocuments;
+  if (pair?.nidDocumentId === documentId) return "NID";
+  return pair?.selfieDocumentId === documentId ? "SELFIE" : null;
 }

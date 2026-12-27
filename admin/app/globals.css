@@ -1567,4 +1567,241 @@
       display: none;
     }
   }
+
+  /* Decisions: what waits, the bell, papers side by side, subscription money */
+  .waiting-count {
+    display: inline-block;
+    min-width: 22px;
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: #b3261e;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+  }
+  .classic .waiting-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .classic .waiting-list button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .classic .waiting-list button:hover {
+    border-color: var(--green);
+  }
+  .classic .waiting-list strong,
+  .classic .waiting-list small {
+    display: block;
+  }
+  .classic .waiting-list small,
+  .classic .metric-grid small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .classic .metric-grid.money {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .classic .metric-grid progress {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin: 4px 0;
+    accent-color: var(--green);
+  }
+  .day-bars {
+    margin: 14px 0 22px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .day-bars figcaption {
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .day-bars ol {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    height: 90px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .day-bars li {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+  }
+  .day-bars li > span:first-child {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: var(--green);
+  }
+  .day-ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .inbox-bell {
+    position: relative;
+  }
+  .inbox-bell > .waiting-count {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    pointer-events: none;
+  }
+  .inbox-list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(380px, calc(100vw - 28px));
+    max-height: min(520px, 75vh);
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  }
+  .inbox-list h2,
+  .inbox-list > p {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+  .inbox-list button {
+    display: block;
+    width: 100%;
+    padding: 10px 16px;
+    border: 0;
+    border-top: 1px solid var(--hairline);
+    background: none;
+    color: var(--ink);
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .inbox-list button:hover {
+    background: var(--sunken);
+  }
+  .inbox-list small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .done-note {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #e1f2e7;
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .done-note.error {
+    background: #fee8e2;
+    color: #9d2e20;
+  }
+  .papers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .papers figure {
+    margin: 0;
+  }
+  .papers figcaption {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .papers-actions {
+    margin: 16px 0 8px;
+  }
+  .classic .actions button.primary {
+    border-color: var(--green);
+    background: var(--green);
+    color: #fff;
+  }
+  .classic > .data-section:first-child .section-title {
+    margin-top: 0;
+  }
+  .menu-heading .waiting-count {
+    margin-right: 6px;
+  }
+  .classic .primary.danger {
+    border-color: #b3261e;
+    background: #b3261e;
+  }
+  @media (max-width: 980px) {
+    .classic .metric-grid.money {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  /* On a phone a row becomes a card: nothing, least of all the buttons, is
+   * cut off at the edge. */
+  @media (max-width: 720px) {
+    .classic .table-wrap {
+      overflow: visible;
+      border: 0;
+      background: none;
+    }
+    .classic table,
+    .classic tbody,
+    .classic tr,
+    .classic td {
+      display: block;
+    }
+    .classic thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .classic tbody tr {
+      margin-bottom: 12px;
+      padding: 8px 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .classic td {
+      padding: 6px 12px;
+      border-top: 0;
+    }
+    .classic td.actions {
+      display: flex;
+    }
+    .classic td:empty {
+      display: none;
+    }
+    .classic td small {
+      max-width: none;
+    }
+  }
 }

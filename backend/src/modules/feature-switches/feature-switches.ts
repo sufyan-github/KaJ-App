@@ -25,6 +25,7 @@ export const FeatureSwitches = {
   checkin: "checkin_enabled",
   recurringJobs: "recurring_jobs_enabled",
   featuredJobs: "featured_jobs_enabled",
+  jobApproval: "job_approval_enabled",
   chat: "chat_enabled",
   disputes: "disputes_enabled",
   business: "business_module_enabled",
@@ -66,6 +67,8 @@ export const FEATURE_SWITCHES: readonly FeatureSwitchDefinition[] = [
   define(FeatureSwitches.checkin, "WORK", { needsConfirmation: true }),
   define(FeatureSwitches.recurringJobs, "WORK"),
   define(FeatureSwitches.featuredJobs, "WORK", { defaultOn: true }),
+  // Every new post waits for staff, not only those of sensitive categories.
+  define(FeatureSwitches.jobApproval, "WORK", { needsConfirmation: true }),
   define(FeatureSwitches.chat, "COMMUNICATION", {
     defaultOn: true,
     needsConfirmation: true,

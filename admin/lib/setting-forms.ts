@@ -128,6 +128,13 @@ export const SETTING_FORMS: readonly SettingForm[] = [
     ],
   },
   {
+    key: "subscription.target",
+    name: "Subscription target",
+    note: "The dashboard shows how much of it is reached. 0 means no target.",
+    risky: false,
+    fields: [field("monthlyTaka", "Money per month", "BDT", 0, 100_000_000)],
+  },
+  {
     key: "homemade.payment",
     name: "Advance for home-made orders",
     note: "Used only while its switch is on. Buyers see this number as KAAJ's own. Without a number no advance is asked.",

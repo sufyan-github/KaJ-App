@@ -119,6 +119,10 @@ const SWITCH_TEXT: Record<string, [name: string, note: string]> = {
     "Featured jobs",
     "Chosen jobs are shown at the top of the list.",
   ],
+  job_approval_enabled: [
+    "Approve every new job",
+    "When on, a new post is seen only after you approve it. Look at the list often: people wait.",
+  ],
   chat_enabled: [
     "Chat",
     "When off, no new messages can be sent. Old messages stay readable.",

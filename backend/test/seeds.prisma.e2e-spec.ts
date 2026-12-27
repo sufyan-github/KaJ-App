@@ -103,7 +103,7 @@ databaseDescribe("seeds and the reference-data loader", () => {
       locations: LOCATION_COUNT,
       users: 0,
       // From the admin control centre migration, not from the loader.
-      flags: 9,
+      flags: 10,
     });
 
     const again = await loadReferenceData(db);

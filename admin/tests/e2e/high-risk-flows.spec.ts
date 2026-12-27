@@ -266,42 +266,121 @@ test("risk signals require a human decision and never request moderation", async
   expect(decisionBody).not.toHaveProperty("action");
 });
 
-test("approve verification records an explicit decision reason", async ({
-  page,
-}) => {
-  let requestBody: Record<string, unknown> | null = null;
+const identityRequest = {
+  id: "verification-1",
+  kind: "IDENTITY",
+  status: "PENDING",
+  createdAt: "2026-12-27T12:00:00.000Z",
+  user: { name: "Worker One", trustLevel: "PHONE" },
+  documents: [
+    { id: "nid", kind: "IDENTITY", mime: "image/webp", side: "NID" },
+    { id: "selfie", kind: "IDENTITY", mime: "image/webp", side: "SELFIE" },
+  ],
+};
+async function decisions(page: Page) {
+  const sent: unknown[] = [];
   await fulfill(page, "verification-requests?limit=100", {
-    items: [
-      {
-        id: "verification-1",
-        kind: "IDENTITY",
-        status: "PENDING",
-        user: { name: "Worker One", trustLevel: "PHONE" },
-        documents: [{ id: "document-1", kind: "IDENTITY", mime: "image/webp" }],
-      },
-    ],
+    items: [identityRequest],
   });
   await page.route(
     "**/api/admin/ops/verification-requests/verification-1/decision",
     async (route) => {
-      requestBody = route.request().postDataJSON();
+      sent.push(route.request().postDataJSON());
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(
-          envelope({ id: "verification-1", status: "APPROVED" }),
-        ),
+        body: JSON.stringify(envelope({ id: "verification-1" })),
       });
     },
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Verification" }).click();
-  await page.getByRole("button", { name: "Approve" }).click();
-  await page
-    .getByLabel("Required operational reason")
-    .fill("Government identity document matched the profile.");
-  await page.getByRole("button", { name: "Confirm Approved" }).click();
-  await expect.poll(() => requestBody).toMatchObject({ status: "APPROVED" });
+  return sent;
+}
+
+test("approving takes one click, beside both photos", async ({ page }) => {
+  for (const id of ["nid", "selfie"])
+    await fulfill(page, `verification-documents/${id}`, {
+      downloadUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
+      mime: "image/gif",
+      watermark: "ops@kaj.test",
+    });
+  const sent = await decisions(page);
+  await page.getByRole("button", { name: "See NID and selfie" }).click();
+  const papers = page.getByRole("dialog");
+  await expect(papers.getByRole("img", { name: "NID" })).toBeVisible();
+  await expect(papers.getByRole("img", { name: "Selfie" })).toBeVisible();
+  await papers.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("status")).toContainText("Approved: Worker One");
+  expect(sent).toEqual([{ status: "APPROVED" }]);
+});
+
+test("rejecting asks why: from a list, or written under Other", async ({
+  page,
+}) => {
+  const sent = await decisions(page);
+  const dialog = page.getByRole("dialog");
+  const reject = async () => {
+    await page.getByRole("button", { name: "Reject" }).click();
+    await dialog.getByRole("button", { name: "Reject" }).click();
+    // Nothing goes out before a reason is chosen.
+    await expect(dialog).toBeVisible();
+  };
+  await reject();
+  await dialog
+    .getByLabel("Choose a reason")
+    .selectOption({ label: "The selfie and the NID do not match" });
+  await dialog.getByRole("button", { name: "Reject" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await reject();
+  await dialog
+    .getByLabel("Choose a reason")
+    .selectOption({ label: "Other (write it)" });
+  await dialog.getByLabel("Write the reason").fill("  Send the front side. ");
+  await dialog.getByRole("button", { name: "Reject" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sent).toEqual([
+    // The person reads Bangla, whatever language the console is in.
+    { reason: expect.stringContaining("সেলফির"), status: "REJECTED" },
+    { reason: "Send the front side.", status: "REJECTED" },
+  ]);
+});
+
+test("the dashboard and the menu say what waits, and the bell what came", async ({
+  page,
+}) => {
+  await fulfill(page, "inbox", {
+    queues: [
+      { key: "identity", count: 2, oldestAt: "2026-12-27T12:00:00.000Z" },
+      { key: "reports", count: 0, oldestAt: null },
+    ],
+    recent: [
+      {
+        at: "2026-12-27T12:00:00.000Z",
+        id: "job-1",
+        person: "Rina",
+        title: "Fix the tap",
+        type: "JOB",
+      },
+    ],
+  });
+  await fulfill(page, "verification-requests?limit=100", { items: [] });
+  await page.goto("/");
+  // An empty queue is not listed.
+  await expect(page.locator(".waiting-list button")).toHaveCount(1);
+  await page.getByRole("button", { name: "New from the app: 1" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Rina posted a job: Fix the tap",
+  );
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "New from the app: 0" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /NID and selfie/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Verification" }),
+  ).toBeVisible();
 });
 
 test("a skill waits for the person's NID before it can be approved", async ({
@@ -311,6 +390,7 @@ test("a skill waits for the person's NID before it can be approved", async ({
     id,
     kind: "SKILL",
     status: "PENDING",
+    createdAt: "2026-12-27T12:00:00.000Z",
     user: { name: id, trustLevel },
     documents: [],
   });
@@ -324,9 +404,7 @@ test("a skill waits for the person's NID before it can be approved", async ({
   await expect(
     unchecked.getByRole("button", { name: "Approve" }),
   ).toBeDisabled();
-  await expect(
-    unchecked.getByRole("button", { name: "Reject" }),
-  ).toBeEnabled();
+  await expect(unchecked.getByRole("button", { name: "Reject" })).toBeEnabled();
   await expect(
     page
       .getByRole("row", { name: /^Checked/ })
@@ -370,7 +448,7 @@ test("resolve dispute captures resolution, refund and final job state", async ({
   await page
     .getByLabel("Decision reason")
     .fill("Evidence confirms partial completion and cash refund.");
-  await page.getByLabel("Cash refund to record (poisha)").fill("5000");
+  await page.getByLabel("Cash refund to record (BDT)").fill("50");
   await page.getByRole("button", { name: "Confirm resolution" }).click();
   await expect
     .poll(() => requestBody)

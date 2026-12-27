@@ -5,6 +5,7 @@ import { AdminAuthModule } from "../admin-auth/admin-auth.module";
 import { CatalogModule } from "../catalog/catalog.module";
 import { JobsModule } from "../jobs/jobs.module";
 import { PaymentsModule } from "../payments/payments.module";
+import { AdminInboxService } from "./admin-inbox.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
 import { CampaignRunner } from "./campaign.runner";
@@ -18,6 +19,6 @@ import { CampaignRunner } from "./campaign.runner";
     PaymentsModule,
     PrismaModule,
   ],
-  providers: [AdminOpsService, CampaignRunner],
+  providers: [AdminInboxService, AdminOpsService, CampaignRunner],
 })
 export class AdminOpsModule {}

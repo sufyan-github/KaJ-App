@@ -527,6 +527,28 @@ export function formatDate(value: string) {
     },
   ).format(new Date(value));
 }
+/** "3 h ago", for something that waits or has just come in. */
+export function formatSince(value: string) {
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(value).getTime()) / 60_000),
+  );
+  if (minutes < 1) return tr("Just now");
+  const [amount, unit] =
+    minutes < 60
+      ? [minutes, "min"]
+      : minutes < 48 * 60
+        ? [Math.floor(minutes / 60), "h"]
+        : [Math.floor(minutes / 1440), "days"];
+  return `${formatNumber(amount)} ${tr(unit)} ${tr("ago")}`;
+}
+/** A calendar day (YYYY-MM-DD), without a clock or a time zone. */
+export function formatDay(value: string) {
+  return new Intl.DateTimeFormat(
+    getActiveAdminLocale() === "bn" ? "bn-BD" : "en-BD",
+    { day: "numeric", month: "short", timeZone: "UTC", year: "numeric" },
+  ).format(new Date(value));
+}
 export function formatPoisha(value: string) {
   return new Intl.NumberFormat(
     getActiveAdminLocale() === "bn" ? "bn-BD" : "en-BD",

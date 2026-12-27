@@ -134,6 +134,17 @@ export class ReasonDto {
   reason!: string;
 }
 
+/**
+ * Yes or no to something a person sent. A yes needs no words; a no does, and
+ * the person reads them (see `decisionReason`).
+ */
+export class DecisionReasonDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
 export class UserActionDto extends ReasonDto {
   @IsEnum(UserStatus)
   status!: UserStatus;
@@ -145,7 +156,7 @@ export class ForceTransitionDto extends ReasonDto {
 }
 
 /** The reason of a refusal is shown to the poster. */
-export class JobApprovalDto extends ReasonDto {
+export class JobApprovalDto extends DecisionReasonDto {
   @IsBoolean()
   approve!: boolean;
 }
@@ -161,7 +172,7 @@ export class ApplicationActionDto extends ReasonDto {
   status: ApplicationStatus = ApplicationStatus.PENDING;
 }
 
-export class VerificationDecisionDto extends ReasonDto {
+export class VerificationDecisionDto extends DecisionReasonDto {
   @IsEnum(VerificationStatus)
   status!: VerificationStatus;
 

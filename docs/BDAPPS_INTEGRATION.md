@@ -94,6 +94,12 @@ All updates go through one transaction that locks the identity row.
      If that plan is missing or inactive nothing is created, a warning is logged and
      `GET /subscriptions/me` returns `operatorPlanMissing: true`.
 - **UNREGISTERED** → cancel ACTIVE subscriptions (identity back to `PENDING`).
+- **REGISTERED** also writes one `subscription_charge_days` row per person and
+  Bangladesh day, with that day's plan price. `ChargeDayRunner` asks about each
+  running subscription once a day, so people who do not open the app are counted
+  too. The admin shows the sum as KAAJ's own count, beside the amounts staff copy
+  from the BDApps report (`subscription_statements`); only the report is money
+  really collected.
 - **CHARGE_PENDING** → keep the current entitlement until it expires; never
   extend, never cancel (previously this answered 503).
 - The feature gate (`SubscriptionGuard` → `accessFor`) re-checks `getStatus`

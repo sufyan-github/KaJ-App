@@ -196,3 +196,22 @@ export class UpdateAccessRuleDto {
   @MaxLength(500)
   reason!: string;
 }
+
+const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u;
+
+/** One period of the operator's own revenue report. */
+export class SubscriptionStatementDto {
+  @Matches(DAY)
+  fromDay!: string;
+
+  @Matches(DAY)
+  toDay!: string;
+
+  @Matches(/^\d{1,12}$/u)
+  amountPoisha!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+}

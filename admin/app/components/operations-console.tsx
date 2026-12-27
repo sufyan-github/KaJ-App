@@ -54,6 +54,18 @@ import {
   checkpointRefusal,
 } from "@/lib/course-document.ts";
 import { AuditTrail } from "./views/audit";
+import { Dashboard } from "./views/dashboard";
+import { SubscriptionMoney } from "./views/subscription-money";
+import {
+  DocumentsButton,
+  Papers,
+  useDocuments,
+  useVerificationDecision,
+  Verification,
+  type VerificationItem,
+} from "./views/verification";
+import { RefuseDialog, useApprove } from "./decision";
+import { InboxProvider, useInbox } from "./inbox";
 import { AiUsage } from "./ai-usage";
 import {
   Attendance,
@@ -96,29 +108,31 @@ export function OperationsConsole({
   const active = current?.key;
   return (
     <RoleProvider value={admin.role}>
-      <ConsoleShell
-        admin={admin}
-        modules={modules}
-        current={current}
-        onSelect={setActive}
-        busy={busy}
-        logout={logout}
-        locale={locale}
-        onLocaleChange={onLocaleChange}
-      >
-        {current ? (
-          <ModuleView
-            active={current.key}
-            module={current}
-            role={admin.role}
-            selfId={admin.userId}
-          />
-        ) : (
-          <div className="classic panel-state" role="alert">
-            {tr("Your role has no console views. Ask an administrator.")}
-          </div>
-        )}
-      </ConsoleShell>
+      <InboxProvider onOpen={setActive} current={active}>
+        <ConsoleShell
+          admin={admin}
+          modules={modules}
+          current={current}
+          onSelect={setActive}
+          busy={busy}
+          logout={logout}
+          locale={locale}
+          onLocaleChange={onLocaleChange}
+        >
+          {current ? (
+            <ModuleView
+              active={current.key}
+              module={current}
+              role={admin.role}
+              selfId={admin.userId}
+            />
+          ) : (
+            <div className="classic panel-state" role="alert">
+              {tr("Your role has no console views. Ask an administrator.")}
+            </div>
+          )}
+        </ConsoleShell>
+      </InboxProvider>
     </RoleProvider>
   );
 }
@@ -232,49 +246,6 @@ function ClassicView({
     );
   return <AuditTrail />;
 }
-function Dashboard() {
-  const { data, loading, error } = useData<{
-    counts: Record<string, number>;
-    stuckJobs: Array<{
-      id: string;
-      title: string;
-      status: string;
-      updated_at: string;
-    }>;
-  }>("dashboard");
-  return (
-    <State loading={loading} error={error}>
-      <div className="metric-grid">
-        {Object.entries(data?.counts ?? {}).map(([key, value]) => (
-          <article key={key}>
-            <span>{humanize(key)}</span>
-            <strong>{formatNumber(value)}</strong>
-          </article>
-        ))}
-      </div>
-      <Section
-        title={tr("Stuck jobs")}
-        note={tr("Non-terminal jobs unchanged for more than two hours")}
-      >
-        <DataTable headers={["Job", "Status", "Last change"]}>
-          {(data?.stuckJobs ?? []).map((job) => (
-            <tr key={job.id}>
-              <td>
-                <strong>{job.title}</strong>
-                <small>{job.id}</small>
-              </td>
-              <td>
-                <Badge value={job.status} />
-              </td>
-              <td>{formatDate(job.updated_at)}</td>
-            </tr>
-          ))}
-        </DataTable>
-      </Section>
-    </State>
-  );
-}
-
 type SubscriptionPlanItem = {
   id: string;
   code: string;
@@ -341,34 +312,7 @@ function Subscriptions() {
   };
   return (
     <State loading={loading} error={error}>
-      <div className="metric-grid">
-        <article>
-          <span>{tr("Active subscriptions")}</span>
-          <strong>
-            {formatNumber(overview.data?.subscriptions.ACTIVE ?? 0)}
-          </strong>
-        </article>
-        <article>
-          <span>{tr("Pending requests")}</span>
-          <strong>
-            {formatNumber(overview.data?.subscriptions.PENDING ?? 0)}
-          </strong>
-        </article>
-        <article>
-          <span>{tr("Verified operators")}</span>
-          <strong>
-            {formatNumber(overview.data?.operators.VERIFIED ?? 0)}
-          </strong>
-        </article>
-      </div>
-      <div className="notice compact">
-        <strong>{tr("No automatic operator charging")}</strong>
-        <span>
-          {tr(
-            "Version 1 records requests only. Prefix detection is never treated as operator verification.",
-          )}
-        </span>
-      </div>
+      <SubscriptionMoney withReports />
       <Section
         title="Subscription plans"
         note="Create pricing only after the commercial plan is approved"
@@ -850,7 +794,6 @@ function JobPayments() {
             <tr key={item.id}>
               <td>
                 <strong>{item.jobTitle}</strong>
-                <small>{item.assignmentId}</small>
               </td>
               <td>{item.payerMaskedPhone}</td>
               <td>{formatPoisha(item.agreedPoisha)}</td>
@@ -1592,175 +1535,195 @@ function Jobs() {
   const reasonPrompt = useReasonPrompt();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [waiting, setWaiting] = useState(false);
+  const { data: inbox } = useInbox();
+  // Posts that wait come first; the list opens on them when there are any.
+  const [waiting, setWaiting] = useState(
+    () => (inbox?.queues.find((queue) => queue.key === "jobs")?.count ?? 0) > 0,
+  );
   const { data, loading, error, reload, more } = usePagedView<JobItem>("jobs", {
     search,
     status: waiting ? "" : status,
     awaitingApproval: waiting ? "true" : "",
   });
-  const [deciding, setDeciding] = useState<{
-    job: JobItem;
-    approve: boolean;
-  } | null>(null);
+  const [refusing, setRefusing] = useState<JobItem | null>(null);
+  const { approve, busyId, clear, message } = useApprove();
   const [selected, setSelected] = useState<JobItem | null>(null);
   const [target, setTarget] = useState("SUSPENDED");
   return (
-    <State loading={loading} error={error}>
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        placeholder="Search job title"
-      >
-        <FilterSelect
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={[
-            ["", "All"],
-            ...JOB_STATUSES.map(
-              (value) => [value, humanize(value)] as [string, string],
-            ),
-          ]}
-        />
-        <button
-          className="small-button"
-          aria-pressed={waiting}
-          onClick={() => setWaiting(!waiting)}
+    <>
+      {message}
+      <State loading={loading} error={error}>
+        <ListToolbar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Search job title"
         >
-          {tr(waiting ? "Show all jobs" : "Waiting for approval")}
-        </button>
-        <AddContent kind="job" onDone={reload} />
-      </ListToolbar>
-      <Summary count={data?.total ?? 0} label={tr("jobs")} />
-      <DataTable headers={["Job", "Poster", "Status", "Activity", "Actions"]}>
-        {(data?.items ?? []).map((job) => (
-          <tr key={job.id}>
-            <td>
-              <strong>{job.title}</strong>
-              {job.approval ? (
-                <>
-                  <small>
-                    {localizedEntityName(
-                      job.approval.categoryEn ?? "",
-                      job.approval.categoryBn,
-                    )}
-                  </small>
-                  <p className="job-waiting">{job.approval.description}</p>
-                </>
-              ) : (
-                <small>{job.id}</small>
-              )}
-            </td>
-            <td>{job.poster.name}</td>
-            <td>
-              <Badge value={job.approval ? "PENDING" : job.status} />
-            </td>
-            <td>
-              {formatNumber(job.applicationsCount)} {tr("applications")}{" "}
-              {tr("\u00B7")} {formatNumber(job.assignmentsCount)}{" "}
-              {tr("assignments")}
-            </td>
-            <td className="actions">
-              {job.approval && (
-                <Can route="POST jobs/:id/approval">
+          <FilterSelect
+            label="Status"
+            value={status}
+            onChange={setStatus}
+            options={[
+              ["", "All"],
+              ...JOB_STATUSES.map(
+                (value) => [value, humanize(value)] as [string, string],
+              ),
+            ]}
+          />
+          <button
+            className="small-button"
+            aria-pressed={waiting}
+            onClick={() => setWaiting(!waiting)}
+          >
+            {tr(waiting ? "Show all jobs" : "Waiting for approval")}
+          </button>
+          <AddContent kind="job" onDone={reload} />
+        </ListToolbar>
+        <Summary count={data?.total ?? 0} label={tr("jobs")} />
+        <DataTable headers={["Job", "Poster", "Status", "Activity", "Actions"]}>
+          {(data?.items ?? []).map((job) => (
+            <tr key={job.id}>
+              <td>
+                <strong>{job.title}</strong>
+                {job.approval ? (
+                  <>
+                    <small>
+                      {localizedEntityName(
+                        job.approval.categoryEn ?? "",
+                        job.approval.categoryBn,
+                      )}
+                    </small>
+                    <p className="job-waiting">{job.approval.description}</p>
+                  </>
+                ) : null}
+              </td>
+              <td>{job.poster.name}</td>
+              <td>
+                <Badge value={job.approval ? "PENDING" : job.status} />
+              </td>
+              <td>
+                {formatNumber(job.applicationsCount)} {tr("applications")}{" "}
+                {tr("\u00B7")} {formatNumber(job.assignmentsCount)}{" "}
+                {tr("assignments")}
+              </td>
+              <td className="actions">
+                {job.approval && (
+                  <Can route="POST jobs/:id/approval">
+                    <button
+                      className="primary small-button"
+                      disabled={busyId === job.id}
+                      onClick={() =>
+                        void approve(
+                          job.id,
+                          `${tr("Now everyone can see it")}: ${job.title}`,
+                          async () => {
+                            await adminApi(
+                              `jobs/${job.id}/approval`,
+                              json("POST", { approve: true }),
+                            );
+                            await reload();
+                          },
+                        )
+                      }
+                    >
+                      {tr("Approve")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        clear();
+                        setRefusing(job);
+                      }}
+                    >
+                      {tr("Refuse")}
+                    </button>
+                  </Can>
+                )}
+                <Can route="POST jobs/:id/force-transition">
                   <button
-                    className="primary small-button"
-                    onClick={() => setDeciding({ job, approve: true })}
+                    onClick={() => {
+                      setTarget(targetsFor(job)[0] ?? "SUSPENDED");
+                      setSelected(job);
+                    }}
                   >
-                    {tr("Approve")}
-                  </button>
-                  <button onClick={() => setDeciding({ job, approve: false })}>
-                    {tr("Refuse")}
+                    {tr("Force transition")}
                   </button>
                 </Can>
-              )}
-              <Can route="POST jobs/:id/force-transition">
-                <button
-                  onClick={() => {
-                    setTarget(targetsFor(job)[0] ?? "SUSPENDED");
-                    setSelected(job);
-                  }}
+                <Can route="POST jobs/:id/feature">
+                  <button
+                    onClick={() =>
+                      reasonPrompt.ask(
+                        `${tr(job.isFeatured ? "Unfeature" : "Feature")}: ${job.title}`,
+                        job.isFeatured ? "Unfeature" : "Feature",
+                        async (reason) => {
+                          await adminApi(
+                            `jobs/${job.id}/feature`,
+                            json("POST", {
+                              isFeatured: !job.isFeatured,
+                              reason,
+                            }),
+                          );
+                          await reload();
+                        },
+                      )
+                    }
+                  >
+                    {tr(job.isFeatured ? "Unfeature" : "Feature")}
+                  </button>
+                </Can>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+        {more}
+        {refusing && (
+          <RefuseDialog
+            title={`${tr("Refuse")}: ${refusing.title}`}
+            kind="JOB"
+            confirmLabel="Refuse"
+            onClose={() => setRefusing(null)}
+            onConfirm={async (reason) => {
+              await adminApi(
+                `jobs/${refusing.id}/approval`,
+                json("POST", { approve: false, reason }),
+              );
+              setRefusing(null);
+              await reload();
+            }}
+          />
+        )}
+        {selected && (
+          <ReasonDialog
+            title={`Force transition: ${selected.title}`}
+            confirmLabel={tr("Apply forced transition")}
+            extra={
+              <label>
+                {tr("Target status")}
+                <select
+                  value={target}
+                  onChange={(event) => setTarget(event.target.value)}
                 >
-                  {tr("Force transition")}
-                </button>
-              </Can>
-              <Can route="POST jobs/:id/feature">
-                <button
-                  onClick={() =>
-                    reasonPrompt.ask(
-                      `${tr(job.isFeatured ? "Unfeature" : "Feature")}: ${job.title}`,
-                      job.isFeatured ? "Unfeature" : "Feature",
-                      async (reason) => {
-                        await adminApi(
-                          `jobs/${job.id}/feature`,
-                          json("POST", { isFeatured: !job.isFeatured, reason }),
-                        );
-                        await reload();
-                      },
-                    )
-                  }
-                >
-                  {tr(job.isFeatured ? "Unfeature" : "Feature")}
-                </button>
-              </Can>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
-      {more}
-      {deciding && (
-        <ReasonDialog
-          title={`${tr(deciding.approve ? "Approve" : "Refuse")}: ${deciding.job.title}`}
-          confirmLabel={tr(deciding.approve ? "Approve and show" : "Refuse")}
-          extra={
-            deciding.approve ? undefined : (
-              <small>{tr("The person who posted sees this reason.")}</small>
-            )
-          }
-          onClose={() => setDeciding(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `jobs/${deciding.job.id}/approval`,
-              json("POST", { approve: deciding.approve, reason }),
-            );
-            setDeciding(null);
-            await reload();
-          }}
-        />
-      )}
-      {selected && (
-        <ReasonDialog
-          title={`Force transition: ${selected.title}`}
-          confirmLabel={tr("Apply forced transition")}
-          extra={
-            <label>
-              {tr("Target status")}
-              <select
-                value={target}
-                onChange={(event) => setTarget(event.target.value)}
-              >
-                {targetsFor(selected).map((status) => (
-                  <option key={status}>{status}</option>
-                ))}
-              </select>
-              <small>
-                {tr("Only the next states the job rules allow are listed.")}
-              </small>
-            </label>
-          }
-          onClose={() => setSelected(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `jobs/${selected.id}/force-transition`,
-              json("POST", { toStatus: target, reason }),
-            );
-            setSelected(null);
-            await reload();
-          }}
-        />
-      )}
-      {reasonPrompt.dialog}
-    </State>
+                  {targetsFor(selected).map((status) => (
+                    <option key={status}>{status}</option>
+                  ))}
+                </select>
+                <small>
+                  {tr("Only the next states the job rules allow are listed.")}
+                </small>
+              </label>
+            }
+            onClose={() => setSelected(null)}
+            onConfirm={async (reason) => {
+              await adminApi(
+                `jobs/${selected.id}/force-transition`,
+                json("POST", { toStatus: target, reason }),
+              );
+              setSelected(null);
+              await reload();
+            }}
+          />
+        )}
+        {reasonPrompt.dialog}
+      </State>
+    </>
   );
 }
 const JOB_STATUSES = [
@@ -1808,6 +1771,10 @@ function Applications() {
       items: Array<{
         id: string;
         status: string;
+        createdAt: string;
+        message: string | null;
+        pricePoisha: string | null;
+        canReset: boolean;
         isOfficial?: boolean;
         job: {
           title: string;
@@ -1819,272 +1786,130 @@ function Applications() {
     }["items"][number]
   >("applications", { search });
   const [selected, setSelected] = useState<string | null>(null);
-  const [deciding, setDeciding] = useState<{
-    item: { id: string; job: { title: string }; worker: { name: string } };
-    approve: boolean;
+  const [refusing, setRefusing] = useState<{
+    id: string;
+    job: { title: string };
+    worker: { name: string };
   } | null>(null);
+  const { approve, busyId, clear, message } = useApprove();
   return (
-    <State loading={loading} error={error}>
-      <ListToolbar
-        search={search}
-        onSearch={setSearch}
-        placeholder="Search job or worker"
-      />
-      <DataTable headers={["Job", "Worker", "Status", "Action"]}>
-        {(data?.items ?? []).map((item) => (
-          <tr key={item.id}>
-            <td>{item.job.title}</td>
-            <td>{item.worker.name}</td>
-            <td>
-              <Badge value={item.status} />
-            </td>
-            <td className="actions">
-              {item.isOfficial && item.status === "PENDING" && (
-                <>
-                  <Can route="POST applications/:id/approve">
-                    <button
-                      onClick={() => setDeciding({ item, approve: true })}
-                    >
-                      {tr("Approve")}
-                    </button>
-                  </Can>
-                  <Can route="POST applications/:id/decline">
-                    <button
-                      onClick={() => setDeciding({ item, approve: false })}
-                    >
-                      {tr("Reject")}
-                    </button>
-                  </Can>
-                </>
-              )}
-              <Can route="POST applications/:id/unstick">
-                <button
-                  className="table-button"
-                  onClick={() => setSelected(item.id)}
-                >
-                  {tr("Unstick")}
-                </button>
-              </Can>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
-      {more}
-      <p className="muted">
-        {tr(
-          "Only applications to KAAJ team's own posts can be approved here. For other jobs the customer chooses.",
-        )}
-      </p>
-      {deciding && (
-        <ReasonDialog
-          title={
-            deciding.approve ? "Approve application" : "Reject application"
-          }
-          confirmLabel={
-            deciding.approve ? "Approve application" : "Reject application"
-          }
-          extra={
-            <p>
-              <strong>{deciding.item.worker.name}</strong> ·{" "}
-              {deciding.item.job.title}
-            </p>
-          }
-          onClose={() => setDeciding(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `applications/${deciding.item.id}/${deciding.approve ? "approve" : "decline"}`,
-              json("POST", { reason }),
-            );
-            setDeciding(null);
-            await reload();
-          }}
+    <>
+      {message}
+      <State loading={loading} error={error}>
+        <ListToolbar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Search job or worker"
         />
-      )}
-      {selected && (
-        <ReasonDialog
-          title={tr("Return application to pending")}
-          confirmLabel={tr("Unstick application")}
-          onClose={() => setSelected(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `applications/${selected}/unstick`,
-              json("POST", { status: "PENDING", reason }),
-            );
-            setSelected(null);
-            await reload();
-          }}
-        />
-      )}
-    </State>
-  );
-}
-function Verification({ kind }: { kind?: string } = {}) {
-  const [status, setStatus] = useState("");
-  const { data, loading, error, reload, more } = usePagedView<VerificationItem>(
-    "verification-requests",
-    { kind, status },
-  );
-  const [decision, setDecision] = useState<{
-    item: VerificationItem;
-    status: "APPROVED" | "REJECTED";
-  } | null>(null);
-  const [documentView, setDocumentView] = useState<{
-    downloadUrl: string;
-    mime: string;
-    watermark: string;
-  } | null>(null);
-  return (
-    <State loading={loading} error={error}>
-      <ListToolbar>
-        <FilterSelect
-          label="Status"
-          value={status}
-          onChange={setStatus}
-          options={[
-            ["", "Needs a decision"],
-            ["APPROVED", "Approved"],
-            ["REJECTED", "Rejected"],
-            ["EXPIRED", "Expired"],
-          ]}
-        />
-      </ListToolbar>
-      <DataTable
-        headers={["Person", "Kind", "Documents", "Status", "Decision"]}
-      >
-        {(data?.items ?? []).map((item) => (
-          <tr key={item.id}>
-            <td>
-              <strong>{item.user.name}</strong>
-              <small>{item.user.trustLevel}</small>
-              {item.business && (
-                <small>
-                  {item.business.name} {tr("\u00B7")}{" "}
-                  {humanize(item.business.stage)} {tr("\u00B7")}{" "}
-                  {tr("Trade licence")}{" "}
-                  {item.business.tradeLicenceNo ?? tr("None")}
-                </small>
-              )}
-            </td>
-            <td>{humanize(item.kind)}</td>
-            <td className="actions">
-              {item.documents.map((document) => (
-                <Can route="GET verification-documents/:id">
-                  <button
-                    key={document.id}
-                    onClick={async () =>
-                      setDocumentView(
-                        await adminApi(`verification-documents/${document.id}`),
-                      )
-                    }
-                  >
-                    {tr("View")} {humanize(document.kind)}
-                  </button>
-                </Can>
-              ))}
-              {!item.documents.length && tr("None")}
-            </td>
-            <td>
-              <Badge value={item.status} />
-            </td>
-            <td className="actions">
-              <Can route="POST verification-requests/:id/decision">
-                <button
-                  disabled={needsIdentityFirst(item)}
-                  onClick={() => setDecision({ item, status: "APPROVED" })}
-                >
-                  {tr("Approve")}
-                </button>
-                {needsIdentityFirst(item) && (
-                  <small>{tr("Approve the NID first")}</small>
-                )}
-              </Can>
-              <Can route="POST verification-requests/:id/decision">
-                <button
-                  onClick={() => setDecision({ item, status: "REJECTED" })}
-                >
-                  {tr("Reject")}
-                </button>
-              </Can>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
-      {more}
-      {decision && (
-        <ReasonDialog
-          title={`${humanize(decision.status)} ${decision.item.kind} verification`}
-          confirmLabel={`Confirm ${humanize(decision.status)}`}
-          onClose={() => setDecision(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `verification-requests/${decision.item.id}/decision`,
-              json("POST", { status: decision.status, reason }),
-            );
-            setDecision(null);
-            await reload();
-          }}
-        />
-      )}
-      {documentView && (
-        <Dialog
-          title={tr("Sensitive verification document")}
-          onClose={() => setDocumentView(null)}
+        <DataTable
+          headers={["Job", "Worker", "Asked for", "Status", "Action"]}
+          empty={!data?.items.length}
         >
-          <div className="document-viewer">
-            {documentView.mime.startsWith("image/") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={documentView.downloadUrl}
-                alt={tr("Verification evidence")}
-              />
-            ) : (
-              <iframe
-                src={documentView.downloadUrl}
-                title={tr("Verification evidence")}
-              />
-            )}
-            <span>{documentView.watermark}</span>
-          </div>
-          <p className="muted">
-            {tr("This view is time-limited and recorded in the audit trail.")}
-          </p>
-        </Dialog>
-      )}
-    </State>
+          {(data?.items ?? []).map((item) => (
+            <tr key={item.id}>
+              <td>
+                <strong>{item.job.title}</strong>
+                <small>{formatDate(item.createdAt)}</small>
+              </td>
+              <td>{item.worker.name}</td>
+              <td>
+                {item.pricePoisha && formatPoisha(item.pricePoisha)}
+                {item.message && <small>{item.message}</small>}
+              </td>
+              <td>
+                <Badge value={item.status} />
+              </td>
+              <td className="actions">
+                {item.isOfficial && item.status === "PENDING" && (
+                  <>
+                    <Can route="POST applications/:id/approve">
+                      <button
+                        className="small-button primary"
+                        disabled={busyId === item.id}
+                        onClick={() =>
+                          void approve(
+                            item.id,
+                            `${tr("Approved")}: ${item.worker.name}`,
+                            async () => {
+                              await adminApi(
+                                `applications/${item.id}/approve`,
+                                json("POST", {}),
+                              );
+                              await reload();
+                            },
+                          )
+                        }
+                      >
+                        {tr("Approve")}
+                      </button>
+                    </Can>
+                    <Can route="POST applications/:id/decline">
+                      <button
+                        onClick={() => {
+                          clear();
+                          setRefusing(item);
+                        }}
+                      >
+                        {tr("Reject")}
+                      </button>
+                    </Can>
+                  </>
+                )}
+                {item.canReset && (
+                  <Can route="POST applications/:id/unstick">
+                    <button
+                      className="table-button"
+                      onClick={() => setSelected(item.id)}
+                    >
+                      {tr("Unstick")}
+                    </button>
+                  </Can>
+                )}
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+        {more}
+        <p className="muted">
+          {tr(
+            "Only applications to KAAJ team's own posts can be approved here. For other jobs the customer chooses.",
+          )}
+        </p>
+        {refusing && (
+          <RefuseDialog
+            title={`${tr("Reject")}: ${refusing.worker.name}`}
+            kind="APPLICATION"
+            extra={<p>{refusing.job.title}</p>}
+            onClose={() => setRefusing(null)}
+            onConfirm={async (reason) => {
+              await adminApi(
+                `applications/${refusing.id}/decline`,
+                json("POST", { reason }),
+              );
+              setRefusing(null);
+              await reload();
+            }}
+          />
+        )}
+        {selected && (
+          <ReasonDialog
+            title={tr("Return application to pending")}
+            confirmLabel={tr("Unstick application")}
+            onClose={() => setSelected(null)}
+            onConfirm={async (reason) => {
+              await adminApi(
+                `applications/${selected}/unstick`,
+                json("POST", { status: "PENDING", reason }),
+              );
+              setSelected(null);
+              await reload();
+            }}
+          />
+        )}
+      </State>
+    </>
   );
 }
-/**
- * People may send every document at once. The API refuses to approve a skill,
- * mentor or business request before the person's identity.
- */
-function needsIdentityFirst(item: VerificationItem) {
-  return (
-    item.status === "PENDING" &&
-    item.kind !== "IDENTITY" &&
-    ["NONE", "PHONE"].includes(item.user.trustLevel)
-  );
-}
-type VerificationItem = {
-  id: string;
-  kind: string;
-  status: string;
-  business?: {
-    id: string;
-    name: string;
-    stage: string;
-    tradeLicenceNo: string | null;
-    address: string | null;
-  } | null;
-  user: {
-    name: string;
-    trustLevel: string;
-  };
-  documents: Array<{
-    id: string;
-    kind: string;
-    mime: string;
-  }>;
-};
 /** Tabs the role can open; a tab it cannot open is not shown. */
 function TabbedModule({
   module,
@@ -2605,92 +2430,68 @@ function MentorApplications() {
     usePagedView<MentorApplicationItem>("verification-requests", {
       kind: "MENTOR",
     });
-  const [decision, setDecision] = useState<{
-    item: MentorApplicationItem;
-    status: "APPROVED" | "REJECTED";
-  } | null>(null);
+  const decision = useVerificationDecision(reload);
+  const papers = useDocuments();
   return (
-    <State loading={loading} error={error}>
-      <Summary count={data?.items.length ?? 0} label="mentor applications" />
-      <DataTable
-        headers={["Person", "Teaches", "Experience", "Documents", "Decision"]}
-      >
-        {(data?.items ?? []).map((item) => (
-          <tr key={item.id}>
-            <td>
-              <strong>{item.user.name}</strong>
-              <small>{item.user.trustLevel}</small>
-            </td>
-            <td>
-              {(item.mentorApplication?.skills ?? [])
-                .map(
-                  (skill) => `${skillName(skill)} (${humanize(skill.level)})`,
-                )
-                .join(", ")}
-            </td>
-            <td>
-              <strong>
-                {item.mentorApplication?.yearsExperience ?? 0} {tr("years")}
-              </strong>
-              <small>{item.mentorApplication?.bio}</small>
-            </td>
-            <td className="actions">
-              {item.documents.map((document) => (
-                <Can route="GET verification-documents/:id">
-                  <button
-                    key={document.id}
-                    onClick={async () => {
-                      const view = await adminApi<{ downloadUrl: string }>(
-                        `verification-documents/${document.id}`,
-                      );
-                      window.open(view.downloadUrl, "_blank", "noopener");
-                    }}
-                  >
-                    {tr("View")} {humanize(document.kind)}
-                  </button>
-                </Can>
-              ))}
-            </td>
-            <td className="actions">
-              <Can route="POST verification-requests/:id/decision">
-                <button
-                  disabled={needsIdentityFirst(item)}
-                  onClick={() => setDecision({ item, status: "APPROVED" })}
-                >
-                  {tr("Approve")}
-                </button>
-                {needsIdentityFirst(item) && (
-                  <small>{tr("Approve the NID first")}</small>
-                )}
-              </Can>
-              <Can route="POST verification-requests/:id/decision">
-                <button
-                  onClick={() => setDecision({ item, status: "REJECTED" })}
-                >
-                  {tr("Reject")}
-                </button>
-              </Can>
-            </td>
-          </tr>
-        ))}
-      </DataTable>
-      {more}
-      {decision && (
-        <ReasonDialog
-          title={`${humanize(decision.status)} ${decision.item.kind} verification`}
-          confirmLabel={`Confirm ${humanize(decision.status)}`}
-          onClose={() => setDecision(null)}
-          onConfirm={async (reason) => {
-            await adminApi(
-              `verification-requests/${decision.item.id}/decision`,
-              json("POST", { status: decision.status, reason }),
-            );
-            setDecision(null);
-            await reload();
-          }}
+    <>
+      {decision.message}
+      {papers.error && (
+        <p className="done-note error" role="alert">
+          {papers.error}
+        </p>
+      )}
+      <State loading={loading} error={error}>
+        <Summary count={data.items.length} label="mentor applications" />
+        <DataTable
+          headers={["Person", "Teaches", "Experience", "Documents", "Decision"]}
+          empty={!data.items.length}
+        >
+          {data.items.map((item) => (
+            <tr key={item.id}>
+              <td>
+                <strong>{item.user.name}</strong>
+                <small>{formatDate(item.createdAt)}</small>
+              </td>
+              <td>
+                {(item.mentorApplication?.skills ?? [])
+                  .map(
+                    (skill) => `${skillName(skill)} (${humanize(skill.level)})`,
+                  )
+                  .join(", ")}
+              </td>
+              <td>
+                <strong>
+                  {formatNumber(item.mentorApplication?.yearsExperience ?? 0)}{" "}
+                  {tr("years")}
+                </strong>
+                <small>{item.mentorApplication?.bio}</small>
+              </td>
+              <td>
+                <div className="actions">
+                  <DocumentsButton
+                    item={item}
+                    onOpen={(next) => void papers.show(next)}
+                  />
+                </div>
+              </td>
+              <td>
+                <div className="actions">{decision.buttons(item)}</div>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+        {more}
+      </State>
+      {decision.dialog}
+      {papers.open && (
+        <Papers
+          item={papers.open.item}
+          documents={papers.open.documents}
+          onClose={papers.close}
+          buttons={decision.buttons(papers.open.item, papers.close)}
         />
       )}
-    </State>
+    </>
   );
 }
 type OpportunityItem = {
@@ -3475,10 +3276,9 @@ function Disputes() {
           <tr key={item.id}>
             <td>
               <strong>{item.job.title}</strong>
-              <small>{item.id}</small>
             </td>
             <td>
-              {item.reason_code}
+              {humanize(item.reason_code)}
               <small>{item.description}</small>
             </td>
             <td>{item.evidence.length}</td>
@@ -3571,8 +3371,10 @@ function DisputeDialog({
                 resolution: form.get("resolution"),
                 reason: form.get("reason"),
                 decision: form.get("decision"),
-                refundPoisha: Number(form.get("refundPoisha")),
-                releasePoisha: Number(form.get("releasePoisha")),
+                refundPoisha: Math.round(Number(form.get("refundTaka")) * 100),
+                releasePoisha: Math.round(
+                  Number(form.get("releaseTaka")) * 100,
+                ),
                 jobStatus: form.get("jobStatus"),
               }),
             );
@@ -3604,17 +3406,29 @@ function DisputeDialog({
         </label>
         {item.payment?.amountPoisha && (
           <p>
-            {tr("Amount to allocate:")} {item.payment.amountPoisha}{" "}
-            {tr("poisha")}
+            {tr("Amount to allocate:")}{" "}
+            <strong>{formatPoisha(item.payment.amountPoisha)}</strong>
           </p>
         )}
         <label>
-          {tr("Cash refund to record (poisha)")}
-          <input name="refundPoisha" type="number" min="0" defaultValue="0" />
+          {tr("Cash refund to record (BDT)")}
+          <input
+            name="refundTaka"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue="0"
+          />
         </label>
         <label>
-          {tr("Release to worker (poisha)")}
-          <input name="releasePoisha" type="number" min="0" defaultValue="0" />
+          {tr("Release to worker (BDT)")}
+          <input
+            name="releaseTaka"
+            type="number"
+            min="0"
+            step="0.01"
+            defaultValue="0"
+          />
         </label>
         <label>
           {tr("Final job status")}
@@ -3891,22 +3705,26 @@ function Notifications() {
     </>
   );
 }
+const ANALYTICS = [
+  ["newUsers", "New people"],
+  ["applications", "Applications"],
+  ["completedJobs", "Jobs finished"],
+  ["cancellations", "Jobs cancelled"],
+] as const;
 function Analytics() {
-  const { data, loading, error } =
-    useData<Record<string, string | number>>("analytics");
+  const { data, loading, error } = useData<Record<string, number>>("analytics");
   return (
     <State loading={loading} error={error}>
-      <div className="metric-grid">
-        {Object.entries(data ?? {})
-          .filter(([, value]) => typeof value === "number")
-          .map(([key, value]) => (
+      <Section title="The last 7 days" note="Counted from today backwards">
+        <div className="metric-grid">
+          {ANALYTICS.map(([key, name]) => (
             <article key={key}>
-              <span>{humanize(key)}</span>
-              <strong>{formatNumber(Number(value))}</strong>
+              <span>{tr(name)}</span>
+              <strong>{formatNumber(data?.[key] ?? 0)}</strong>
             </article>
           ))}
-      </div>
-      <p className="muted">{data?.note}</p>
+        </div>
+      </Section>
     </State>
   );
 }

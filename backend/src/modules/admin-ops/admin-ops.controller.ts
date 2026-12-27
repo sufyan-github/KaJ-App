@@ -22,6 +22,7 @@ import {
   AdminActor,
   AdminRequestContext,
 } from "../admin-auth/admin-auth.types";
+import { AdminInboxService } from "./admin-inbox.service";
 import { AdminOpsService } from "./admin-ops.service";
 import {
   ApplicationActionDto,
@@ -61,7 +62,18 @@ const OPS_ROLES = [
 @Controller("admin")
 @UseGuards(AdminSessionGuard)
 export class AdminOpsController {
-  constructor(private readonly ops: AdminOpsService) {}
+  constructor(
+    private readonly ops: AdminOpsService,
+    private readonly inboxes: AdminInboxService,
+  ) {}
+
+  /** What waits for a decision and what came in lately, for this role. */
+  @Get("inbox")
+  @Policy(Policies.public())
+  @AdminRoles(...OPS_ROLES)
+  inbox(@CurrentAdmin() actor: AdminActor) {
+    return this.inboxes.inbox(actor);
+  }
 
   @Get("dashboard")
   @Policy(Policies.public())

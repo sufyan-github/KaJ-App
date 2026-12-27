@@ -238,6 +238,9 @@ export function friendlyAdminError(error: unknown): string {
   if (error instanceof UserFacingError) return tr(error.message);
   const message = error instanceof Error ? error.message : String(error);
   if (activeLocale !== "bn") return message;
+  // What the server said, when it has words here, helps more than "failed".
+  const known = tr(message);
+  if (known !== message) return known;
   if (/unauthor|session|sign.?in/iu.test(message)) {
     return "সেশনের সময় শেষ হয়েছে। আবার নিরাপদভাবে সাইন ইন করুন।";
   }

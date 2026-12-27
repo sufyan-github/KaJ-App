@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -24,10 +25,12 @@ import {
 import {
   CreateSubscriptionPlanDto,
   SubscriptionQueryDto,
+  SubscriptionStatementDto,
   UpdateAccessRuleDto,
   UpdateSubscriptionDto,
   UpdateSubscriptionPlanDto,
 } from "./dto/subscriptions.dto";
+import { SubscriptionRevenueService } from "./subscription-revenue.service";
 import { SubscriptionsService } from "./subscriptions.service";
 
 const SUBSCRIPTION_ROLES = [AdminRole.ADMIN, AdminRole.FINANCE];
@@ -35,7 +38,40 @@ const SUBSCRIPTION_ROLES = [AdminRole.ADMIN, AdminRole.FINANCE];
 @Controller("admin/subscriptions")
 @UseGuards(AdminSessionGuard)
 export class SubscriptionsAdminController {
-  constructor(private readonly subscriptions: SubscriptionsService) {}
+  constructor(
+    private readonly subscriptions: SubscriptionsService,
+    private readonly revenue: SubscriptionRevenueService,
+  ) {}
+
+  /** What subscriptions bring in: KAAJ's own count beside the operator's. */
+  @Get("revenue")
+  @Policy(Policies.public())
+  @AdminRoles(...SUBSCRIPTION_ROLES)
+  revenueSummary() {
+    return this.revenue.summary();
+  }
+
+  @Post("statements")
+  @Policy(Policies.public())
+  @AdminRoles(...SUBSCRIPTION_ROLES)
+  addStatement(
+    @Body() body: SubscriptionStatementDto,
+    @CurrentAdmin() actor: AdminActor,
+    @Req() request: Request,
+  ) {
+    return this.revenue.addStatement(body, actor, context(request));
+  }
+
+  @Delete("statements/:id")
+  @Policy(Policies.public())
+  @AdminRoles(...SUBSCRIPTION_ROLES)
+  removeStatement(
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @CurrentAdmin() actor: AdminActor,
+    @Req() request: Request,
+  ) {
+    return this.revenue.removeStatement(id, actor, context(request));
+  }
 
   @Get("overview")
   @Policy(Policies.public())

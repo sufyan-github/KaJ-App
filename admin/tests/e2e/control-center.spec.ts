@@ -380,6 +380,10 @@ test("only applications to KAAJ team's posts can be approved", async ({
           id,
           isOfficial,
           status: "PENDING",
+          canReset: false,
+          createdAt: "2026-12-27T12:00:00.000Z",
+          message: null,
+          pricePoisha: "50000",
           job: { title: "Stall helper" },
           worker: { name },
         })),
@@ -389,18 +393,13 @@ test("only applications to KAAJ team's posts can be approved", async ({
   await go(page, "Daily work", "Applications");
   await expect(
     page.getByRole("row", { name: /Karim/ }).getByRole("button"),
-  ).toHaveText(["Unstick"]);
+  ).toHaveCount(0);
   await page
     .getByRole("row", { name: /Rahim/ })
     .getByRole("button", { name: "Approve" })
     .click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Required operational reason").fill(REASON);
-  await dialog.getByRole("button", { name: "Approve application" }).click();
-  await expect(dialog).toHaveCount(0);
-  expect(sent).toEqual([
-    { path: "applications/ours/approve", body: { reason: REASON } },
-  ]);
+  await expect(page.getByRole("status")).toContainText("Approved: Rahim");
+  expect(sent).toEqual([{ path: "applications/ours/approve", body: {} }]);
 });
 
 test("sign-in: a complete code is sent by itself, and a refusal is shown", async ({

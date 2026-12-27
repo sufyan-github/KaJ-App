@@ -647,6 +647,7 @@ model User {
   homemade_orders_placed            HomemadeOrder[]             @relation("HomemadeBuyer")
   homemade_orders_received          HomemadeOrder[]             @relation("HomemadeSeller")
   subscription_activity             SubscriptionActivity?
+  subscription_charge_days          SubscriptionChargeDay[]
   favorites                         Favorite[]                  @relation("FavoriteOwner")
   favorited_by                      Favorite[]                  @relation("FavoriteTarget")
   users_blocked                     UserBlock[]                 @relation("Blocker")
@@ -1916,6 +1917,34 @@ model Subscription {
 
 /// App use by one account, for the 7-day notice and the 30-day stop of the
 /// daily operator charge. No history: only the last time.
+/// One day the operator said a subscription was running. The operator never
+/// tells KAAJ what it charged, so the amount is that day's price.
+model SubscriptionChargeDay {
+  user_id       String   @db.Uuid
+  day           DateTime @db.Date
+  amount_poisha BigInt
+  created_at    DateTime @default(now())
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, day])
+  @@index([day])
+  @@map("subscription_charge_days")
+}
+
+/// What the operator's own report says it collected, typed in by staff.
+model SubscriptionStatement {
+  id            String   @id @default(dbgenerated("uuid_generate_v7()")) @db.Uuid
+  from_day      DateTime @db.Date
+  to_day        DateTime @db.Date
+  amount_poisha BigInt
+  note          String?
+  created_by    String   @db.Uuid
+  created_at    DateTime @default(now())
+
+  @@index([from_day])
+  @@map("subscription_statements")
+}
+
 model SubscriptionActivity {
   user_id           String    @id @db.Uuid
   last_open_at      DateTime

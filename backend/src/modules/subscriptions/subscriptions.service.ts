@@ -35,6 +35,7 @@ import {
   operatorUnsubscribeFailedError,
 } from "../../infra/bdapps/bdapps.errors";
 import { CarrierVerification } from "../../infra/sms/sms.port";
+import { dhakaDay } from "../../common/time/dhaka";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import {
   AdminActor,
@@ -360,6 +361,8 @@ export class SubscriptionsService {
           paid_at: activated ? now : null,
         },
       });
+      if (activated && this.operatorPort.managesRemoteBilling)
+        await this.recordChargeDay(transaction, userId, now);
       await transaction.auditLog.create({
         data: {
           actor_user_id: userId,
@@ -1040,6 +1043,7 @@ export class SubscriptionsService {
       });
       if (update.status === "REGISTERED") {
         await this.grantCarrierEntitlement(transaction, userId, update, now);
+        await this.recordChargeDay(transaction, userId, now);
       } else if (update.status === "UNREGISTERED") {
         await this.cancelActiveForCarrier(transaction, userId, update, now);
       }
@@ -1056,6 +1060,38 @@ export class SubscriptionsService {
       }
       await alsoInTransaction?.(transaction, now);
     });
+  }
+
+  /** Once per person and Bangladesh day, however often the status is asked. */
+  private async recordChargeDay(
+    transaction: PrismaTransaction,
+    userId: string,
+    now: Date,
+  ): Promise<void> {
+    const active = await transaction.subscription.findFirst({
+      where: { user_id: userId, status: SubscriptionStatus.ACTIVE },
+      select: { plan: { select: { price_poisha: true } } },
+      orderBy: { expires_at: "desc" },
+    });
+    if (!active) return;
+    await transaction.subscriptionChargeDay.createMany({
+      data: {
+        amount_poisha: active.plan.price_poisha,
+        day: new Date(dhakaDay(now)),
+        user_id: userId,
+      },
+      skipDuplicates: true,
+    });
+  }
+
+  /** Asks the operator about one account, for the daily count. */
+  async checkOperatorNow(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { phone_e164: true },
+    });
+    if (!user?.phone_e164) return false;
+    return !(await this.refreshOperatorStatus(userId, user.phone_e164));
   }
 
   private async grantCarrierEntitlement(

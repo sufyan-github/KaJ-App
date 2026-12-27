@@ -166,6 +166,9 @@ const RULES: Record<string, (value: unknown) => string[]> = {
       consentVersion: text,
       areaGeofenceRadiusM: optional(integer(100, 10_000)),
     }),
+  // 0: no target.
+  "subscription.target": (value) =>
+    object(value, { monthlyTaka: integer(0, 100_000_000) }),
   "homemade.payment": (value) =>
     object(value, {
       bkashNumber: (item) =>
