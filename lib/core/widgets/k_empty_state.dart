@@ -52,7 +52,10 @@ class KEmptyState extends StatelessWidget {
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: KSpacing.lg),
-            KPrimaryButton(label: actionLabel!, onPressed: onAction),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KSpacing.md),
+              child: KPrimaryButton(label: actionLabel!, onPressed: onAction),
+            ),
           ],
         ],
       ),

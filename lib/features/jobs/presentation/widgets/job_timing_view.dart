@@ -21,22 +21,47 @@ String? jobPrice(BuildContext context, JobSummary job) {
 /// "Finish by 5 January". Null for work with a slot.
 String? openWorkTiming(BuildContext context, JobSummary job) {
   final english = KaajLocalizations.isEnglish(context);
-  String count(int value) => KFormat.count(context, value);
   if (job.daysPerWeek case final days?) {
-    final hours = job.hoursPerDay;
-    final week = english
-        ? '${count(days)} ${days == 1 ? 'day' : 'days'} a week'
-        : 'সপ্তাহে ${count(days)} দিন';
-    if (hours == null) return week;
-    return english
-        ? '$week, ${count(hours)} ${hours == 1 ? 'hour' : 'hours'} a day'
-        : '$week, দিনে ${count(hours)} ঘণ্টা';
+    return _weekly(context, days, job.hoursPerDay);
   }
   if (job.dueAt case final due? when job.startsAt == null) {
     final day = KFormat.date(context, due.toLocal());
     return english ? 'Finish by $day' : '$day-এর মধ্যে';
   }
   return null;
+}
+
+/// When a booking is. Work without a slot has no clock time: part-time work
+/// says from which day and how much, project work by which day.
+String? bookingWhen(BuildContext context, AssignmentSummary item) {
+  final english = KaajLocalizations.isEnglish(context);
+  final start = item.startsAt;
+  if (item.daysPerWeek case final days?) {
+    final amount = _weekly(context, days, item.hoursPerDay);
+    if (start == null) return amount;
+    final from = KFormat.date(context, start);
+    return english ? 'From $from · $amount' : '$from থেকে · $amount';
+  }
+  if (item.dueAt case final due? when item.endsAt == null) {
+    final day = KFormat.date(context, due);
+    return english ? 'Finish by $day' : '$day-এর মধ্যে';
+  }
+  if (start == null) return null;
+  return item.endsAt == null
+      ? KFormat.date(context, start)
+      : KFormat.dateTime(context, start);
+}
+
+String _weekly(BuildContext context, int days, int? hours) {
+  final english = KaajLocalizations.isEnglish(context);
+  String count(int value) => KFormat.count(context, value);
+  final week = english
+      ? '${count(days)} ${days == 1 ? 'day' : 'days'} a week'
+      : 'সপ্তাহে ${count(days)} দিন';
+  if (hours == null) return week;
+  return english
+      ? '$week, ${count(hours)} ${hours == 1 ? 'hour' : 'hours'} a day'
+      : '$week, দিনে ${count(hours)} ঘণ্টা';
 }
 
 /// Online, project and student marks, so a person can tell at a glance.

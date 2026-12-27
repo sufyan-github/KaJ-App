@@ -447,6 +447,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           ),
                           const SizedBox(width: KSpacing.xs),
                           IconButton.filled(
+                            style: IconButton.styleFrom(
+                              foregroundColor: KColors.onPrimary,
+                            ),
                             tooltip: KaajLocalizations.text(context, 'পাঠান'),
                             onPressed: _send,
                             icon: const Icon(Icons.send_rounded),
@@ -574,6 +577,7 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     }
+    final ink = message.isMine ? KColors.onPrimary : KColors.textPrimary;
     return Align(
       alignment: message.isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
@@ -605,12 +609,13 @@ class _MessageBubble extends StatelessWidget {
                     height: 180,
                   ),
                 ),
-              if (message.body?.isNotEmpty == true) Text(message.body!),
+              if (message.body?.isNotEmpty == true)
+                Text(message.body!, style: TextStyle(color: ink)),
               if (message.safetyWarning) ...[
                 const SizedBox(height: KSpacing.xs),
-                const KLocalizedText(
+                KLocalizedText(
                   'পেমেন্ট KAAJ-এ রাখুন—তাহলে সহায়তা ও সুরক্ষা পাবেন।',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w600),
                 ),
               ],
               if (message.isMine && message.delivery != ChatDelivery.sent)
@@ -633,7 +638,7 @@ class _MessageBubble extends StatelessWidget {
                       ),
                     },
                     key: ValueKey('delivery-${message.delivery.name}'),
-                    style: const TextStyle(fontSize: 11),
+                    style: TextStyle(color: ink, fontSize: 11),
                   ),
                 ),
             ],

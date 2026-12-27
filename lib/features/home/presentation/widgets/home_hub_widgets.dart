@@ -16,6 +16,7 @@ import '../../../community/presentation/community_providers.dart';
 import '../../../explore/explore_screen.dart';
 import '../../../jobs/domain/job_models.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
+import '../../../jobs/presentation/widgets/job_timing_view.dart';
 import '../../../training/presentation/training_providers.dart';
 
 const _finishedAssignmentStatuses = {
@@ -394,7 +395,7 @@ class HomeComingUp extends ConsumerWidget {
           _ComingUpRow(
             icon: Icons.event_available_outlined,
             title: assignments.first.title,
-            when: assignments.first.startsAt!,
+            when: bookingWhen(context, assignments.first)!,
             onTap: () =>
                 context.push(AppRoutes.assignmentDetail(assignments.first.id)),
           ),
@@ -404,7 +405,7 @@ class HomeComingUp extends ConsumerWidget {
           _ComingUpRow(
             icon: Icons.groups_2_outlined,
             title: sessions.first.title,
-            when: sessions.first.startsAt!,
+            when: KFormat.dayAndTime(context, sessions.first.startsAt!),
             onTap: () =>
                 context.push(CommunityPaths.session(sessions.first.id)),
           ),
@@ -424,7 +425,7 @@ class _ComingUpRow extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final String title;
-  final DateTime when;
+  final String when;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -453,10 +454,7 @@ class _ComingUpRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
-                  Text(
-                    KFormat.dayAndTime(context, when),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  Text(when, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),

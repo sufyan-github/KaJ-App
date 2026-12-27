@@ -71,7 +71,11 @@ class _JobDetailBody extends ConsumerWidget {
           alignment: Alignment.centerLeft,
           child: Chip(
             visualDensity: VisualDensity.compact,
-            label: KLocalizedText(jobStatusLabel(job.status)),
+            label: KLocalizedText(
+              job.awaitingApproval
+                  ? 'অনুমোদনের অপেক্ষায়'
+                  : jobStatusLabel(job.status),
+            ),
           ),
         ),
         const SizedBox(height: KSpacing.sm),

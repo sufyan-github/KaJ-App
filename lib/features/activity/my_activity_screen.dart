@@ -77,7 +77,13 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   padding: const EdgeInsets.only(right: KSpacing.sm),
                   child: ChoiceChip(
                     key: ValueKey('activity-${section.name}'),
-                    avatar: Icon(icon, size: 18),
+                    avatar: Icon(
+                      icon,
+                      size: 18,
+                      color: _section == section
+                          ? KColors.onPrimary
+                          : KColors.primary,
+                    ),
                     label: KLocalizedText(label),
                     selected: _section == section,
                     onSelected: (_) => setState(() => _section = section),

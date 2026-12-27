@@ -13,6 +13,7 @@ import '../../../../core/widgets/k_localized_text.dart';
 import '../../../../core/widgets/k_section_title.dart';
 import '../../../../core/widgets/on_return.dart';
 import '../../../../core/widgets/photo_banner.dart';
+import '../../../../core/widgets/while_open.dart';
 import '../../../ai/presentation/ai_suggestions.dart';
 import '../../../billing/presentation/billing_providers.dart';
 import '../../../billing/presentation/charge_notice_card.dart';
@@ -108,133 +109,139 @@ class HomeScreen extends ConsumerWidget {
       bottomNavigationBar: _HomeNavigation(isWorker: isWorker),
       body: SafeArea(
         top: false,
-        child: OnReturn(
-          onReturn: () {
-            refreshMe(ref);
-            ref.invalidate(appNoticeProvider);
-          },
-          child: RefreshIndicator(
-            onRefresh: () async {
+        child: WhileOpen(
+          onTick: () => ref.invalidate(notificationsProvider),
+          child: OnReturn(
+            onReturn: () {
               refreshMe(ref);
               ref
                 ..invalidate(appNoticeProvider)
-                ..invalidate(notificationsProvider)
-                ..invalidate(subscriptionOverviewProvider)
-                ..invalidate(myProfileProvider)
-                ..invalidate(sessionsProvider('attending'))
-                ..invalidate(todayJobsProvider)
-                ..invalidate(homemadeNearbyProvider)
-                ..invalidate(homemadeShopProvider)
-                ..invalidate(pastWorkersProvider)
-                ..invalidate(diaryMonthProvider);
-              try {
-                ref.invalidate(assignmentsProvider);
-                await ref.read(assignmentsProvider.future);
-              } on Object {
-                // Each section shows its own state; nothing to add here.
-              }
+                ..invalidate(notificationsProvider);
             },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                KSpacing.md,
-                KSpacing.sm,
-                KSpacing.md,
-                KSpacing.xl,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 620),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const HomeNoticeCard(),
-                      const HomeChargeNotice(),
-                      HomeModeSwitch(role: me.role),
-                      const SizedBox(height: 12),
-                      if (isWorker) ...[
-                        const HomeEarnings(),
-                        const HomeComingUp(),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                refreshMe(ref);
+                ref
+                  ..invalidate(appNoticeProvider)
+                  ..invalidate(notificationsProvider)
+                  ..invalidate(subscriptionOverviewProvider)
+                  ..invalidate(myProfileProvider)
+                  ..invalidate(sessionsProvider('attending'))
+                  ..invalidate(todayJobsProvider)
+                  ..invalidate(homemadeNearbyProvider)
+                  ..invalidate(homemadeShopProvider)
+                  ..invalidate(pastWorkersProvider)
+                  ..invalidate(diaryMonthProvider);
+                try {
+                  ref.invalidate(assignmentsProvider);
+                  await ref.read(assignmentsProvider.future);
+                } on Object {
+                  // Each section shows its own state; nothing to add here.
+                }
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  KSpacing.md,
+                  KSpacing.sm,
+                  KSpacing.md,
+                  KSpacing.xl,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const HomeNoticeCard(),
+                        const HomeChargeNotice(),
+                        HomeModeSwitch(role: me.role),
                         const SizedBox(height: 12),
-                        HomeToday(nearYouRoute: nearYou),
-                        const SizedBox(height: 12),
-                        HomeSearchBar(
-                          label: 'কাজ অনুসন্ধান',
-                          onTap: () => context.push(AppRoutes.jobs),
-                        ),
-                        if (categories.isNotEmpty) ...[
-                          const SizedBox(height: KSpacing.lg),
-                          const KSectionTitle('কোন কাজ খুঁজছেন?'),
-                          const SizedBox(height: KSpacing.sm),
-                          CategoryGrid(
-                            categories: categories,
-                            onTap: (category) => context.push(
-                              AppRoutes.jobsForType(
-                                categoryId: category.id,
-                                categoryName: category.nameFor(language),
+                        if (isWorker) ...[
+                          const HomeEarnings(),
+                          const HomeComingUp(),
+                          const SizedBox(height: 12),
+                          HomeToday(nearYouRoute: nearYou),
+                          const SizedBox(height: 12),
+                          HomeSearchBar(
+                            label: 'কাজ অনুসন্ধান',
+                            // The list of all jobs, with a box to type in.
+                            onTap: () => context.push(AppRoutes.explore),
+                          ),
+                          if (categories.isNotEmpty) ...[
+                            const SizedBox(height: KSpacing.lg),
+                            const KSectionTitle('কোন কাজ খুঁজছেন?'),
+                            const SizedBox(height: KSpacing.sm),
+                            CategoryGrid(
+                              categories: categories,
+                              onTap: (category) => context.push(
+                                AppRoutes.jobsForType(
+                                  categoryId: category.id,
+                                  categoryName: category.nameFor(language),
+                                ),
                               ),
                             ),
+                          ],
+                          const HomeEarnFromHome(),
+                        ] else ...[
+                          HomeSearchBar(
+                            label: 'কী সেবা লাগবে?',
+                            onTap: () => context.push(AppRoutes.workers),
                           ),
-                        ],
-                        const HomeEarnFromHome(),
-                      ] else ...[
-                        HomeSearchBar(
-                          label: 'কী সেবা লাগবে?',
-                          onTap: () => context.push(AppRoutes.workers),
-                        ),
-                        const SizedBox(height: 14),
-                        PhotoBanner(
-                          title: 'কী কাজ করাতে চান?',
-                          action: 'কাজ পোস্ট করুন',
-                          onTap: () => context.push(AppRoutes.createJob),
-                        ),
-                        if (categories.isNotEmpty) ...[
-                          const SizedBox(height: KSpacing.lg),
-                          const KSectionTitle('যেসব সেবা আছে'),
-                          const SizedBox(height: KSpacing.sm),
-                          CategoryGrid(
-                            categories: categories,
-                            onTap: (category) => context.push(
-                              AppRoutes.createJobOf(category.id),
+                          const SizedBox(height: 14),
+                          PhotoBanner(
+                            title: 'কী কাজ করাতে চান?',
+                            action: 'কাজ পোস্ট করুন',
+                            onTap: () => context.push(AppRoutes.createJob),
+                          ),
+                          if (categories.isNotEmpty) ...[
+                            const SizedBox(height: KSpacing.lg),
+                            const KSectionTitle('যেসব সেবা আছে'),
+                            const SizedBox(height: KSpacing.sm),
+                            CategoryGrid(
+                              categories: categories,
+                              onTap: (category) => context.push(
+                                AppRoutes.createJobOf(category.id),
+                              ),
+                              onHomemade: ref.featureOn(AppFeature.homemade)
+                                  ? () => context.push(HomemadePaths.list)
+                                  : null,
                             ),
-                            onHomemade: ref.featureOn(AppFeature.homemade)
-                                ? () => context.push(HomemadePaths.list)
-                                : null,
-                          ),
+                          ],
+                          const HomeHomemade(),
+                          const HomeComingUp(),
+                          const HomeBookAgain(),
+                          const HomeWorkers(),
+                          const HomeOpenJobs(),
                         ],
-                        const HomeHomemade(),
-                        const HomeComingUp(),
-                        const HomeBookAgain(),
-                        const HomeWorkers(),
-                        const HomeOpenJobs(),
-                      ],
-                      const SizedBox(height: 12),
-                      HomeStatsRow(
-                        isWorker: isWorker,
-                        unreadNotifications: unreadNotifications,
-                      ),
-                      const SizedBox(height: 12),
-                      const HomePillarGrid(),
-                      if (isWorker) ...[
-                        const SizedBox(height: KSpacing.sm),
-                        const ProfileCompletenessCard(compact: true),
-                        // Hidden unless KAAJ AI is on.
-                        const AiSuggestionsCard(),
-                        if (ref.featureOn(AppFeature.learn)) ...[
+                        const SizedBox(height: 12),
+                        HomeStatsRow(
+                          isWorker: isWorker,
+                          unreadNotifications: unreadNotifications,
+                        ),
+                        const SizedBox(height: 12),
+                        const HomePillarGrid(),
+                        if (isWorker) ...[
                           const SizedBox(height: KSpacing.sm),
-                          const MyTrainingCard(),
-                        ],
-                      ] else
-                        // Hidden unless KAAJ AI is on.
-                        const AiSuggestionsCard(),
-                      const SizedBox(height: KSpacing.lg),
-                      KLocalizedText(
-                        'দ্রুত যান',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: KSpacing.sm),
-                      HomeShortcuts(isWorker: isWorker),
-                    ],
+                          const ProfileCompletenessCard(compact: true),
+                          // Hidden unless KAAJ AI is on.
+                          const AiSuggestionsCard(),
+                          if (ref.featureOn(AppFeature.learn)) ...[
+                            const SizedBox(height: KSpacing.sm),
+                            const MyTrainingCard(),
+                          ],
+                        ] else
+                          // Hidden unless KAAJ AI is on.
+                          const AiSuggestionsCard(),
+                        const SizedBox(height: KSpacing.lg),
+                        KLocalizedText(
+                          'দ্রুত যান',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: KSpacing.sm),
+                        HomeShortcuts(isWorker: isWorker),
+                      ],
+                    ),
                   ),
                 ),
               ),

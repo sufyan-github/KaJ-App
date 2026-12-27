@@ -37,6 +37,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _markingAll = false;
 
   @override
+  void initState() {
+    super.initState();
+    // What was loaded when the app opened may be hours old.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(notificationsProvider).hasValue) {
+        ref.invalidate(notificationsProvider);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final inbox = ref.watch(notificationsProvider);
     final hasUnread = inbox.maybeWhen(

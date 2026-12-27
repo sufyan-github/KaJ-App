@@ -300,9 +300,14 @@ ThemeData buildAppTheme() {
       selectedColor: KColors.primary,
       secondarySelectedColor: KColors.primary,
       disabledColor: KColors.border,
-      labelStyle: const TextStyle(
+      // Dark words on the dark green of a chosen chip cannot be read.
+      labelStyle: TextStyle(
         fontFamily: 'HindSiliguri',
-        color: KColors.textPrimary,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? KColors.onPrimary
+              : KColors.textPrimary,
+        ),
       ),
       secondaryLabelStyle: const TextStyle(
         fontFamily: 'HindSiliguri',

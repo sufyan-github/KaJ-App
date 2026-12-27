@@ -225,6 +225,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 8),
         content: const KLocalizedText('খাতা থেকে মুছেছে'),
         action: SnackBarAction(
           label: KaajLocalizations.text(context, 'ফিরিয়ে আনুন'),

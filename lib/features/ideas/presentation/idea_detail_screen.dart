@@ -721,6 +721,7 @@ Future<void> showIdeaInterestDialog(
   if (sent == null || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
+      persist: false,
       content: const KLocalizedText('আপনার আগ্রহ মালিকের কাছে পাঠানো হয়েছে।'),
       action: sent.id.isEmpty
           ? null

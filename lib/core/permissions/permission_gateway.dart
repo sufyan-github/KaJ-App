@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 enum KPermission { camera, location }
@@ -11,6 +12,9 @@ class PermissionGateway {
       _mapStatus(await _platformPermission(permission).status);
 
   Future<KPermissionStatus> request(KPermission permission) async {
+    // A browser asks by itself when the place or the photo is really taken;
+    // the plugin knows no "location when in use" there and only fails.
+    if (kIsWeb) return KPermissionStatus.granted;
     return _mapStatus(await _platformPermission(permission).request());
   }
 

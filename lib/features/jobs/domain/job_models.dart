@@ -237,6 +237,9 @@ class AssignmentSummary {
     this.canDispute,
     this.agreedPrice,
     this.isRepeatCustomer = false,
+    this.daysPerWeek,
+    this.hoursPerDay,
+    this.dueAt,
   });
 
   factory AssignmentSummary.fromJson(Map<String, dynamic> json) =>
@@ -264,7 +267,18 @@ class AssignmentSummary {
             : null,
         agreedPrice: Money.tryParse(json['agreedPricePoisha']),
         isRepeatCustomer: json['isRepeatCustomer'] == true,
+        daysPerWeek: (json['daysPerWeek'] as num?)?.toInt(),
+        hoursPerDay: (json['hoursPerDay'] as num?)?.toInt(),
+        dueAt: DateTime.tryParse(json['dueAt'] as String? ?? ''),
       );
+
+  /// Work without a slot: part-time (days and hours) or done by a day.
+  final int? daysPerWeek;
+  final int? hoursPerDay;
+  final DateTime? dueAt;
+
+  bool get isOpenWork =>
+      endsAt == null && (daysPerWeek != null || dueAt != null);
 
   /// From the server when it says whether a dispute can be opened; null on
   /// older servers, which fall back to the job-status rule.

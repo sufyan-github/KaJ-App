@@ -62,8 +62,8 @@ const generatedEnglishTranslations = <String, String>{
       "Never share this verification code with anyone",
   "আপনার নম্বর নিরাপদ থাকবে": "Your number will stay secure",
   "1.0.0 (ডেভেলপমেন্ট)": "1.0.0 (Development)",
-  "Firebase ও SMS সেবা সংযুক্ত হলে এই চ্যানেলগুলোর আলাদা নিয়ন্ত্রণ চালু হবে।":
-      "When Firebase and SMS services are connected, these channels will have separate controls.",
+  "ফোনের পর্দায় আর SMS-এ খবর পাঠানো শিগগির আসছে। এখন সব খবর অ্যাপের ঘণ্টায় পাবেন।":
+      "Alerts on your phone's screen and by SMS are coming soon. For now, all news is under the bell in the app.",
   "KAAJ অ্যাপ থেকে নির্বাচিত সময়ে সেবার বুকিং অনুরোধ।":
       "Service booking request at selected times from KAAJ app.",
   "KAAJ আপডেট": "KAAJ Update",
@@ -1484,4 +1484,11 @@ const generatedEnglishTranslations = <String, String>{
   "বিপদের ঝুঁকি": "Hazard",
   "পাঠ শেষ": "Done",
   "পাঠ বন্ধ": "Locked",
+  "লোকেশন অনুমতি দিন, অথবা নিচের তালিকা থেকে এলাকা বেছে নিন।":
+      "Allow location, or choose your area from the list below.",
+  "আপনার কাছে KAAJ-এর কোনো এলাকা পাইনি। তালিকা থেকে বেছে নিন।":
+      "No KAAJ area is near you. Choose one from the list.",
+  "লোকেশন পাওয়া যায়নি। নিচের তালিকা থেকে এলাকা বেছে নিন।":
+      "Your location could not be found. Choose your area from the list below.",
+  "অনুমোদনের অপেক্ষায়": "Waiting for approval",
 };

@@ -90,19 +90,23 @@ Future<void> showSentWithIdentityHint(
   final action = KaajLocalizations.text(context, 'NID দিন');
   final eligibility = known ?? await _eligibility(ref);
   final hint = eligibility?.identityStatus == 'NOT_SUBMITTED';
-  messenger.showSnackBar(
-    SnackBar(
-      duration: Duration(seconds: hint ? 8 : 4),
-      content: KLocalizedText(hint ? sentAndHint : sent),
-      action: hint
-          ? SnackBarAction(
-              label: action,
-              onPressed: () =>
-                  router.push(AppRoutes.verificationCapture('IDENTITY')),
-            )
-          : null,
-    ),
-  );
+  // Said once and gone: it must not cover the next screen or its answers.
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        persist: false,
+        duration: Duration(seconds: hint ? 8 : 4),
+        content: KLocalizedText(hint ? sentAndHint : sent),
+        action: hint
+            ? SnackBarAction(
+                label: action,
+                onPressed: () =>
+                    router.push(AppRoutes.verificationCapture('IDENTITY')),
+              )
+            : null,
+      ),
+    );
 }
 
 class _IdentityDialog extends StatelessWidget {

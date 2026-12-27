@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/errors/failure_copy.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/permissions/permission_gateway.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/routing/leave_screen.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -17,6 +18,7 @@ import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../catalog/presentation/widgets/area_picker.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
+import '../../../trust_safety/presentation/trust_safety_providers.dart';
 import '../../domain/availability_schedule.dart';
 import '../../domain/onboarding_state.dart';
 import '../../domain/worker_skill_input.dart';
@@ -151,6 +153,7 @@ class _LocationSelectionScreenState
   late String? _selected = ref.read(onboardingControllerProvider).locationId;
   String? _selectedName;
   bool _saving = false;
+  bool _locating = false;
 
   Future<void> _pick(ServiceLocation place) async {
     final language = Localizations.localeOf(context).languageCode;
@@ -161,6 +164,42 @@ class _LocationSelectionScreenState
     await ref
         .read(onboardingControllerProvider.notifier)
         .stageLocation(place.id);
+  }
+
+  /// Finds the area nearest to where the phone is. The place itself is used
+  /// here and forgotten: only the chosen area is kept.
+  Future<void> _useCurrentPlace() async {
+    setState(() => _locating = true);
+    try {
+      final permission = await const PermissionGateway().request(
+        KPermission.location,
+      );
+      if (permission != KPermissionStatus.granted) {
+        _say('লোকেশন অনুমতি দিন, অথবা নিচের তালিকা থেকে এলাকা বেছে নিন।');
+        return;
+      }
+      final here = await ref.read(locationGatewayProvider).current();
+      final areas = await ref
+          .read(catalogRepositoryProvider)
+          .getLocations(type: ServiceLocationType.area);
+      final near = nearestArea(areas, here.latitude, here.longitude);
+      if (near == null) {
+        _say('আপনার কাছে KAAJ-এর কোনো এলাকা পাইনি। তালিকা থেকে বেছে নিন।');
+        return;
+      }
+      if (mounted) await _pick(near);
+    } on Object {
+      _say('লোকেশন পাওয়া যায়নি। নিচের তালিকা থেকে এলাকা বেছে নিন।');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: KLocalizedText(message)));
   }
 
   Future<void> _submit() async {
@@ -194,16 +233,13 @@ class _LocationSelectionScreenState
         children: [
           const SizedBox(height: KSpacing.sm),
           OutlinedButton.icon(
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (context) => const Padding(
-                padding: EdgeInsets.all(KSpacing.lg),
-                child: KLocalizedText(
-                  'আপনার অনুমতি পেলে শুধু কাছের কাজ দেখাতে বর্তমান অবস্থান ব্যবহার করব। সঠিক ঠিকানা প্রকাশ করা হবে না।',
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.my_location),
+            onPressed: _locating ? null : _useCurrentPlace,
+            icon: _locating
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
             label: const KLocalizedText('আমার বর্তমান অবস্থান ব্যবহার করুন'),
           ),
           const SizedBox(height: KSpacing.md),

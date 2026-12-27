@@ -29,7 +29,8 @@ class HomeTitle extends ConsumerWidget {
       >= 4 && < 12 => 'শুভ সকাল',
       >= 12 && < 16 => 'শুভ দুপুর',
       >= 16 && < 18 => 'শুভ বিকেল',
-      _ => 'শুভ সন্ধ্যা',
+      >= 18 && < 20 => 'শুভ সন্ধ্যা',
+      _ => 'শুভ রাত্রি',
     });
     final first = name.trim().split(RegExp(r'\s+')).first;
     final style = Theme.of(context).textTheme;

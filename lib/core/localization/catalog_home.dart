@@ -42,6 +42,7 @@ const homeTranslations = <String, String>{
   "শুভ দুপুর": "Good afternoon",
   "শুভ বিকেল": "Good afternoon",
   "শুভ সন্ধ্যা": "Good evening",
+  "শুভ রাত্রি": "Good evening",
   "আপনার কাছে": "Near you",
   "আজ কাছে কাজ নেই": "No work nearby today",
   "কাছের কাজ দেখতে এলাকা দিন": "Set your area to see nearby work",

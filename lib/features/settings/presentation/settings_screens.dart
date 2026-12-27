@@ -566,7 +566,7 @@ class _NotificationPreferencesScreenState
             leading: Icon(Icons.sms_outlined),
             title: KLocalizedText('Push ও SMS'),
             subtitle: KLocalizedText(
-              'Firebase ও SMS সেবা সংযুক্ত হলে এই চ্যানেলগুলোর আলাদা নিয়ন্ত্রণ চালু হবে।',
+              'ফোনের পর্দায় আর SMS-এ খবর পাঠানো শিগগির আসছে। এখন সব খবর অ্যাপের ঘণ্টায় পাবেন।',
             ),
           ),
         ),

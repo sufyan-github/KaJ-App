@@ -42,6 +42,7 @@ import '../../domain/open_work.dart';
 import '../controllers/jobs_providers.dart';
 import '../widgets/applicant_card.dart';
 import '../widgets/apply_flow.dart';
+import '../widgets/job_timing_view.dart';
 import '../widgets/opportunity_listing.dart';
 import '../widgets/review_dialog.dart';
 
@@ -336,19 +337,28 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 final loaded = showOpenJobs
                     ? _more.merge(firstPage)
                     : firstPage;
+                // Until the server has answered these very words, what is on
+                // the screen is narrowed here. Its answer stands as it is: it
+                // also knows skills, which filtering again would throw away.
+                final answered =
+                    showOpenJobs &&
+                    _serverQuery != null &&
+                    _serverQuery == _searchable(widget.searchQuery);
                 final items = loaded
                     .where(
-                      (job) => matchesSearch(widget.searchQuery, [
-                        job.title,
-                        job.description,
-                        job.categoryName,
-                        job.categoryNameEn,
-                        job.locationName,
-                        job.locationNameEn,
-                      ]),
+                      (job) =>
+                          answered ||
+                          matchesSearch(widget.searchQuery, [
+                            job.title,
+                            job.description,
+                            job.categoryName,
+                            job.categoryNameEn,
+                            job.locationName,
+                            job.locationNameEn,
+                          ]),
                     )
                     .toList(growable: false);
-                if (items.isEmpty && loaded.isNotEmpty) {
+                if (items.isEmpty && (loaded.isNotEmpty || answered)) {
                   return const NoSearchMatches();
                 }
                 final hasMore = showOpenJobs && _more.hasMore;
@@ -1112,12 +1122,14 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       ref.invalidate(myJobsProvider);
       if (mounted) {
         if (posted.awaitingApproval) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              duration: Duration(seconds: 8),
-              content: KLocalizedText(_awaitingApprovalText),
-            ),
-          );
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                duration: Duration(seconds: 8),
+                content: KLocalizedText(_awaitingApprovalText),
+              ),
+            );
         } else {
           unawaited(
             showSentWithIdentityHint(
@@ -1137,41 +1149,47 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       // publish it right here or later from My jobs.
       ref.invalidate(myJobsProvider);
       if (mounted && failure.needsIdentity) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            duration: const Duration(seconds: 10),
-            content: const KLocalizedText(
-              'কাজটি খসড়া হিসেবে রাখা আছে। এই ধরনের কাজ পোস্ট করতে আগে পরিচয় যাচাই লাগবে।',
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 10),
+              content: const KLocalizedText(
+                'কাজটি খসড়া হিসেবে রাখা আছে। এই ধরনের কাজ পোস্ট করতে আগে পরিচয় যাচাই লাগবে।',
+              ),
+              action: SnackBarAction(
+                label: KaajLocalizations.text(context, 'যাচাই করুন'),
+                onPressed: () => context.push(AppRoutes.verification),
+              ),
             ),
-            action: SnackBarAction(
-              label: KaajLocalizations.text(context, 'যাচাই করুন'),
-              onPressed: () => context.push(AppRoutes.verification),
-            ),
-          ),
-        );
+          );
       } else if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
-        messenger.showSnackBar(
-          SnackBar(
-            duration: const Duration(seconds: 10),
-            content: const KLocalizedText(
-              'কাজটি খসড়া হিসেবে সংরক্ষিত হয়েছে, কিন্তু প্রকাশ করা যায়নি। "আমার কাজ" থেকে আবার প্রকাশ করুন।',
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              persist: false,
+              duration: const Duration(seconds: 10),
+              content: const KLocalizedText(
+                'কাজটি খসড়া হিসেবে সংরক্ষিত হয়েছে, কিন্তু প্রকাশ করা যায়নি। "আমার কাজ" থেকে আবার প্রকাশ করুন।',
+              ),
+              action: SnackBarAction(
+                label: KaajLocalizations.text(context, 'এখনই প্রকাশ করুন'),
+                onPressed: () async {
+                  final published = await publishDraftJob(
+                    context,
+                    ref,
+                    failure.draftId,
+                  );
+                  if (published != null && mounted) {
+                    context.leaveScreen(AppRoutes.activity);
+                  }
+                },
+              ),
             ),
-            action: SnackBarAction(
-              label: KaajLocalizations.text(context, 'এখনই প্রকাশ করুন'),
-              onPressed: () async {
-                final published = await publishDraftJob(
-                  context,
-                  ref,
-                  failure.draftId,
-                );
-                if (published != null && mounted) {
-                  context.leaveScreen(AppRoutes.activity);
-                }
-              },
-            ),
-          ),
-        );
+          );
       }
     } on Object catch (error) {
       if (mounted) {
@@ -1704,8 +1722,8 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (item.startsAt != null)
-                                Text(KFormat.dateTime(context, item.startsAt!)),
+                              if (bookingWhen(context, item) case final timing?)
+                                Text(timing),
                               if (item.isRepeatCustomer)
                                 const _RepeatCustomer(text: 'আগের গ্রাহক'),
                               KLocalizedText(_statusBn(item.displayStatus)),
@@ -1802,12 +1820,13 @@ class _AssignmentDetailBody extends ConsumerWidget {
         if (item.isRepeatCustomer) ...[
           const SizedBox(height: KSpacing.md),
           const _RepeatCustomer(text: 'আগের গ্রাহক আপনাকে আবার চান'),
-          if (item.agreedPrice case final price?)
-            Text(
-              KFormat.money(context, price),
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
         ],
+        // Nobody should say yes to work without seeing what it pays.
+        if (item.agreedPrice case final price?)
+          Text(
+            '${KFormat.money(context, price)}${item.daysPerWeek == null ? '' : ' ${KaajLocalizations.text(context, '/মাস')}'}',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         const SizedBox(height: KSpacing.md),
         Text(detail.description),
         if (ref.featureOn(AppFeature.chat) &&
@@ -1821,22 +1840,26 @@ class _AssignmentDetailBody extends ConsumerWidget {
             label: const KLocalizedText('কাজ নিয়ে বার্তা দিন'),
           ),
         ],
-        if (item.startsAt != null) ...[
+        if (bookingWhen(context, item) case final timing?) ...[
           const SizedBox(height: KSpacing.md),
           Card(
             child: ListTile(
               leading: const Icon(Icons.event_available),
-              title: KLocalizedText(KFormat.dateTime(context, item.startsAt!)),
-              subtitle: KLocalizedText(
-                'শেষ ${item.endsAt == null ? '' : KFormat.time(context, item.endsAt!)} · চুক্তি v${detail.contractVersion ?? '-'}',
-              ),
+              title: Text(timing),
+              subtitle: item.endsAt == null
+                  ? null
+                  : KLocalizedText(
+                      'শেষ ${KFormat.time(context, item.endsAt!)}',
+                    ),
             ),
           ),
         ],
         // With check-in off the server takes none: work is then finished with
         // the button below. A visit already checked in can still be seen.
         if (item.jobStatus == 'CHECKED_IN' ||
-            (ref.featureOn(AppFeature.checkin) &&
+            // Weekly work goes on after today's visit: checking out would end it.
+            (!item.isOpenWork &&
+                ref.featureOn(AppFeature.checkin) &&
                 (item.status == 'CONFIRMED' ||
                     {'UPCOMING', 'IN_PROGRESS'}.contains(item.jobStatus)))) ...[
           const SizedBox(height: KSpacing.sm),
@@ -1930,7 +1953,10 @@ class _AssignmentDetailBody extends ConsumerWidget {
         // that is unknown both ways stay, and the server decides.
         if (item.isWorker &&
             item.jobStatus == 'IN_PROGRESS' &&
-            !ref.watch(featureSwitchesProvider).isSaidOn(AppFeature.checkin))
+            (item.isOpenWork ||
+                !ref
+                    .watch(featureSwitchesProvider)
+                    .isSaidOn(AppFeature.checkin)))
           KPrimaryButton(
             label: 'কাজ শেষ—গ্রাহকের কাছে পাঠান',
             onPressed: () => _run(
@@ -2551,7 +2577,7 @@ class _DateTimeRow extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.calendar_today),
         title: const KLocalizedText('কাজের দিন'),
-        subtitle: KLocalizedText('${date.day}/${date.month}/${date.year}'),
+        subtitle: Text(KFormat.date(context, date)),
         onTap: onDate,
       ),
       Row(
@@ -2678,6 +2704,8 @@ void showMissingAreaMessage(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 8),
         content: KLocalizedText(message),
         action: SnackBarAction(
           label: KaajLocalizations.text(context, 'প্রোফাইল সম্পাদনা'),

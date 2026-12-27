@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
@@ -371,7 +372,7 @@ class PublicWorkerProfileScreen extends ConsumerWidget {
               ),
             const SizedBox(height: KSpacing.sm),
             KLocalizedText(
-              '${value.completedJobsCount}টি কাজ · রেটিং ${value.ratingAverage} (${value.ratingCount})',
+              '${KFormat.count(context, value.completedJobsCount)}টি কাজ · রেটিং ${KFormat.count(context, double.tryParse(value.ratingAverage) ?? 0)} (${KFormat.count(context, value.ratingCount)})',
               textAlign: TextAlign.center,
             ),
             if (value.badges.isNotEmpty) ...[

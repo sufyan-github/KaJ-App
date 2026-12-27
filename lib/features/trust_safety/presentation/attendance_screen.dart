@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/formatting/kaaj_format.dart';
 import '../../../core/localization/kaaj_localizations.dart';
 import '../../../core/permissions/permission_gateway.dart';
 import '../../../core/theme/app_theme.dart';
@@ -137,7 +138,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
               leading: const Icon(Icons.task_alt, color: KColors.success),
               title: const KLocalizedText('উপস্থিতি সম্পন্ন'),
               subtitle: KLocalizedText(
-                'সার্ভার নির্ধারিত কাজের সময়: ${state.minutesWorked ?? 0} মিনিট',
+                'সার্ভার নির্ধারিত কাজের সময়: ${KFormat.count(context, state.minutesWorked ?? 0)} মিনিট',
               ),
             ),
           ),
@@ -399,7 +400,7 @@ class _StatusCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   KLocalizedText(
-                    'অনুমোদিত দূরত্ব ${state.geofenceRadiusM} মিটার${state.checkinDistanceM == null ? '' : ' · চেক-ইন ${state.checkinDistanceM} মিটার দূরে'}',
+                    'অনুমোদিত দূরত্ব ${KFormat.count(context, state.geofenceRadiusM)} মিটার${state.checkinDistanceM == null ? '' : ' · চেক-ইন ${KFormat.count(context, state.checkinDistanceM!)} মিটার দূরে'}',
                   ),
                 ],
               ),
@@ -441,7 +442,7 @@ class _ElapsedTimerState extends State<_ElapsedTimer> {
     return Semantics(
       liveRegion: true,
       child: KLocalizedText(
-        'চলমান সময় ${duration.inHours} ঘণ্টা ${duration.inMinutes.remainder(60)} মিনিট',
+        'চলমান সময় ${KFormat.count(context, duration.inHours)} ঘণ্টা ${KFormat.count(context, duration.inMinutes.remainder(60))} মিনিট',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.titleMedium,
       ),

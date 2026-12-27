@@ -57,7 +57,8 @@ class CatalogRepositoryImpl implements CatalogRepository {
     try {
       final key = 'locations:${parentId ?? 'root'}:${type?.name ?? 'all'}';
       final cached = await _cache?.read(key);
-      if (cached != null) {
+      // An empty list may only mean the server did not know yet: ask again.
+      if (cached != null && cached.isNotEmpty) {
         return cached.map(_locationFromJson).toList(growable: false);
       }
       final data = await _remote.getLocations(
