@@ -13,14 +13,6 @@ export const ideaErrors = {
       message: "Idea not found.",
       messageKey: "error.not_found",
     }),
-  identityRequired: () =>
-    new ConflictException({
-      code: "IDENTITY_REQUIRED",
-      message:
-        "Verify your identity (NID and selfie) before making an idea public.",
-      messageKey: "error.idea.identity_required",
-      field: "visibility",
-    }),
   limitReached: () =>
     new ConflictException({
       code: "IDEA_LIMIT_REACHED",

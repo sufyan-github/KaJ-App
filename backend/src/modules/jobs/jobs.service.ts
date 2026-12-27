@@ -669,6 +669,7 @@ export class JobsService {
       workerUserId,
       job.poster_user_id,
       job.category_id,
+      "applying",
     );
     let window: { startsAt: Date; endsAt: Date } | null = null;
     if (!isOpenWork(job)) {
@@ -1147,6 +1148,7 @@ export class JobsService {
     if (await this.blocks.between(posterUserId, application.worker_user_id)) {
       throw hiringUnavailable();
     }
+    await this.assertBothVerified(posterUserId, application.worker_user_id);
     const openWork = isOpenWork(application.job);
     const agreedStartsAt = openWork
       ? openWorkStart(application.job, this.now())
@@ -1250,6 +1252,7 @@ export class JobsService {
       input.categoryId,
       "booking",
     );
+    await this.assertBothVerified(posterUserId, workerUserId);
     const window = requiredWindow(input.startsAt, input.endsAt);
     this.assertFutureSlot(window.startsAt);
     const result = await this.availability.evaluate(workerUserId, window, 1);
@@ -1778,15 +1781,16 @@ export class JobsService {
 
   /**
    * One eligibility check for applying, being booked and confirming a booking:
-   * an active, identity-verified worker account, not blocked by or blocking
-   * the poster, meeting the category's safety rules.
+   * an active worker account, not blocked by or blocking the poster, meeting
+   * the category's safety rules. The identity must be approved too, except
+   * to apply: that is open while the NID is checked.
    */
   private async assertWorkerEligible(
     workerUserId: string,
     posterUserId: string,
     categoryId: string,
     // W15: who is told: the worker themself, or a client booking them.
-    asker: "worker" | "booking" = "worker",
+    asker: "applying" | "worker" | "booking" = "worker",
   ) {
     const [worker, category, block] = await Promise.all([
       this.prisma.user.findFirst({
@@ -1809,7 +1813,7 @@ export class JobsService {
     if (
       worker.status !== UserStatus.ACTIVE ||
       worker.reverification_required ||
-      !hasTrust(trustLevel, TrustLevel.IDENTITY)
+      (asker !== "applying" && !hasTrust(trustLevel, TrustLevel.IDENTITY))
     ) {
       throw asker === "booking" ? workerNotVerified() : identityRequired();
     }
@@ -1826,9 +1830,32 @@ export class JobsService {
           category,
           { birthYear: worker.profile?.birth_year ?? null, trustLevel },
           this.now(),
-        )
+        ).filter((gap) => asker !== "applying" || gap.type !== "IDENTITY")
       : [];
     if (gaps.length > 0) throw categoryPolicyUnmet(gaps);
+  }
+
+  /**
+   * Nobody is hired, and nobody hires, before KAAJ has checked their NID.
+   * Asked when a client picks a worker, so that the worker's time to confirm
+   * does not run out while the check is still going on.
+   */
+  private async assertBothVerified(posterUserId: string, workerUserId: string) {
+    const profiles = await this.prisma.profile.findMany({
+      where: {
+        user_id: { in: [posterUserId, workerUserId] },
+        user: { reverification_required: false },
+      },
+      select: { user_id: true, trust_level: true },
+    });
+    const verified = (userId: string) =>
+      profiles.some(
+        (profile) =>
+          profile.user_id === userId &&
+          hasTrust(profile.trust_level, TrustLevel.IDENTITY),
+      );
+    if (!verified(posterUserId)) throw identityRequired();
+    if (!verified(workerUserId)) throw workerNotVerified();
   }
 
   private async assertPosterEligible(posterUserId: string, categoryId: string) {
@@ -2239,8 +2266,7 @@ function identityRequired() {
       code: "IDENTITY_REQUIRED",
       details: [],
       field: null,
-      message:
-        "Verify your identity (NID and selfie) before applying for or confirming work.",
+      message: "Verify your identity (NID and selfie) before confirming work.",
       messageKey: "error.jobs.identity_required",
       retryable: false,
     },
@@ -2253,7 +2279,7 @@ function workerNotVerified() {
   return new ConflictException({
     code: "WORKER_NOT_VERIFIED",
     message:
-      "This worker hasn't verified their identity yet, so they can't be booked.",
+      "This worker's identity isn't verified yet, so they can't be hired yet.",
     messageKey: "error.jobs.worker_not_verified",
   });
 }

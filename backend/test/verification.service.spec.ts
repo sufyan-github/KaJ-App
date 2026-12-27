@@ -31,7 +31,8 @@ describe("VerificationService application eligibility", () => {
     const result = await service.applicationEligibility("worker-id");
 
     expect(result).toMatchObject({
-      canApply: false,
+      canApply: true,
+      canConfirm: false,
       identityStatus: VerificationStatus.PENDING,
       requirements: {
         phone: { required: true, verified: true },
@@ -43,7 +44,7 @@ describe("VerificationService application eligibility", () => {
     });
   });
 
-  it("allows applying after approved identity trust", async () => {
+  it("allows confirming after approved identity trust", async () => {
     const prisma = {
       user: {
         findFirst: jest.fn().mockResolvedValue({
@@ -60,6 +61,7 @@ describe("VerificationService application eligibility", () => {
     const result = await service.applicationEligibility("worker-id");
 
     expect(result.canApply).toBe(true);
+    expect(result.canConfirm).toBe(true);
     expect(result.identityStatus).toBe(VerificationStatus.APPROVED);
     expect(result.requirements.nid.verified).toBe(true);
     expect(result.requirements.selfie.verified).toBe(true);

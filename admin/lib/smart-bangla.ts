@@ -809,4 +809,5 @@ export const smartBangla: Record<string, string> = {
   Marketplace: "মার্কেটপ্লেস",
   Slug: "স্লাগ (ইংরেজি কোড)",
   Shared: "শেয়ার করা",
+  "Approve the NID first": "আগে NID অ্যাপ্রুভ করুন",
 };

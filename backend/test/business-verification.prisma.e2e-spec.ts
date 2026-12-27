@@ -118,7 +118,7 @@ databaseDescribe(
       });
     });
 
-    it("needs identity verification, not skill verification", async () => {
+    it("takes the trade licence before the owner's NID is checked", async () => {
       const phoneOnly = await api.actor([RoleMode.BUSINESS], {
         trust: TrustLevel.PHONE,
       });
@@ -131,7 +131,7 @@ databaseDescribe(
           })
           .expect(201)
       ).body.data.id;
-      await submit(phoneOnly, 409, id);
+      await submit(phoneOnly, 201, id);
     });
 
     it("lets only an owner submit, and refuses the generic route", async () => {

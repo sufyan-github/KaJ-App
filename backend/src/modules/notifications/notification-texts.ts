@@ -448,6 +448,24 @@ export const TEXT_BY_KEY: Record<string, Texts> = {
     bn: (p) => `${named(p, "bn")} আবার সবাই দেখতে পাচ্ছেন।`,
     en: (p) => `${named(p, "en")} is visible again.`,
   },
+  "verification.submitted.title": {
+    bn: () => "যাচাইয়ের অনুরোধ জমা হয়েছে",
+    en: () => "Verification submitted",
+  },
+  "verification.submitted.identity.body": {
+    bn: () =>
+      "আপনার NID ও সেলফি যাচাই চলছে। ফল এখানেই জানাব। ততক্ষণ অ্যাপ ব্যবহার করুন, আবেদনও করুন; শুধু কাজ কনফার্ম যাচাইয়ের পর।",
+    en: () =>
+      "We are checking your NID and selfie and will tell you here. Keep using the app and applying; only confirming work waits for it.",
+  },
+  "verification.submitted.body": {
+    bn: () => "আপনার কাগজ দেখা হচ্ছে। ফল এখানেই জানাব।",
+    en: () => "We are checking your documents and will tell you here.",
+  },
+  "verification.approved.identity.body": {
+    bn: () => "আপনার পরিচয় যাচাই হয়েছে। এখন কাজ কনফার্ম করতে পারবেন।",
+    en: () => "Your identity is verified. You can confirm work now.",
+  },
   "verification.approved.title": {
     bn: () => "যাচাই সম্পন্ন",
     en: () => "Verification approved",

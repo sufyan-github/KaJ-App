@@ -92,14 +92,13 @@ databaseDescribe("mentor capability (real HTTP)", () => {
     await api?.close();
   });
 
-  it("refuses a phone-only account and a direct MENTOR verification", async () => {
+  it("takes an application before the NID is checked, not a direct MENTOR verification", async () => {
     const unverified = await api.actor([RoleMode.WORKER], {
       trust: TrustLevel.PHONE,
     });
-    const refused = await api
+    await api
       .post("me/mentor/application", unverified, await application(unverified))
-      .expect(409);
-    expect(refused.body.error.code).toBe("IDENTITY_REQUIRED");
+      .expect(201);
 
     const verified = await api.actor([RoleMode.WORKER]);
     const direct = await api

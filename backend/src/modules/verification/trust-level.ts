@@ -35,11 +35,23 @@ export function hasTrust(current: TrustLevel, required: TrustLevel): boolean {
   return levels.indexOf(current) >= levels.indexOf(required);
 }
 
+/** What a person needs to send a request: everything can be sent at once. */
 export function prerequisiteFor(kind: VerificationKind): TrustLevel {
-  // P2.6: a business owner proves who they are, not a trade skill.
-  if (kind === VerificationKind.BUSINESS) return TrustLevel.IDENTITY;
-  if (kind === VerificationKind.SKILL) return TrustLevel.IDENTITY;
-  if (kind === VerificationKind.MENTOR) return TrustLevel.IDENTITY;
-  if (kind === VerificationKind.IDENTITY) return TrustLevel.PHONE;
-  return TrustLevel.NONE;
+  return kind === VerificationKind.PHONE ? TrustLevel.NONE : TrustLevel.PHONE;
+}
+
+/**
+ * A skill, mentor or business request may wait beside the identity request,
+ * but is approved after it: SKILL ranks above IDENTITY, so approving it first
+ * would mark someone verified whose NID nobody has checked.
+ */
+export function needsIdentityFirst(
+  kind: VerificationKind,
+  current: TrustLevel,
+): boolean {
+  return (
+    kind !== VerificationKind.IDENTITY &&
+    kind !== VerificationKind.PHONE &&
+    !hasTrust(current, TrustLevel.IDENTITY)
+  );
 }

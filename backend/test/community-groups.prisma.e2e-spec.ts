@@ -50,12 +50,11 @@ databaseDescribe("community groups (real HTTP)", () => {
     await api?.close();
   });
 
-  it("needs identity verification to start a group", async () => {
+  it("lets someone start a group before their identity is checked", async () => {
     const phoneOnly = await api.actor([RoleMode.WORKER], {
       trust: TrustLevel.PHONE,
     });
-    const refused = await group(phoneOnly).expect(409);
-    expect(refused.body.error.code).toBe("IDENTITY_REQUIRED");
+    await group(phoneOnly).expect(201);
   });
 
   describe("public groups", () => {

@@ -257,28 +257,14 @@ databaseDescribe("ideas: privacy and access (real HTTP)", () => {
     ).not.toContain(publicId);
   });
 
-  it("needs identity verification before an idea can be public", async () => {
+  it("lets an idea be public before the owner's identity is checked", async () => {
     const phoneOnly = await api.actor([RoleMode.CUSTOMER], {
       trust: TrustLevel.PHONE,
-    });
-    const refused = await api
-      .post("ideas", phoneOnly, {
-        title: "Rickshaw battery swap",
-        summary: "Swap stations for e-rickshaw batteries near bus stands.",
-        problem: "Drivers wait hours to charge batteries.",
-        solution: "Swap a charged battery in two minutes.",
-        categoryId: sectorId,
-        visibility: "SUMMARY_PUBLIC",
-      })
-      .expect(409);
-    expect(refused.body.error).toMatchObject({
-      code: "IDENTITY_REQUIRED",
-      messageKey: "error.idea.identity_required",
     });
     const id = await idea(phoneOnly);
     await api
       .patch(`ideas/${id}`, phoneOnly, { visibility: "SUMMARY_PUBLIC" })
-      .expect(409);
+      .expect(200);
   });
 
   describe("access to the private details", () => {

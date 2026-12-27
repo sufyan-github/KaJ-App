@@ -16,42 +16,14 @@ const databaseDescribe =
 databaseDescribe("specific error codes (real HTTP)", () => {
   let api: HttpHarness;
   let categoryId: string;
-  let skillId: string;
   let locationId: string;
   const slot = futureSlot(17);
-
-  const publishedJob = async (poster: Actor) => {
-    const id = (
-      await api
-        .post("jobs", poster, {
-          title: `Error code job ${randomUUID().slice(0, 6)}`,
-          description: "A job used only by the W15 test.",
-          categoryId,
-          skillIds: [skillId],
-          locationId,
-          jobType: "ONE_TIME",
-          paymentModel: "FIXED",
-          budgetMinPoisha: "10000",
-          budgetMaxPoisha: "20000",
-          startsAt: slot.startsAt.toISOString(),
-          endsAt: slot.endsAt.toISOString(),
-        })
-        .expect(201)
-    ).body.data.id as string;
-    await api.post(`jobs/${id}/publish`, poster).expect(201);
-    return id;
-  };
 
   beforeAll(async () => {
     api = await HttpHarness.start();
     categoryId = (
       await api.db.category.findFirstOrThrow({
         where: { is_active: true, parent_id: null },
-      })
-    ).id;
-    skillId = (
-      await api.db.skill.findFirstOrThrow({
-        where: { category_id: categoryId, is_active: true },
       })
     ).id;
     locationId = (
@@ -65,16 +37,20 @@ databaseDescribe("specific error codes (real HTTP)", () => {
     await api?.close();
   });
 
-  it("asks an unverified worker to verify, with an action", async () => {
-    const poster = await api.actor([RoleMode.CUSTOMER]);
-    const jobId = await publishedJob(poster);
-    const worker = await api.actor([RoleMode.WORKER], {
+  it("asks an unverified client to verify, with an action, when they book", async () => {
+    const poster = await api.actor([RoleMode.CUSTOMER], {
       trust: TrustLevel.PHONE,
     });
+    const worker = await api.actor([RoleMode.WORKER]);
     const refused = await api
-      .post(`jobs/${jobId}/applications`, worker, {
-        proposedStartsAt: slot.startsAt.toISOString(),
-        proposedEndsAt: slot.endsAt.toISOString(),
+      .post(`workers/${worker.id}/booking-requests`, poster, {
+        title: "Fix the tap",
+        description: "A booking used only by the W15 test.",
+        categoryId,
+        locationId,
+        startsAt: slot.startsAt.toISOString(),
+        endsAt: slot.endsAt.toISOString(),
+        offeredPricePoisha: "15000",
       })
       .expect(409);
     expect(refused.body.error).toMatchObject({

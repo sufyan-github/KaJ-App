@@ -15,13 +15,6 @@ export const mentorErrors = {
       message: "Your mentor profile is suspended.",
       messageKey: "error.mentor.suspended",
     }),
-  identityRequired: () =>
-    new ConflictException({
-      code: "IDENTITY_REQUIRED",
-      message:
-        "Verify your identity (NID and selfie) before applying to mentor.",
-      messageKey: "error.mentor.identity_required",
-    }),
   pending: () =>
     new ConflictException({
       code: "MENTOR_APPLICATION_PENDING",

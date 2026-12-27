@@ -61,11 +61,11 @@ describe("NotificationsService", () => {
     expect(result.unreadCount).toBe(2);
     expect(result.items[0]).toMatchObject({
       title: "যাচাইয়ের অনুরোধ জমা হয়েছে",
-      body: "আপনার পরিচয় যাচাইয়ের অনুরোধ পর্যালোচনার জন্য জমা হয়েছে।",
+      body: "আপনার কাগজ দেখা হচ্ছে। ফল এখানেই জানাব।",
       titleBn: "যাচাইয়ের অনুরোধ জমা হয়েছে",
-      bodyBn: "আপনার পরিচয় যাচাইয়ের অনুরোধ পর্যালোচনার জন্য জমা হয়েছে।",
+      bodyBn: "আপনার কাগজ দেখা হচ্ছে। ফল এখানেই জানাব।",
       titleEn: "Verification submitted",
-      bodyEn: "Your identity verification request was submitted for review.",
+      bodyEn: "We are checking your documents and will tell you here.",
       deepLink: "/verification",
     });
     expect(result.items[1]).toMatchObject({

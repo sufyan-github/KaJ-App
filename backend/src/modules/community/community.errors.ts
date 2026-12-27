@@ -8,12 +8,6 @@ export const communityErrors = {
       message: "Not found.",
       messageKey: "error.not_found",
     }),
-  identityRequired: () =>
-    new ConflictException({
-      code: "IDENTITY_REQUIRED",
-      message: "Verify your identity (NID and selfie) before starting a group.",
-      messageKey: "error.community.identity_required",
-    }),
   limit: () =>
     new ConflictException({
       code: "GROUP_LIMIT_REACHED",

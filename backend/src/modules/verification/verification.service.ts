@@ -210,9 +210,11 @@ export class VerificationService {
         data: {
           user_id: userId,
           type: "VERIFICATION_SUBMITTED",
-          title_key: "যাচাইয়ের অনুরোধ জমা হয়েছে",
+          title_key: "verification.submitted.title",
           body_key:
-            "আপনার পরিচয় যাচাইয়ের অনুরোধ পর্যালোচনার জন্য জমা হয়েছে।",
+            input.kind === VerificationKind.IDENTITY
+              ? "verification.submitted.identity.body"
+              : "verification.submitted.body",
           payload_json: {
             requestId: created.id,
             kind: input.kind,
@@ -259,7 +261,10 @@ export class VerificationService {
         ? undefined
         : latestIdentity?.status;
     return {
-      canApply: identityVerified,
+      // Applying is open while the identity is checked; confirming work,
+      // from either side, is not.
+      canApply: user.status === "ACTIVE" && !user.reverification_required,
+      canConfirm: identityVerified,
       identityStatus: identityVerified
         ? VerificationStatus.APPROVED
         : (latestStatus ?? VerificationStatus.NOT_SUBMITTED),

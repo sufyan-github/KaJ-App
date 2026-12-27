@@ -304,6 +304,36 @@ test("approve verification records an explicit decision reason", async ({
   await expect.poll(() => requestBody).toMatchObject({ status: "APPROVED" });
 });
 
+test("a skill waits for the person's NID before it can be approved", async ({
+  page,
+}) => {
+  const waiting = (id: string, trustLevel: string) => ({
+    id,
+    kind: "SKILL",
+    status: "PENDING",
+    user: { name: id, trustLevel },
+    documents: [],
+  });
+  await fulfill(page, "verification-requests?limit=100", {
+    items: [waiting("Unchecked", "PHONE"), waiting("Checked", "IDENTITY")],
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Verification" }).click();
+  const unchecked = page.getByRole("row", { name: /Unchecked/ });
+  await expect(unchecked.getByText("Approve the NID first")).toBeVisible();
+  await expect(
+    unchecked.getByRole("button", { name: "Approve" }),
+  ).toBeDisabled();
+  await expect(
+    unchecked.getByRole("button", { name: "Reject" }),
+  ).toBeEnabled();
+  await expect(
+    page
+      .getByRole("row", { name: /^Checked/ })
+      .getByRole("button", { name: "Approve" }),
+  ).toBeEnabled();
+});
+
 test("resolve dispute captures resolution, refund and final job state", async ({
   page,
 }) => {

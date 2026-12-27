@@ -261,9 +261,9 @@ describe("JobsService application identity gate", () => {
     proposedEndsAt: "2026-09-07T05:00:00.000Z",
   };
 
-  it("blocks a worker whose NID and selfie identity check is not approved", async () => {
+  it("lets a worker apply while the NID and selfie are being checked", async () => {
     const availability = {
-      evaluate: jest.fn(),
+      evaluate: jest.fn().mockResolvedValue({ isAvailable: false }),
     } as unknown as AvailabilityService;
     const prisma = {
       ...eligibleWorkerLookups(TrustLevel.PHONE),
@@ -277,13 +277,13 @@ describe("JobsService application identity gate", () => {
       fixedClock,
     );
 
-    // W15: 409 IDENTITY_REQUIRED with a "verify" action (was a generic 403).
+    // Past the identity rule: only the slot is asked about.
     await expect(
       service.apply("worker-id", job.id, input),
-    ).rejects.toMatchObject({
+    ).rejects.not.toMatchObject({
       descriptor: expect.objectContaining({ code: "IDENTITY_REQUIRED" }),
     });
-    expect(availability.evaluate).not.toHaveBeenCalled();
+    expect(availability.evaluate).toHaveBeenCalled();
   });
 
   it("allows an identity-approved worker through to slot validation", async () => {

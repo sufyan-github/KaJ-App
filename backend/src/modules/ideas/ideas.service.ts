@@ -176,8 +176,6 @@ export class IdeasService {
     });
     if (count >= MAX_IDEAS) throw ideaErrors.limitReached();
     await this.assertReferences(input.categoryId, input.locationId);
-    if (input.visibility === IdeaVisibility.SUMMARY_PUBLIC)
-      await this.assertIdentity(userId);
     const idea = await this.prisma.businessIdea.create({
       data: {
         owner_user_id: userId,
@@ -343,11 +341,6 @@ export class IdeasService {
       input.categoryId,
       input.locationId ?? undefined,
     );
-    if (
-      input.visibility === IdeaVisibility.SUMMARY_PUBLIC &&
-      current.visibility !== IdeaVisibility.SUMMARY_PUBLIC
-    )
-      await this.assertIdentity(userId);
     if (current.stage === IdeaStage.CONVERTED && input.stage)
       throw ideaErrors.alreadyConverted();
     await this.prisma.businessIdea.update({
@@ -620,15 +613,6 @@ export class IdeasService {
       solution: row.solution,
       details: row.details,
     };
-  }
-
-  private async assertIdentity(userId: string) {
-    const profile = await this.prisma.profile.findUnique({
-      where: { user_id: userId },
-      select: { trust_level: true },
-    });
-    if (!hasTrust(profile?.trust_level ?? TrustLevel.NONE, TrustLevel.IDENTITY))
-      throw ideaErrors.identityRequired();
   }
 
   private async assertAccessRequestLimit(userId: string) {

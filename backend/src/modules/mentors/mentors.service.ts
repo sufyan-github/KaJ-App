@@ -14,7 +14,6 @@ import { pageArgs, pageResult } from "../../common/api/cursor-page";
 import { PrismaService } from "../../infra/prisma/prisma.service";
 import { UserBlocksService } from "../safety/user-blocks.service";
 import { visibleDisplayName } from "../users/public-profile.projection";
-import { hasTrust } from "../verification/trust-level";
 import { VerificationService } from "../verification/verification.service";
 import {
   MentorApplicationDto,
@@ -90,14 +89,12 @@ export class MentorsService {
   async apply(userId: string, input: MentorApplicationDto) {
     const profile = await this.prisma.profile.findUnique({
       where: { user_id: userId },
-      select: { mentor_status: true, trust_level: true },
+      select: { mentor_status: true },
     });
     const status = profile?.mentor_status ?? MentorStatus.NONE;
     if (status === MentorStatus.APPROVED) throw mentorErrors.alreadyApproved();
     if (status === MentorStatus.PENDING) throw mentorErrors.pending();
     if (status === MentorStatus.SUSPENDED) throw mentorErrors.suspended();
-    if (!hasTrust(profile?.trust_level ?? TrustLevel.NONE, TrustLevel.IDENTITY))
-      throw mentorErrors.identityRequired();
 
     const offered =
       input.skills ??

@@ -1989,10 +1989,14 @@ function Verification({ kind }: { kind?: string } = {}) {
             <td className="actions">
               <Can route="POST verification-requests/:id/decision">
                 <button
+                  disabled={needsIdentityFirst(item)}
                   onClick={() => setDecision({ item, status: "APPROVED" })}
                 >
                   {tr("Approve")}
                 </button>
+                {needsIdentityFirst(item) && (
+                  <small>{tr("Approve the NID first")}</small>
+                )}
               </Can>
               <Can route="POST verification-requests/:id/decision">
                 <button
@@ -2047,6 +2051,17 @@ function Verification({ kind }: { kind?: string } = {}) {
         </Dialog>
       )}
     </State>
+  );
+}
+/**
+ * People may send every document at once. The API refuses to approve a skill,
+ * mentor or business request before the person's identity.
+ */
+function needsIdentityFirst(item: VerificationItem) {
+  return (
+    item.status === "PENDING" &&
+    item.kind !== "IDENTITY" &&
+    ["NONE", "PHONE"].includes(item.user.trustLevel)
   );
 }
 type VerificationItem = {
@@ -2639,10 +2654,14 @@ function MentorApplications() {
             <td className="actions">
               <Can route="POST verification-requests/:id/decision">
                 <button
+                  disabled={needsIdentityFirst(item)}
                   onClick={() => setDecision({ item, status: "APPROVED" })}
                 >
                   {tr("Approve")}
                 </button>
+                {needsIdentityFirst(item) && (
+                  <small>{tr("Approve the NID first")}</small>
+                )}
               </Can>
               <Can route="POST verification-requests/:id/decision">
                 <button

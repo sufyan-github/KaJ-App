@@ -4,7 +4,6 @@ import {
   GroupMemberStatus,
   GroupVisibility,
   Prisma,
-  TrustLevel,
   UserStatus,
 } from "@prisma/client";
 
@@ -18,7 +17,6 @@ import {
   verifiedWomanProfile,
 } from "../safety/women-only";
 import { visibleDisplayName } from "../users/public-profile.projection";
-import { hasTrust } from "../verification/trust-level";
 import { communityErrors } from "./community.errors";
 import {
   CreateGroupDto,
@@ -84,8 +82,6 @@ export class GroupsService {
       where: { user_id: userId },
       select: { trust_level: true, gender: true },
     });
-    if (!hasTrust(profile?.trust_level ?? TrustLevel.NONE, TrustLevel.IDENTITY))
-      throw communityErrors.identityRequired();
     if (input.womenOnly)
       assertVerifiedWoman(profile ?? null, communityErrors.womenOnly);
     const created = await this.prisma.communityGroup.count({

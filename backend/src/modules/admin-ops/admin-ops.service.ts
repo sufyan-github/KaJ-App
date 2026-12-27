@@ -67,6 +67,7 @@ import {
 import {
   hasTrust,
   highestTrust,
+  needsIdentityFirst,
   trustForVerification,
 } from "../verification/trust-level";
 import { CatalogService } from "../catalog/catalog.service";
@@ -916,6 +917,16 @@ export class AdminOpsService {
       throw new ConflictException(
         "Only a pending verification can be decided.",
       );
+    const currentTrust = request.user.profile?.trust_level ?? TrustLevel.NONE;
+    if (
+      input.status === VerificationStatus.APPROVED &&
+      needsIdentityFirst(request.kind, currentTrust)
+    )
+      throw new ConflictException({
+        code: "IDENTITY_DECISION_FIRST",
+        message: "Approve this person's identity (NID and selfie) first.",
+        messageKey: "error.verification.identity_first",
+      });
     // P2.6: only a registered business can carry the verified badge.
     if (
       input.status === VerificationStatus.APPROVED &&
@@ -934,7 +945,6 @@ export class AdminOpsService {
       input.status === VerificationStatus.APPROVED
         ? trustForVerification(request.kind)
         : null;
-    const currentTrust = request.user.profile?.trust_level ?? TrustLevel.NONE;
     const trustLevel = candidateTrust
       ? highestTrust(currentTrust, candidateTrust)
       : currentTrust;
@@ -1026,7 +1036,9 @@ export class AdminOpsService {
               : "verification.rejected.title",
           body_key:
             input.status === VerificationStatus.APPROVED
-              ? "verification.approved.body"
+              ? request.kind === VerificationKind.IDENTITY
+                ? "verification.approved.identity.body"
+                : "verification.approved.body"
               : "verification.rejected.body",
           payload_json: {
             requestId: id,
