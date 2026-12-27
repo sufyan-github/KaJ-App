@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRecoverySent =>
-      'The code is on its way. Enter it with your new password.';
+      'The code is on its way and can take a minute or two. Enter it with your new password.';
 
   @override
   String get passwordRecoveryVerifyConsent =>

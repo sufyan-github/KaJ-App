@@ -21,7 +21,7 @@
   "passwordSubscriptionRequired": "Complete the existing subscription verification before setting a password.",
   "passwordRecoveryTitle": "Reset your password",
   "passwordRecoveryConsent": "A reset starts the subscription again and charges BDT 2.78. I agree.",
-  "passwordRecoverySent": "The code is on its way. Enter it with your new password.",
+  "passwordRecoverySent": "The code is on its way and can take a minute or two. Enter it with your new password.",
   "passwordRecoveryVerifyConsent": "Entering the code charges BDT 2.78, then daily. You can stop at any time.",
   "passwordReset": "Change password and sign in",
   "passwordResetSuccess": "Your password has been reset and previous sessions revoked. Sign in with your new password.",

@@ -237,6 +237,38 @@ void main() {
     expect(find.text('access-check'), findsOneWidget);
   });
 
+  testWidgets('another reset code waits as long as the server does', (
+    tester,
+  ) async {
+    final passwords = _Passwords();
+    when(
+      () => passwords.requestRecovery(any()),
+    ).thenAnswer((_) async => challenge);
+    await mount(
+      tester,
+      const PasswordRecoveryScreen(known: KnownNumber('01812345678')),
+      passwords,
+    );
+    await tester.ensureVisible(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.ensureVisible(find.byType(ElevatedButton));
+    await tester.tap(find.byType(ElevatedButton));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Send a new code in 60s'), findsOneWidget);
+    for (var second = 0; second < 60; second++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final again = find.text('Send another code');
+    await tester.ensureVisible(again);
+    await tester.tap(again);
+    await tester.pump();
+    await tester.pump();
+    verify(() => passwords.requestRecovery(challenge.phone)).called(2);
+    expect(find.text('Send a new code in 60s'), findsOneWidget);
+  });
+
   testWidgets('existing password cannot be silently overwritten in settings', (
     tester,
   ) async {

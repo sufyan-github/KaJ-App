@@ -9,3 +9,7 @@ class OtpChallenge {
   final String phone;
   final int expiresInSeconds;
 }
+
+/// The server's own pause between two codes for one number. A shorter wait
+/// here would offer a button that is refused.
+const otpResendSeconds = 60;

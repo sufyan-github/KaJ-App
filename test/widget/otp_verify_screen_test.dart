@@ -128,7 +128,7 @@ void main() {
         ),
       );
       await _pumpOtp(tester, repository, language);
-      await tester.pump(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 60));
       final resend = find.byType(TextButton).last;
       await tester.ensureVisible(resend);
       await tester.tap(resend);
@@ -174,8 +174,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Send a new code in 30s'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 30));
+    expect(find.text('Send a new code in 60s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 60));
     expect(find.text('Send a new code'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Send a new code'));
@@ -183,7 +183,7 @@ void main() {
     await tester.pump();
 
     expect(repository.requestCount, 1);
-    expect(find.text('Send a new code in 30s'), findsOneWidget);
+    expect(find.text('Send a new code in 60s'), findsOneWidget);
   });
 }
 

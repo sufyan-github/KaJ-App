@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/errors/failure.dart';
+import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/locale_controller.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/widgets/k_error_message.dart';
@@ -416,8 +417,44 @@ class _PasswordRecoveryScreenState
   bool _done = false;
   OtpChallenge? _challenge;
   Failure? _failure;
+  Timer? _timer;
+  int _resendSeconds = 0;
+
+  void _codeSent(OtpChallenge challenge) {
+    _timer?.cancel();
+    setState(() {
+      _challenge = challenge;
+      _resendSeconds = otpResendSeconds;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _resendSeconds--);
+      if (_resendSeconds <= 0) timer.cancel();
+    });
+  }
+
+  /// The number and the price were agreed to already, so this only sends.
+  Future<void> _resend() async {
+    setState(() {
+      _busy = true;
+      _failure = null;
+    });
+    try {
+      final challenge = await ref
+          .read(passwordRepositoryProvider)
+          .requestRecovery(_challenge!.phone);
+      if (!mounted) return;
+      _code.clear();
+      _codeSent(challenge);
+    } on Object catch (error) {
+      if (mounted) setState(() => _failure = ErrorMapper.from(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _phone.dispose();
     _code.dispose();
     _password.dispose();
@@ -438,11 +475,7 @@ class _PasswordRecoveryScreenState
         final challenge = await repository.requestRecovery(
           AuthValidators.normalizePhone(_phone.text),
         );
-        if (mounted) {
-          setState(() {
-            _challenge = challenge;
-          });
-        }
+        if (mounted) _codeSent(challenge);
       } else {
         final challenge = _challenge!;
         await repository.reset(challenge, _code.text.trim(), _password.text);
@@ -545,15 +578,14 @@ class _PasswordRecoveryScreenState
                 ),
                 if (_challenge != null)
                   TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() {
-                            _challenge = null;
-                            _consent = false;
-                            _code.clear();
-                            _failure = null;
-                          }),
-                    child: Text(l.passwordRequestAnother),
+                    onPressed: _busy || _resendSeconds > 0 ? null : _resend,
+                    child: Text(
+                      _resendSeconds > 0
+                          ? l.resendInSeconds(
+                              KFormat.count(context, _resendSeconds),
+                            )
+                          : l.passwordRequestAnother,
+                    ),
                   ),
               ],
             ),

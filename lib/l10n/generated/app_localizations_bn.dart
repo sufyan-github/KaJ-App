@@ -81,7 +81,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get passwordRecoverySent =>
-      'কোড পাঠানো হয়েছে। কোডটা আর নতুন পাসওয়ার্ড দিন।';
+      'কোড পাঠানো হয়েছে, আসতে ১–২ মিনিট লাগতে পারে। কোডটা আর নতুন পাসওয়ার্ড দিন।';
 
   @override
   String get passwordRecoveryVerifyConsent =>

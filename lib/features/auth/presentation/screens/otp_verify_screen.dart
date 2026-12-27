@@ -34,7 +34,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
   Timer? _timer;
   late OtpChallenge _challenge;
   late DateTime _expiresAt;
-  int _resendSeconds = 30;
+  int _resendSeconds = otpResendSeconds;
   bool _subscriptionAccepted = false;
 
   int get _remainingSeconds {
@@ -66,7 +66,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
     _expiresAt = DateTime.now().add(
       Duration(seconds: challenge.expiresInSeconds),
     );
-    _resendSeconds = 30;
+    _resendSeconds = otpResendSeconds;
   }
 
   Future<void> _verify() async {
