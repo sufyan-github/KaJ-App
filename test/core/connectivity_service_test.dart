@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaaj/core/connectivity/connectivity_service.dart';
 import 'package:mocktail/mocktail.dart';
@@ -98,6 +101,71 @@ void main() {
 
     expect(await service.isOnline(), isTrue);
     expect(probes, isZero);
+  });
+
+  group('the offline message', () {
+    late StreamController<List<ConnectivityResult>> phone;
+
+    setUp(() {
+      phone = StreamController<List<ConnectivityResult>>.broadcast();
+      when(
+        () => connectivity.onConnectivityChanged,
+      ).thenAnswer((_) => phone.stream);
+    });
+    tearDown(() => phone.close());
+
+    void change(List<ConnectivityResult> results) {
+      withTransport(results);
+      phone.add(results);
+    }
+
+    test('never shows for a slow or silent server', () {
+      fakeAsync((async) {
+        withTransport([ConnectivityResult.mobile]);
+        var probes = 0;
+        final seen = <bool>[];
+        final sub = ConnectivityService(
+          connectivity,
+          probe: () async {
+            probes++;
+            return false;
+          },
+        ).changes.listen(seen.add);
+        async.elapse(const Duration(minutes: 5));
+        expect(seen, [true]);
+        expect(probes, isZero);
+        unawaited(sub.cancel());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('waits out a short gap, and shows when the gap lasts', () {
+      fakeAsync((async) {
+        withTransport([ConnectivityResult.wifi]);
+        final seen = <bool>[];
+        final sub = ConnectivityService(
+          connectivity,
+          probe: () async => true,
+        ).changes.listen(seen.add);
+        async.elapse(const Duration(seconds: 1));
+
+        change([ConnectivityResult.none]);
+        async.elapse(const Duration(seconds: 2));
+        change([ConnectivityResult.mobile]);
+        async.elapse(const Duration(seconds: 10));
+        expect(seen, [true]);
+
+        change([ConnectivityResult.none]);
+        async.elapse(const Duration(seconds: 5));
+        expect(seen, [true, false]);
+
+        change([ConnectivityResult.wifi]);
+        async.elapse(const Duration(seconds: 1));
+        expect(seen, [true, false, true]);
+        unawaited(sub.cancel());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('healthProbeUrl', () {

@@ -23,7 +23,9 @@ class ConnectivityService {
     required Future<bool> Function() probe,
     Duration probeCacheWindow = const Duration(seconds: 15),
     Duration pollInterval = const Duration(seconds: 30),
+    Duration offlineGrace = const Duration(seconds: 4),
   }) : _probe = probe,
+       _offlineGrace = offlineGrace,
        _probeCacheWindow = probeCacheWindow,
        _pollInterval = pollInterval;
 
@@ -31,6 +33,7 @@ class ConnectivityService {
   final Future<bool> Function() _probe;
   final Duration _probeCacheWindow;
   final Duration _pollInterval;
+  final Duration _offlineGrace;
 
   bool? _lastProbeResult;
   DateTime? _lastProbeAt;
@@ -46,32 +49,58 @@ class ConnectivityService {
     return _reachable();
   }
 
-  /// Emits on every transport change and on a slow poll, so a captive portal
-  /// or a stalled cell is noticed without the user having to retry manually.
+  /// Whether to tell the person that they are offline.
+  ///
+  /// This looks only at the phone's own connection. A server that answers
+  /// late, or not at all, is not the person's internet: the page they are on
+  /// says so and offers another try. A phone also reports "no connection" for
+  /// a moment when it wakes or moves between Wi-Fi and mobile data, so the
+  /// state has to last for the grace period first.
   Stream<bool> get changes {
     final controller = StreamController<bool>();
     StreamSubscription<List<ConnectivityResult>>? transport;
     Timer? poll;
+    Timer? grace;
 
-    Future<void> emit({bool forceProbe = false}) async {
-      if (controller.isClosed) return;
-      if (forceProbe) _lastProbeAt = null;
-      final online = await isOnline();
-      if (!controller.isClosed) controller.add(online);
+    void online() {
+      grace?.cancel();
+      grace = null;
+      if (!controller.isClosed) controller.add(true);
+    }
+
+    Future<bool> connected() async =>
+        _hasTransport(await _connectivity.checkConnectivity()) ||
+        _reachedRecently;
+
+    Future<void> check() async {
+      if (await connected()) return online();
+      grace ??= Timer(_offlineGrace, () async {
+        final back = await connected();
+        grace = null;
+        if (back) return online();
+        if (!controller.isClosed) controller.add(false);
+      });
     }
 
     controller.onListen = () {
-      transport = _connectivity.onConnectivityChanged.listen(
-        (_) => emit(forceProbe: true),
-      );
-      poll = Timer.periodic(_pollInterval, (_) => emit(forceProbe: true));
-      unawaited(emit());
+      transport = _connectivity.onConnectivityChanged.listen((_) => check());
+      poll = Timer.periodic(_pollInterval, (_) => check());
+      unawaited(check());
     };
     controller.onCancel = () async {
       poll?.cancel();
+      grace?.cancel();
       await transport?.cancel();
     };
     return controller.stream.distinct();
+  }
+
+  /// An answer that just came in proves a connection, whatever the phone says.
+  bool get _reachedRecently {
+    final at = _lastProbeAt;
+    return (_lastProbeResult ?? false) &&
+        at != null &&
+        DateTime.now().difference(at) < _probeCacheWindow;
   }
 
   /// Marks the connection as reachable without waiting for the next probe.
