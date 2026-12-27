@@ -197,7 +197,11 @@ export class HomemadeProductsService {
       throw homemadeErrors.notFound();
     const [card] = await this.cards([row]);
     const reviews = await this.prisma.homemadeOrder.findMany({
-      where: { seller_user_id: row.seller_user_id, review: { not: null } },
+      where: {
+        seller_user_id: row.seller_user_id,
+        review: { not: null },
+        review_hidden_at: null,
+      },
       orderBy: { reviewed_at: "desc" },
       take: 5,
       select: { id: true, rating: true, review: true, product_title: true },
@@ -548,7 +552,11 @@ export class HomemadeProductsService {
   private async ratings(sellerIds: string[]) {
     const rows = await this.prisma.homemadeOrder.groupBy({
       by: ["seller_user_id"],
-      where: { seller_user_id: { in: sellerIds }, rating: { not: null } },
+      where: {
+        seller_user_id: { in: sellerIds },
+        rating: { not: null },
+        review_hidden_at: null,
+      },
       _avg: { rating: true },
       _count: { rating: true },
     });

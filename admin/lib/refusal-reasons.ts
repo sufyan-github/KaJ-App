@@ -3,7 +3,13 @@
  * the person reads, so it says what to do next.
  */
 export type RefusalKind =
-  "IDENTITY" | "SKILL" | "MENTOR" | "BUSINESS" | "JOB" | "APPLICATION";
+  | "IDENTITY"
+  | "SKILL"
+  | "MENTOR"
+  | "BUSINESS"
+  | "JOB"
+  | "APPLICATION"
+  | "REVIEW";
 
 type Reason = { en: string; bn: string };
 
@@ -94,6 +100,21 @@ export const REFUSAL_REASONS: Record<RefusalKind, readonly Reason[]> = {
     {
       en: "Not allowed or unsafe work",
       bn: "এই কাজ KAAJ-এর নিয়মে পোস্ট করা যায় না।",
+    },
+  ],
+  REVIEW: [
+    {
+      en: "Abusive or insulting words",
+      bn: "রিভিউতে গালি বা অপমানজনক কথা আছে।",
+    },
+    {
+      en: "A phone number or address is in it",
+      bn: "রিভিউতে কারও ফোন নম্বর বা ঠিকানা আছে।",
+    },
+    { en: "It is not true", bn: "যাচাই করে দেখা গেছে, কথাটা সত্যি নয়।" },
+    {
+      en: "It is not about this work",
+      bn: "রিভিউটা এই কাজ বা অর্ডার নিয়ে নয়।",
     },
   ],
   APPLICATION: [

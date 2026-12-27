@@ -40,6 +40,9 @@ export type ModuleKey =
   | "reports"
   | "risk"
   | "jobs"
+  | "bookings"
+  | "orders"
+  | "reviews"
   | "applications"
   | "verification"
   | "categories"
@@ -171,6 +174,13 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
     requires: ["GET applications"],
   },
   {
+    key: "bookings",
+    group: "daily",
+    name: "Direct bookings",
+    note: "Which customer asked which worker",
+    requires: ["GET bookings"],
+  },
+  {
     key: "attendance",
     group: "daily",
     name: "Attendance",
@@ -190,6 +200,13 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
     name: "Job payments",
     note: "Offline cash payment oversight",
     requires: ["GET job-payments/overview"],
+  },
+  {
+    key: "orders",
+    group: "daily",
+    name: "Product orders",
+    note: "Every home-made order, problems first",
+    requires: ["GET homemade-orders"],
   },
   {
     key: "orderPayments",
@@ -218,6 +235,13 @@ export const CONSOLE_MODULES: readonly ConsoleModule[] = [
     name: "Safety reports",
     note: "Human review and progressive action",
     requires: ["GET reports"],
+  },
+  {
+    key: "reviews",
+    group: "people",
+    name: "Reviews",
+    note: "What people wrote about each other",
+    requires: ["GET reviews"],
   },
   {
     key: "risk",

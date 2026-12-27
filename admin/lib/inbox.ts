@@ -26,7 +26,11 @@ export const QUEUES: Record<string, { module: ModuleKey; name: string }> = {
   risk: { module: "risk", name: "Risk signals" },
 };
 
-const EVENTS: Record<string, { module: ModuleKey; text: string }> = {
+/** `page`: the event's id opens that page over the screen. */
+const EVENTS: Record<
+  string,
+  { module: ModuleKey; page?: "job" | "user" | "order"; text: string }
+> = {
   VERIFICATION_IDENTITY: {
     module: "verification",
     text: "sent NID and selfie",
@@ -35,18 +39,23 @@ const EVENTS: Record<string, { module: ModuleKey; text: string }> = {
   VERIFICATION_MENTOR: { module: "learn", text: "applied to be a mentor" },
   VERIFICATION_BUSINESS: { module: "business", text: "sent a trade licence" },
   JOB_WAITING: { module: "jobs", text: "wants to post a job" },
-  JOB: { module: "jobs", text: "posted a job" },
-  BOOKING: { module: "jobs", text: "asked a worker directly" },
+  JOB: { module: "jobs", page: "job", text: "posted a job" },
+  BOOKING: { module: "bookings", page: "job", text: "asked a worker directly" },
   APPLICATION: { module: "applications", text: "applied for a job" },
   REPORT: { module: "reports", text: "sent a report" },
   DISPUTE: { module: "disputes", text: "opened a dispute" },
-  ORDER: { module: "orderPayments", text: "ordered a home-made product" },
+  ORDER: {
+    module: "orders",
+    page: "order",
+    text: "ordered a home-made product",
+  },
   PRODUCT: { module: "categories", text: "listed a home-made product" },
-  USER: { module: "users", text: "joined KAAJ" },
+  USER: { module: "users", page: "user", text: "joined KAAJ" },
 };
 
 export const eventModule = (type: string): ModuleKey =>
   EVENTS[type]?.module ?? "dashboard";
+export const eventPage = (type: string) => EVENTS[type]?.page;
 export const eventText = (type: string) =>
   EVENTS[type]?.text ?? "sent something";
 

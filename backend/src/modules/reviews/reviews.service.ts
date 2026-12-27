@@ -95,7 +95,8 @@ export class ReviewsService {
         },
       });
       const pairCount = await transaction.review.count({
-        where: { assignment_id: assignmentId, is_visible: true },
+        // A review staff hid was still written: it reveals the other one.
+        where: { assignment_id: assignmentId },
       });
       // Learning reviews are shown on the enrolment but never feed the work
       // rating, reliability or job state.
@@ -160,7 +161,7 @@ export class ReviewsService {
         receivedReview: null,
       };
     const reviews = await this.prisma.review.findMany({
-      where: { assignment_id: assignmentId, is_visible: true },
+      where: { assignment_id: assignmentId },
       include: { reviewer: { include: { profile: true } } },
       orderBy: { created_at: "asc" },
     });
@@ -179,7 +180,9 @@ export class ReviewsService {
       windowEndsAt: windowEndsAt.toISOString(),
       myReview: own ? serializeReview(own) : null,
       receivedReview:
-        revealed && counterpart ? serializeReview(counterpart) : null,
+        revealed && counterpart?.is_visible
+          ? serializeReview(counterpart)
+          : null,
     };
   }
 
@@ -293,8 +296,8 @@ export class ReviewsService {
       where: {
         subject_type: ReviewSubjectType.SESSION,
         subject_id: sessionId,
-        is_visible: true,
-        ...(isHost ? {} : { reviewer_user_id: userId }),
+        // Whoever wrote it still finds their own, hidden or not.
+        ...(isHost ? { is_visible: true } : { reviewer_user_id: userId }),
       },
       include: { reviewer: { include: { profile: true } } },
       orderBy: { created_at: "asc" },
@@ -357,8 +360,7 @@ export class ReviewsService {
           // Assignment reviews stay hidden until both sides reviewed or the
           // window closed; other subjects define their own reveal later.
           row.assignment
-            ? row.assignment.reviews.filter((review) => review.is_visible)
-                .length === 2 ||
+            ? row.assignment.reviews.length === 2 ||
               now >= this.windowEndsAt(completionTime(row.assignment))
             : true,
         )
@@ -403,6 +405,28 @@ export class ReviewsService {
         icon: badge.icon,
       })),
     };
+  }
+
+  /**
+   * Staff hide or show a review; a hidden one no longer counts. False when it
+   * already was that way.
+   */
+  async setVisible(
+    transaction: Prisma.TransactionClient,
+    id: string,
+    isVisible: boolean,
+  ): Promise<boolean> {
+    const { count } = await transaction.review.updateMany({
+      where: { id, is_visible: !isVisible },
+      data: { is_visible: isVisible },
+    });
+    if (!count) return false;
+    const review = await transaction.review.findUniqueOrThrow({
+      where: { id },
+      select: { reviewee_user_id: true },
+    });
+    await this.recomputeProfiles(transaction, [review.reviewee_user_id]);
+    return true;
   }
 
   async recomputeAllReputation() {
@@ -574,7 +598,8 @@ export class ReviewsService {
         assignment: {
           job: WORK_ONLY,
           reviews: {
-            some: { direction: opposite(direction), is_visible: true },
+            // Hiding one side's review must not cost the other its rating.
+            some: { direction: opposite(direction) },
           },
         },
       },

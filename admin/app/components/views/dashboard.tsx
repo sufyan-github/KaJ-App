@@ -2,6 +2,7 @@
 import { tr } from "@/lib/admin-i18n";
 import { QUEUES } from "@/lib/inbox";
 import { useInbox } from "../inbox";
+import { PageLink } from "../pages";
 import {
   Badge,
   DataTable,
@@ -53,7 +54,9 @@ export function Dashboard() {
             {(data?.stuckJobs ?? []).map((job) => (
               <tr key={job.id}>
                 <td>
-                  <strong>{job.title}</strong>
+                  <PageLink kind="job" id={job.id}>
+                    {job.title}
+                  </PageLink>
                 </td>
                 <td>
                   <Badge value={job.status} />

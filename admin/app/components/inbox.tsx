@@ -14,12 +14,14 @@ import { adminApi } from "@/lib/admin-api";
 import { tr } from "@/lib/admin-i18n";
 import {
   eventModule,
+  eventPage,
   eventText,
   type InboxData,
   QUEUES,
   unseen,
 } from "@/lib/inbox";
 import type { ModuleKey } from "@/lib/permissions";
+import { usePages } from "./pages";
 import { formatNumber, formatSince } from "./ui";
 
 const EVERY_MS = 60_000;
@@ -114,6 +116,7 @@ function readSeen() {
 /** The bell: what people sent from the app, newest first. */
 export function InboxBell() {
   const { data, open } = useInbox();
+  const pages = usePages();
   const [shown, setShown] = useState(false);
   const [seen, setSeen] = useState(readSeen);
   const box = useRef<HTMLDivElement>(null);
@@ -173,6 +176,8 @@ export function InboxBell() {
               onClick={() => {
                 setShown(false);
                 open(eventModule(event.type));
+                const kind = eventPage(event.type);
+                if (kind) pages.open({ id: event.id, kind });
               }}
             >
               <span>

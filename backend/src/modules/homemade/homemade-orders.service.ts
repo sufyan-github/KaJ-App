@@ -810,7 +810,9 @@ export class HomemadeOrdersService {
             }
           : null,
       review:
-        row.rating === null ? null : { rating: row.rating, text: row.review },
+        row.rating === null || (row.review_hidden_at && side === "SELLER")
+          ? null
+          : { rating: row.rating, text: row.review },
       createdAt: row.created_at.toISOString(),
       confirmedAt: row.confirmed_at?.toISOString() ?? null,
       readyAt: row.ready_at?.toISOString() ?? null,

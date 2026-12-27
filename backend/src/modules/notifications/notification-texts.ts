@@ -274,6 +274,14 @@ export const ENGLISH_BY_TYPE: Record<string, { title: string; body: string }> =
       title: "Account restored",
       body: "Your account is fully active again.",
     },
+    REVIEW_HIDDEN: {
+      title: "A review of yours was hidden",
+      body: "KAAJ hid a review you wrote because it breaks the rules.",
+    },
+    REVIEW_RESTORED: {
+      title: "Your review is back",
+      body: "Everyone can see the review you wrote again.",
+    },
     REVIEW_RECEIVED: {
       title: "New review",
       body: "You received a new review.",

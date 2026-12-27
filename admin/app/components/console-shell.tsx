@@ -29,6 +29,9 @@ import {
   UsersIcon,
   UsersThreeIcon,
   WarningIcon,
+  CalendarCheckIcon,
+  PackageIcon,
+  StarIcon,
 } from "@phosphor-icons/react";
 import { ReactNode, useState } from "react";
 import { type AdminLocale, tr } from "@/lib/admin-i18n";
@@ -54,6 +57,9 @@ const ICONS: Record<ModuleKey, typeof TagIcon> = {
   dashboard: SquaresFourIcon,
   jobs: BriefcaseIcon,
   applications: FileTextIcon,
+  bookings: CalendarCheckIcon,
+  orders: PackageIcon,
+  reviews: StarIcon,
   attendance: FingerprintIcon,
   disputes: ScalesIcon,
   jobPayments: HandCoinsIcon,

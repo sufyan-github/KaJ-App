@@ -4,6 +4,7 @@ import { adminApi, json } from "@/lib/admin-api";
 import { friendlyAdminError, tr } from "@/lib/admin-i18n";
 import type { RefusalKind } from "@/lib/refusal-reasons";
 import { RefuseDialog, useApprove } from "../decision";
+import { PersonLink } from "../pages";
 import {
   Badge,
   Can,
@@ -30,7 +31,7 @@ export type VerificationItem = {
     tradeLicenceNo: string | null;
     address: string | null;
   } | null;
-  user: { name: string; trustLevel: string };
+  user: { id: string; name: string; trustLevel: string };
   documents: Array<{
     id: string;
     kind: string;
@@ -215,7 +216,7 @@ export function Verification({ kind }: { kind?: string } = {}) {
           {data.items.map((item) => (
             <tr key={item.id}>
               <td>
-                <strong>{item.user.name}</strong>
+                <PersonLink person={item.user} />
                 <small>{formatDate(item.createdAt)}</small>
                 {item.business && (
                   <small>

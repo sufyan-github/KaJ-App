@@ -1757,6 +1757,181 @@
     border-color: #b3261e;
     background: #b3261e;
   }
+  /* The page of one job, person or order */
+  .classic .list-toolbar + .muted {
+    margin: 0 0 12px;
+  }
+  .classic .page-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--green);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .classic .page-link:hover {
+    text-decoration: underline;
+  }
+  .classic .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .classic .page-head h2 {
+    margin: 0 0 2px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .classic .page-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .classic .page-badges,
+  .classic .page-row-end {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+  }
+  .classic .page-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .classic .page-card {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .classic .page-cards .page-card {
+    height: 100%;
+  }
+  .classic .page-cards {
+    margin-top: 14px;
+  }
+  .classic .page-cards .page-card {
+    margin-top: 0;
+  }
+  .classic .page-card h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .classic .page-card p {
+    margin: 0;
+  }
+  .classic .page-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+  }
+  .classic .page-row + .page-row {
+    border-top: 1px solid var(--hairline);
+  }
+  .classic .page-row small,
+  .classic .timeline small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .classic .page-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .classic .timeline {
+    margin: 0 0 0 6px;
+    padding: 0;
+    border-left: 2px solid #cfe3da;
+    list-style: none;
+  }
+  .classic .timeline li {
+    position: relative;
+    padding: 4px 0 4px 18px;
+  }
+  .classic .timeline li::before {
+    content: "";
+    position: absolute;
+    top: 11px;
+    left: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .classic .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .classic .chips button {
+    padding: 5px 13px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .classic .chips button[aria-pressed="true"] {
+    border-color: #91bda8;
+    background: #e1f2e7;
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .classic .chat-lines {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  .classic .chat-lines li {
+    justify-self: start;
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eef1ef;
+    overflow-wrap: anywhere;
+  }
+  .classic .chat-lines li.reporter {
+    justify-self: end;
+    background: #e1f2e7;
+  }
+  .classic .chat-lines li.reported {
+    outline: 2px solid #d98a80;
+  }
+  .classic .chat-lines li.system {
+    justify-self: center;
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .classic .chat-lines small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  @media (max-width: 860px) {
+    .classic .page-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (max-width: 980px) {
     .classic .metric-grid.money {
       grid-template-columns: repeat(2, 1fr);

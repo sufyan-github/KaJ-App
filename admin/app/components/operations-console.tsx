@@ -66,6 +66,14 @@ import {
 } from "./views/verification";
 import { RefuseDialog, useApprove } from "./decision";
 import { InboxProvider, useInbox } from "./inbox";
+import { PageLink, PagesProvider, PersonLink, usePages } from "./pages";
+import { Bookings } from "./views/bookings";
+import { JobPage } from "./views/job-page";
+import { OrderPage, Orders } from "./views/orders";
+import { ReportedChat } from "./views/reported-chat";
+import { Reviews } from "./views/reviews";
+import { UserActions } from "./views/user-actions";
+import { UserPage } from "./views/user-page";
 import { AiUsage } from "./ai-usage";
 import {
   Attendance,
@@ -86,22 +94,35 @@ type Admin = {
   role: string;
   userId: string;
 };
-export function OperationsConsole({
-  admin,
-  busy,
-  logout,
-  locale,
-  onLocaleChange,
-}: {
+export function OperationsConsole(props: ConsoleProps) {
+  return (
+    <PagesProvider>
+      <Console {...props} />
+    </PagesProvider>
+  );
+}
+type ConsoleProps = {
   admin: Admin;
   busy: boolean;
   logout: () => Promise<void>;
   locale: AdminLocale;
   onLocaleChange: (locale: AdminLocale) => void;
-}) {
+};
+function Console({
+  admin,
+  busy,
+  logout,
+  locale,
+  onLocaleChange,
+}: ConsoleProps) {
   setActiveAdminLocale(locale);
+  const pages = usePages();
   const modules = visibleModules(admin.role);
-  const [selected, setActive] = useState<ModuleKey>("dashboard");
+  const [selected, setSelected] = useState<ModuleKey>("dashboard");
+  const setActive = (key: ModuleKey) => {
+    pages.close();
+    setSelected(key);
+  };
   // A role that cannot open the selected module lands on its first one.
   const current =
     modules.find((module) => module.key === selected) ?? modules[0];
@@ -120,12 +141,18 @@ export function OperationsConsole({
           onLocaleChange={onLocaleChange}
         >
           {current ? (
-            <ModuleView
-              active={current.key}
-              module={current}
-              role={admin.role}
-              selfId={admin.userId}
-            />
+            <>
+              {pages.current && <OpenedPage />}
+              {/* Still there underneath, with its search and its place. */}
+              <div style={pages.current ? { display: "none" } : undefined}>
+                <ModuleView
+                  active={current.key}
+                  module={current}
+                  role={admin.role}
+                  selfId={admin.userId}
+                />
+              </div>
+            </>
           ) : (
             <div className="classic panel-state" role="alert">
               {tr("Your role has no console views. Ask an administrator.")}
@@ -134,6 +161,25 @@ export function OperationsConsole({
         </ConsoleShell>
       </InboxProvider>
     </RoleProvider>
+  );
+}
+function OpenedPage() {
+  const { back, current } = usePages();
+  if (!current) return null;
+  const { id, kind } = current;
+  return (
+    <div className="classic" key={`${kind}-${id}`}>
+      <button type="button" className="table-button" onClick={back}>
+        ← {tr("Back")}
+      </button>
+      {kind === "job" ? (
+        <JobPage id={id} />
+      ) : kind === "user" ? (
+        <UserPage id={id} />
+      ) : (
+        <OrderPage id={id} />
+      )}
+    </div>
   );
 }
 /** Kumo screens stand alone; the others keep the console's own markup. */
@@ -179,6 +225,9 @@ function ClassicView({
     );
   if (active === "dashboard") return <Dashboard />;
   if (active === "users") return <Users />;
+  if (active === "bookings") return <Bookings />;
+  if (active === "orders") return <Orders />;
+  if (active === "reviews") return <Reviews />;
   if (active === "reports") return <Reports />;
   if (active === "risk") return <RiskReview />;
   if (active === "jobs") return <Jobs />;
@@ -823,11 +872,6 @@ function Users() {
       status,
     },
   );
-  const [action, setAction] = useState<{
-    user: UserItem;
-    level?: string;
-    kind: "moderate" | "restore" | "reset";
-  } | null>(null);
   return (
     <State loading={loading} error={error}>
       <ListToolbar
@@ -855,7 +899,7 @@ function Users() {
         {(data?.items ?? []).map((user) => (
           <tr key={user.id}>
             <td>
-              <strong>{user.name}</strong>
+              <PersonLink person={user} />
               <small>{user.phone ?? user.email ?? user.id}</small>
             </td>
             <td>{user.roles.map(humanize).join(", ")}</td>
@@ -870,80 +914,12 @@ function Users() {
               )}
             </td>
             <td className="actions">
-              <Can route="POST users/:id/moderation">
-                <button
-                  onClick={() =>
-                    setAction({
-                      user,
-                      level: nextModerationLevel(user.moderationLevel),
-                      kind: "moderate",
-                    })
-                  }
-                  disabled={!nextModerationLevel(user.moderationLevel)}
-                >
-                  {tr("Next:")}{" "}
-                  {humanize(
-                    nextModerationLevel(user.moderationLevel) ?? "final",
-                  )}
-                </button>
-              </Can>
-              <Can route="POST users/:id/moderation/restore">
-                <button
-                  onClick={() => setAction({ user, kind: "restore" })}
-                  disabled={
-                    (user.moderationLevel ?? "NONE") === "NONE" ||
-                    user.reverificationRequired
-                  }
-                >
-                  {tr("Restore")}
-                </button>
-              </Can>
-              <Can route="POST users/:id/reset-sessions">
-                <button onClick={() => setAction({ user, kind: "reset" })}>
-                  {tr("Reset sessions")}
-                </button>
-              </Can>
+              <UserActions user={user} onDone={reload} />
             </td>
           </tr>
         ))}
       </DataTable>
       {more}
-      {action && (
-        <ReasonDialog
-          title={
-            action.kind === "reset"
-              ? "Reset all sessions"
-              : action.kind === "restore"
-                ? "Restore user"
-                : `${humanize(action.level!)} moderation step`
-          }
-          confirmLabel={
-            action.kind === "reset"
-              ? "Reset sessions"
-              : action.kind === "restore"
-                ? "Confirm restore"
-                : `Confirm ${humanize(action.level!)}`
-          }
-          onClose={() => setAction(null)}
-          onConfirm={async (reason) => {
-            const path =
-              action.kind === "reset"
-                ? `users/${action.user.id}/reset-sessions`
-                : action.kind === "restore"
-                  ? `users/${action.user.id}/moderation/restore`
-                  : `users/${action.user.id}/moderation`;
-            const body =
-              action.kind === "reset"
-                ? { reason }
-                : action.kind === "restore"
-                  ? { reason }
-                  : { reason, action: action.level };
-            await adminApi(path, json("POST", body));
-            setAction(null);
-            await reload();
-          }}
-        />
-      )}
     </State>
   );
 }
@@ -973,6 +949,7 @@ function Reports() {
   );
   const [selected, setSelected] = useState<ReportItem | null>(null);
   const [restoring, setRestoring] = useState<ReportItem | null>(null);
+  const [reading, setReading] = useState<string | null>(null);
   return (
     <State loading={loading} error={error}>
       <ListToolbar>
@@ -1028,9 +1005,13 @@ function Reports() {
               )}
             </td>
             <td>
-              <strong>{item.subject?.name ?? tr("No user subject")}</strong>
+              {item.subject ? (
+                <PersonLink person={item.subject} />
+              ) : (
+                <strong>{tr("No user subject")}</strong>
+              )}
               <small>
-                {tr("Reported by")} {item.reporter.name}
+                {tr("Reported by")} <PersonLink person={item.reporter} />
               </small>
               {item.subject && (
                 <small>
@@ -1044,6 +1025,13 @@ function Reports() {
             </td>
             <td>{item.description}</td>
             <td className="actions">
+              {["CONVERSATION", "MESSAGE"].includes(item.targetType) && (
+                <Can route="GET reports/:id/chat">
+                  <button onClick={() => setReading(item.id)}>
+                    {tr("Read the chat")}
+                  </button>
+                </Can>
+              )}
               {item.status === "OPEN" && (
                 <Can route="POST reports/:id/review">
                   <button
@@ -1078,6 +1066,9 @@ function Reports() {
         ))}
       </DataTable>
       {more}
+      {reading && (
+        <ReportedChat reportId={reading} onClose={() => setReading(null)} />
+      )}
       {restoring && (
         <ReasonDialog
           title={tr("Restore hidden content")}
@@ -1583,7 +1574,9 @@ function Jobs() {
           {(data?.items ?? []).map((job) => (
             <tr key={job.id}>
               <td>
-                <strong>{job.title}</strong>
+                <PageLink kind="job" id={job.id}>
+                  {job.title}
+                </PageLink>
                 {job.approval ? (
                   <>
                     <small>
@@ -1596,7 +1589,9 @@ function Jobs() {
                   </>
                 ) : null}
               </td>
-              <td>{job.poster.name}</td>
+              <td>
+                <PersonLink person={job.poster} />
+              </td>
               <td>
                 <Badge value={job.approval ? "PENDING" : job.status} />
               </td>
@@ -1752,6 +1747,7 @@ type JobItem = {
   allowedTransitions?: string[];
   isFeatured: boolean;
   poster: {
+    id: string;
     name: string;
   };
   applicationsCount: number;
@@ -1777,9 +1773,11 @@ function Applications() {
         canReset: boolean;
         isOfficial?: boolean;
         job: {
+          id: string;
           title: string;
         };
         worker: {
+          id: string;
           name: string;
         };
       }>;
@@ -1808,10 +1806,14 @@ function Applications() {
           {(data?.items ?? []).map((item) => (
             <tr key={item.id}>
               <td>
-                <strong>{item.job.title}</strong>
+                <PageLink kind="job" id={item.job.id}>
+                  {item.job.title}
+                </PageLink>
                 <small>{formatDate(item.createdAt)}</small>
               </td>
-              <td>{item.worker.name}</td>
+              <td>
+                <PersonLink person={item.worker} />
+              </td>
               <td>
                 {item.pricePoisha && formatPoisha(item.pricePoisha)}
                 {item.message && <small>{item.message}</small>}
