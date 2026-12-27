@@ -8,9 +8,12 @@ import 'package:kaaj/features/auth/domain/repositories/auth_repository.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:kaaj/features/auth/presentation/controllers/auth_providers.dart';
 import 'package:kaaj/features/help/presentation/help_centre_screen.dart';
+import 'package:kaaj/features/jobs/domain/work_card.dart';
+import 'package:kaaj/features/jobs/presentation/screens/applicants_screen.dart';
 import 'package:kaaj/features/jobs/presentation/screens/job_alerts_screen.dart';
 import 'package:kaaj/features/jobs/presentation/screens/job_detail_screen.dart';
 import 'package:kaaj/features/jobs/presentation/screens/jobs_screens.dart';
+import 'package:kaaj/features/jobs/presentation/screens/work_screen.dart';
 import 'package:kaaj/features/onboarding/data/onboarding_repository.dart';
 import 'package:kaaj/features/onboarding/domain/onboarding_state.dart';
 import 'package:kaaj/features/onboarding/presentation/controllers/onboarding_controller.dart';
@@ -122,6 +125,17 @@ List<RouteBase> testRoutes({Widget? home}) => [
     path: AppRoutes.assignmentDetailPath,
     builder: (_, state) =>
         AssignmentDetailScreen(assignmentId: state.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: AppRoutes.applicantsPath,
+    builder: (_, state) => ApplicantsScreen(jobId: state.pathParameters['id']!),
+  ),
+  GoRoute(
+    path: AppRoutes.workPath,
+    builder: (_, state) => WorkScreen(
+      side: WorkSide.values.byName(state.pathParameters['side']!),
+      jobId: state.pathParameters['jobId']!,
+    ),
   ),
   GoRoute(
     path: AppRoutes.editWorkerSkills,

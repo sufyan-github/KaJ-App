@@ -78,6 +78,8 @@ class AppNotification {
     'APPLICATION_RECEIVED' ||
     'JOB_APPLICATION_RECEIVED' ||
     'APPLICATION_ACCEPTED' ||
+    'APPLICATION_NOT_CHOSEN' ||
+    'APPLICANTS_WAITING' ||
     'APPLICATION_REJECTED' => NotificationGroup.application,
     'PAYMENT_RELEASED' || 'PAYOUT_SENT' => NotificationGroup.payment,
     'MESSAGE_RECEIVED' || 'CHAT_MESSAGE' => NotificationGroup.message,

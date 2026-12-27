@@ -84,7 +84,9 @@ void main() {
         _todayAnswer(near: [_today('1'), _today('2', distance: 1.4)]),
       );
     await pumpHome(tester, api);
-    expect(find.text('2 new jobs'), findsOneWidget);
+    expect(find.text('New jobs for you'), findsOneWidget);
+    // The first one can be taken right here.
+    expect(find.text("I'll do it"), findsOneWidget);
     expect(find.text('Fits your skills'), findsNWidgets(2));
     expect(find.text('৳400'), findsNWidgets(2));
     expect(find.text('Boalia, 1.4 km'), findsOneWidget);
@@ -94,20 +96,15 @@ void main() {
     expect(api.called('GET /jobs/2'), isNotEmpty);
   });
 
-  testWidgets('older open jobs are not called new', (tester) async {
-    final api = FakeApi()
-      ..on(
-        'GET /me/today-jobs',
-        _todayAnswer(near: [_today('1')], newCount: 0),
-      );
+  testWidgets('says so when no job fits', (tester) async {
+    final api = FakeApi()..on('GET /me/today-jobs', _todayAnswer());
     await pumpHome(tester, api);
-    expect(find.text('1 open job'), findsOneWidget);
-    expect(find.textContaining('new job'), findsNothing);
+    expect(find.textContaining('No new job fits your skills'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-all-jobs')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-lesson')), findsOneWidget);
   });
 
-  testWidgets('without work nearby it says so and offers something else', (
-    tester,
-  ) async {
+  testWidgets('shows work farther away when none is near', (tester) async {
     final api = FakeApi()
       ..on(
         'GET /me/today-jobs',
@@ -129,9 +126,8 @@ void main() {
         }),
       );
     await pumpHome(tester, api);
-    expect(find.text('No work nearby today'), findsOneWidget);
+    expect(find.text('New jobs for you'), findsOneWidget);
     expect(find.text('Boalia, 5.2 km'), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-lesson')), findsOneWidget);
     expect(find.text('৳9,600'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('home-diary')));
     await tester.pumpAndSettle();

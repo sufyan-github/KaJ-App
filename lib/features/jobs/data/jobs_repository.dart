@@ -6,6 +6,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/network/paged_list.dart';
 import '../domain/job_models.dart';
 import '../domain/past_worker.dart';
+import '../domain/work_card.dart';
 
 /// A new post, and whether KAAJ reads it before others see it.
 typedef PostedJob = ({String id, bool awaitingApproval});
@@ -262,7 +263,8 @@ class JobsRepository {
     }
   }
 
-  Future<void> requestBooking({
+  /// Returns the job made for the request.
+  Future<String> requestBooking({
     required String workerId,
     required String title,
     required String description,
@@ -274,7 +276,7 @@ class JobsRepository {
     String? repeatOfAssignmentId,
   }) async {
     try {
-      await _dio.post<Map<String, dynamic>>(
+      final response = await _dio.post<Map<String, dynamic>>(
         '/workers/$workerId/booking-requests',
         data: {
           'title': title,
@@ -288,6 +290,7 @@ class JobsRepository {
           'repeatOfAssignmentId': ?repeatOfAssignmentId,
         },
       );
+      return _data(response.data)['jobId'] as String? ?? '';
     } on Object catch (error) {
       throw ErrorMapper.from(error);
     }
@@ -313,6 +316,39 @@ class JobsRepository {
         _items(response.data).map(AssignmentSummary.fromJson).toList(),
         nextCursor: PagedList.cursorFrom(response.data),
       );
+    } on Object catch (error) {
+      throw ErrorMapper.from(error);
+    }
+  }
+
+  /// The person's work as cards, the most urgent first.
+  Future<List<WorkCard>> getWork(WorkSide side) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/me/work',
+        queryParameters: {'side': side.name},
+      );
+      return _items(response.data)
+          .map((item) => WorkCard.tryParse(item, side))
+          .whereType<WorkCard>()
+          .toList(growable: false);
+    } on Object catch (error) {
+      throw ErrorMapper.from(error);
+    }
+  }
+
+  Future<void> withdrawApplication(String id) =>
+      _tap('/applications/$id/withdraw');
+
+  /// Lets agreed work, or an unanswered request, go without a fee.
+  Future<void> releaseAssignment(String id) => _tap('/assignments/$id/release');
+
+  /// "Work done" was tapped too early.
+  Future<void> resumeWork(String id) => _tap('/assignments/$id/resume');
+
+  Future<void> _tap(String path) async {
+    try {
+      await _dio.post<Map<String, dynamic>>(path);
     } on Object catch (error) {
       throw ErrorMapper.from(error);
     }

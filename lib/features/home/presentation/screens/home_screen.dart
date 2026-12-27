@@ -24,7 +24,9 @@ import '../../../diary/presentation/diary_providers.dart';
 import '../../../homemade/homemade_paths.dart';
 import '../../../homemade/presentation/home_homemade.dart';
 import '../../../homemade/presentation/homemade_providers.dart';
+import '../../../jobs/domain/work_card.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
+import '../../../jobs/presentation/screens/work_screen.dart';
 import '../../../notifications/presentation/controllers/notifications_providers.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../profile/presentation/controllers/my_profile_provider.dart';
@@ -34,6 +36,7 @@ import '../today_jobs_provider.dart';
 import '../widgets/home_book_again.dart';
 import '../widgets/home_hub_widgets.dart';
 import '../widgets/home_mode_switch.dart';
+import '../widgets/home_news.dart';
 import '../widgets/home_notice_card.dart';
 import '../widgets/home_open_jobs.dart';
 import '../widgets/home_today.dart';
@@ -110,13 +113,16 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: WhileOpen(
-          onTick: () => ref.invalidate(notificationsProvider),
+          onTick: () => ref
+            ..invalidate(notificationsProvider)
+            ..invalidate(workProvider),
           child: OnReturn(
             onReturn: () {
               refreshMe(ref);
               ref
                 ..invalidate(appNoticeProvider)
-                ..invalidate(notificationsProvider);
+                ..invalidate(notificationsProvider)
+                ..invalidate(workProvider);
             },
             child: RefreshIndicator(
               onRefresh: () async {
@@ -128,6 +134,7 @@ class HomeScreen extends ConsumerWidget {
                   ..invalidate(myProfileProvider)
                   ..invalidate(sessionsProvider('attending'))
                   ..invalidate(todayJobsProvider)
+                  ..invalidate(workProvider)
                   ..invalidate(homemadeNearbyProvider)
                   ..invalidate(homemadeShopProvider)
                   ..invalidate(pastWorkersProvider)
@@ -153,11 +160,14 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        const HomeNews(),
                         const HomeNoticeCard(),
                         const HomeChargeNotice(),
                         HomeModeSwitch(role: me.role),
                         const SizedBox(height: 12),
                         if (isWorker) ...[
+                          const MyWorkCards(side: WorkSide.worker, limit: 3),
+                          const SizedBox(height: 12),
                           const HomeEarnings(),
                           const HomeComingUp(),
                           const SizedBox(height: 12),
@@ -188,6 +198,7 @@ class HomeScreen extends ConsumerWidget {
                             label: 'কী সেবা লাগবে?',
                             onTap: () => context.push(AppRoutes.workers),
                           ),
+                          const MyWorkCards(side: WorkSide.customer, limit: 3),
                           const SizedBox(height: 14),
                           PhotoBanner(
                             title: 'কী কাজ করাতে চান?',

@@ -43,6 +43,7 @@ class TodayJobs {
     required this.nearNew,
     required this.near,
     required this.farther,
+    this.fartherOpen = 0,
   });
 
   factory TodayJobs.fromJson(Map<String, dynamic> json) {
@@ -54,16 +55,19 @@ class TodayJobs {
           TodayJob.fromJson(Map<String, dynamic>.from(item)),
     ];
     final near = part('near');
+    final farther = part('farther');
     return TodayJobs(
       hasArea: json['hasArea'] != false,
       nearOpen: (near['openCount'] as num?)?.toInt() ?? 0,
       nearNew: (near['newCount'] as num?)?.toInt() ?? 0,
       near: items(near),
-      farther: items(part('farther')),
+      farther: items(farther),
+      fartherOpen: (farther['openCount'] as num?)?.toInt() ?? 0,
     );
   }
 
   final List<TodayJob> farther;
+  final int fartherOpen;
 
   /// False until the person has set their own area.
   final bool hasArea;

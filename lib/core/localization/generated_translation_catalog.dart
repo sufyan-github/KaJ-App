@@ -1491,4 +1491,7 @@ const generatedEnglishTranslations = <String, String>{
   "লোকেশন পাওয়া যায়নি। নিচের তালিকা থেকে এলাকা বেছে নিন।":
       "Your location could not be found. Choose your area from the list below.",
   "অনুমোদনের অপেক্ষায়": "Waiting for approval",
+  "কাজটা করব": "I'll do it",
+  "কাস্টমারকে জানানো হয়েছে। কাজ পেতে পরিচয় যাচাই লাগবে; এখনই NID দিলে পরে দেরি হবে না।":
+      "The customer has been told. You need an identity check to get the job; send your NID now to save time later.",
 };

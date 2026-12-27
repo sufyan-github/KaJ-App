@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:kaaj/core/widgets/k_primary_button.dart';
-import 'package:kaaj/features/onboarding/data/onboarding_repository.dart';
 import 'package:kaaj/features/onboarding/domain/onboarding_state.dart';
-import 'package:kaaj/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:kaaj/features/trust_safety/presentation/dispute_screens.dart';
 
 import '../features/jobs/job_detail_alerts_repository_test.dart'
@@ -16,6 +13,10 @@ FakeResponse _refused(int status, String code, String message) =>
     FakeResponse(status, {
       'error': {'code': code, 'message': message, 'requestId': 'req-1'},
     });
+
+/// The one button that takes a job, in the language of the test.
+final willDo = RegExp("^(কাজটা করব|I'll do it)\$");
+final otherPrice = RegExp(r'^(অন্য দাম বলুন|Ask for another price)$');
 
 void main() {
   FakeApi jobApi({bool canApply = true}) => FakeApi()
@@ -46,7 +47,7 @@ void main() {
     final api = jobApi(canApply: false);
     await openJob(tester, api, lang: 'bn');
 
-    await tester.tap(find.byKey(const ValueKey('job-apply')));
+    await tester.tap(find.textContaining(willDo));
     await tester.pumpAndSettle();
     expect(find.text('আবেদনের আগে পরিচয় যাচাই করুন'), findsOneWidget);
     await tester.tap(find.text('পরে'));
@@ -57,20 +58,20 @@ void main() {
       'GET /verification-requests/application-eligibility',
       FakeResponse.data({'canApply': true, 'identityStatus': 'APPROVED'}),
     );
-    await tester.tap(find.byKey(const ValueKey('job-apply')));
+    await tester.tap(find.textContaining(willDo));
     await tester.pumpAndSettle();
 
-    expect(find.text('এই কাজে আবেদন করুন'), findsOneWidget);
+    expect(api.called('POST /jobs/job-1/applications'), hasLength(1));
     expect(
       api.called('GET /verification-requests/application-eligibility'),
       hasLength(2),
     );
   });
 
-  testWidgets('R7 M2: adding the post time unlocks Apply in the dialog', (
+  testWidgets('a time outside the usual hours does not stop a yes', (
     tester,
   ) async {
-    final api = FakeApi()
+    final api = jobApi()
       ..on(
         'GET /jobs/job-1',
         FakeResponse.data({
@@ -78,37 +79,11 @@ void main() {
           'timeCompatibility': 'UNAVAILABLE',
         }),
       )
-      ..on(
-        'GET /verification-requests/application-eligibility',
-        FakeResponse.data({'canApply': true, 'identityStatus': 'APPROVED'}),
-      )
-      ..on(
-        'GET /profiles/me/availability',
-        FakeResponse.data({'timezone': 'Asia/Dhaka', 'rules': <Object>[]}),
-      )
-      ..on('PUT /profiles/me/availability', FakeResponse.data({'rules': []}));
-    await pumpRouted(
-      tester,
-      api: api,
-      initial: '/jobs/job-1',
-      overrides: [
-        meAs(KaajRole.worker),
-        onboardingRepositoryProvider.overrideWithValue(
-          OnboardingRepository(api.dio(), _NoBox()),
-        ),
-      ],
-    );
-    await tester.tap(find.byKey(const ValueKey('job-apply')));
+      ..on('POST /jobs/job-1/applications', FakeResponse.data({'id': 'x'}));
+    await openJob(tester, api);
+    await tester.tap(find.textContaining(willDo));
     await tester.pumpAndSettle();
-    FilledButton submit() => tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Submit application'),
-    );
-    expect(submit().onPressed, isNull);
-    await tester.tap(find.byKey(const ValueKey('apply-add-time')));
-    await tester.pumpAndSettle();
-    expect(api.called('PUT /profiles/me/availability'), hasLength(1));
-    expect(find.byKey(const ValueKey('apply-time-added')), findsOneWidget);
-    expect(submit().onPressed, isNotNull);
+    expect(api.called('POST /jobs/job-1/applications'), hasLength(1));
   });
 
   testWidgets('R3: identity needed on apply offers the way to verify', (
@@ -130,19 +105,9 @@ void main() {
         }),
       );
     await openJob(tester, api);
-    await tester.tap(find.byKey(const ValueKey('job-apply')));
+    await tester.tap(find.textContaining(willDo));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Submit application'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'Verify your identity (NID and selfie) before confirming work.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('apply-verify-identity')));
-    await tester.pumpAndSettle();
-    expect(find.text('route:/verification/IDENTITY/capture'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   group('N4: a refused submit is shown, not swallowed', () {
@@ -155,9 +120,9 @@ void main() {
           _refused(409, 'SLOT_UNAVAILABLE', 'Worker is not available.'),
         );
       await openJob(tester, api);
-      await tester.tap(find.byKey(const ValueKey('job-apply')));
+      await tester.tap(find.textContaining(otherPrice));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Submit application'));
+      await tester.tap(find.widgetWithText(FilledButton, "I'll do it").last);
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -176,9 +141,9 @@ void main() {
           _refused(409, 'CONFLICT', 'Worker is not available for this slot.'),
         );
       await openJob(tester, api, lang: 'bn');
-      await tester.tap(find.byKey(const ValueKey('job-apply')));
+      await tester.tap(find.textContaining(otherPrice));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('আবেদন পাঠান'));
+      await tester.tap(find.widgetWithText(FilledButton, 'কাজটা করব').last);
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -217,9 +182,4 @@ void main() {
       );
     });
   });
-}
-
-class _NoBox implements Box<dynamic> {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

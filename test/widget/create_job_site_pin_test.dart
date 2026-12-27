@@ -53,8 +53,8 @@ void main() {
     await harness.pump(tester);
     await harness.publish(tester);
 
-    expect(find.text('My work'), findsOneWidget);
-    expect(harness.said(tester), 'কাজটি প্রকাশ করা হয়েছে।');
+    // Its own page says what happens next.
+    expect(find.text('Work page'), findsOneWidget);
   });
 
   testWidgets('a draft held for identity says so and opens verification', (
@@ -274,6 +274,11 @@ class _Harness {
                 path: '/verification',
                 builder: (context, state) =>
                     const Scaffold(body: Text('Verification')),
+              ),
+              GoRoute(
+                path: '/work/:side/:jobId',
+                builder: (context, state) =>
+                    const Scaffold(body: Text('Work page')),
               ),
               GoRoute(
                 path: '/activity',

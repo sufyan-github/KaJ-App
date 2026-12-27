@@ -15,6 +15,7 @@ import '../../../../core/widgets/load_more.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
 import '../../domain/app_notification.dart';
 import '../controllers/notifications_providers.dart';
+import '../work_route.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({
@@ -306,12 +307,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ),
                       const SizedBox(height: KSpacing.xs),
                       Text(
+                        // Never cut short: it says what to do now.
                         body,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: KColors.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.bodyLarge,
                       ),
                       const SizedBox(height: KSpacing.sm),
                       Row(
@@ -381,7 +379,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       // A notification about an assignment means it just changed: never
       // open it from a cached copy.
       if (item.route!.startsWith('/assignments')) refreshAssignments(ref);
-      await context.push(item.route!);
+      final page = await workRouteFor(ref, item);
+      if (!mounted) return;
+      await context.push(page ?? item.route!);
     } on Object catch (error) {
       if (mounted) {
         showFailureSnack(

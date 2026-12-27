@@ -227,9 +227,10 @@ void main() {
         'GET /jobs/job-1',
         FakeResponse.data(jobDetailJson(viewerApplicationStatus: 'PENDING')),
       );
-      await tester.tap(find.byKey(const ValueKey('job-apply')));
+      await tester.tap(find.text("I'll do it"));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Submit application'));
+      // The page of that work opens; the job is below it.
+      await tester.pageBack();
       await tester.pumpAndSettle();
 
       expect(api.called('POST /jobs/job-1/applications'), hasLength(1));

@@ -146,10 +146,23 @@ void main() {
   });
 
   testWidgets('says when a post waits for the KAAJ team', (tester) async {
-    final api = postApi(waits: true);
+    final api = postApi(waits: true)
+      ..on(
+        'GET /me/work',
+        FakeResponse.data({
+          'items': [
+            {
+              'state': 'CHECKING',
+              'jobId': 'new',
+              'jobTitle': 'Shop website',
+              'startsAt': '2026-12-30T04:00:00Z',
+            },
+          ],
+        }),
+      );
     await openForm(tester, api);
     await post(tester, api);
-    expect(find.textContaining('The KAAJ team reads jobs'), findsOneWidget);
+    expect(find.text('KAAJ is reading your post'), findsOneWidget);
   });
 
   testWidgets('the form fits a small phone at large text in Bangla', (
@@ -225,9 +238,7 @@ void main() {
   testWidgets('applying sends no time', (tester) async {
     final api = feedApi();
     await openFeed(tester, api);
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Submit application'));
+    await tester.tap(find.widgetWithText(FilledButton, "I'll do it"));
     await tester.pumpAndSettle();
     final sent = api.called('POST /jobs/a/applications').single.data! as Map;
     expect(sent.keys, isNot(contains('proposedStartsAt')));

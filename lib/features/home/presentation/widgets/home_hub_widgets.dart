@@ -16,7 +16,6 @@ import '../../../community/presentation/community_providers.dart';
 import '../../../explore/explore_screen.dart';
 import '../../../jobs/domain/job_models.dart';
 import '../../../jobs/presentation/controllers/jobs_providers.dart';
-import '../../../jobs/presentation/widgets/job_timing_view.dart';
 import '../../../training/presentation/training_providers.dart';
 
 const _finishedAssignmentStatuses = {
@@ -366,21 +365,12 @@ class HomeComingUp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
-    final assignments = [...?ref.watch(assignmentsProvider).valueOrNull].where((
-      item,
-    ) {
-      final startsAt = item.startsAt;
-      return _isActive(item) && startsAt != null && startsAt.isAfter(now);
-    }).toList()..sort((a, b) => a.startsAt!.compareTo(b.startsAt!));
     final sessions =
         [
             ...?ref.watch(sessionsProvider('attending')).valueOrNull,
           ].where(_isUpcomingSession).toList()
           ..sort((a, b) => a.startsAt!.compareTo(b.startsAt!));
-    if (assignments.isEmpty && sessions.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (sessions.isEmpty) return const SizedBox.shrink();
     return Column(
       key: const ValueKey('home-coming-up'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,24 +381,12 @@ class HomeComingUp extends ConsumerWidget {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: KSpacing.sm),
-        if (assignments.isNotEmpty)
-          _ComingUpRow(
-            icon: Icons.event_available_outlined,
-            title: assignments.first.title,
-            when: bookingWhen(context, assignments.first)!,
-            onTap: () =>
-                context.push(AppRoutes.assignmentDetail(assignments.first.id)),
-          ),
-        if (assignments.isNotEmpty && sessions.isNotEmpty)
-          const SizedBox(height: KSpacing.sm),
-        if (sessions.isNotEmpty)
-          _ComingUpRow(
-            icon: Icons.groups_2_outlined,
-            title: sessions.first.title,
-            when: KFormat.dayAndTime(context, sessions.first.startsAt!),
-            onTap: () =>
-                context.push(CommunityPaths.session(sessions.first.id)),
-          ),
+        _ComingUpRow(
+          icon: Icons.groups_2_outlined,
+          title: sessions.first.title,
+          when: KFormat.dayAndTime(context, sessions.first.startsAt!),
+          onTap: () => context.push(CommunityPaths.session(sessions.first.id)),
+        ),
       ],
     );
   }

@@ -80,7 +80,8 @@ Future<bool> showIdentityRefusal(
 Future<void> showSentWithIdentityHint(
   BuildContext context,
   WidgetRef ref, {
-  required String sent,
+  // Null when the next screen already says it.
+  required String? sent,
   required String sentAndHint,
   ApplicationEligibility? known,
 }) async {
@@ -90,6 +91,7 @@ Future<void> showSentWithIdentityHint(
   final action = KaajLocalizations.text(context, 'NID দিন');
   final eligibility = known ?? await _eligibility(ref);
   final hint = eligibility?.identityStatus == 'NOT_SUBMITTED';
+  if (!hint && sent == null) return;
   // Said once and gone: it must not cover the next screen or its answers.
   messenger
     ..hideCurrentSnackBar()
@@ -97,7 +99,7 @@ Future<void> showSentWithIdentityHint(
       SnackBar(
         persist: false,
         duration: Duration(seconds: hint ? 8 : 4),
-        content: KLocalizedText(hint ? sentAndHint : sent),
+        content: KLocalizedText(hint ? sentAndHint : sent!),
         action: hint
             ? SnackBarAction(
                 label: action,

@@ -6,11 +6,14 @@ import '../../../../core/features/feature_gate.dart';
 import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/localization/work_words.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_fact_tile.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../../diary/presentation/diary_providers.dart';
+import '../../../jobs/presentation/widgets/apply_flow.dart';
+import '../../../jobs/presentation/widgets/work_actions.dart';
 import '../../domain/today_jobs.dart';
 import '../today_jobs_provider.dart';
 import 'job_tile.dart';
@@ -126,50 +129,46 @@ class HomeToday extends ConsumerWidget {
   }
 
   List<Widget> _jobs(BuildContext context, WidgetRef ref, TodayJobs data) {
-    final english = KaajLocalizations.isEnglish(context);
-    String count(int value) => KFormat.count(context, value);
-    if (data.nearOpen > 0) {
-      final headline = data.nearNew > 0
-          ? english
-                ? '${count(data.nearNew)} new ${data.nearNew == 1 ? 'job' : 'jobs'}'
-                : '${count(data.nearNew)}টি নতুন কাজ'
-          : english
-          ? '${count(data.nearOpen)} open ${data.nearOpen == 1 ? 'job' : 'jobs'}'
-          : '${count(data.nearOpen)}টি কাজ খোলা';
-      return [
-        _Headline(
-          icon: Icons.work_rounded,
-          text: headline,
-          note: 'আপনার কাছে',
-          isGood: true,
-          onTap: () => context.push(AppRoutes.jobs),
-        ),
-        for (final item in data.near)
-          JobTile(
-            item: item,
-            onTap: () => context.push(AppRoutes.jobDetail(item.job.id)),
-          ),
-      ];
-    }
+    final w = WorkWords.of(context);
+    final jobs = [...data.near, ...data.farther].take(3).toList();
+    void open(TodayJob item) => context.push(AppRoutes.jobDetail(item.job.id));
     return [
-      if (data.hasArea)
-        _Headline(
-          icon: Icons.work_off_outlined,
-          text: KaajLocalizations.text(context, 'আজ কাছে কাজ নেই'),
-        )
-      else
+      Semantics(
+        header: true,
+        child: Text(
+          w.newForYou,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+      if (jobs.isEmpty) ...[
+        const SizedBox(height: KSpacing.sm),
+        _Headline(icon: Icons.notifications_active_outlined, text: w.noNewWork),
+      ],
+      for (final (index, item) in jobs.indexed)
+        index == 0
+            ? _FirstJob(item: item, onOpen: () => open(item))
+            : JobTile(item: item, onTap: () => open(item)),
+      if (!data.hasArea) ...[
+        const SizedBox(height: KSpacing.sm),
         _Headline(
           icon: Icons.add_location_alt_outlined,
           text: KaajLocalizations.text(context, 'কাছের কাজ দেখতে এলাকা দিন'),
           action: 'এলাকা দিন',
           onTap: () => context.push(AppRoutes.editProfile),
         ),
-      for (final item in data.farther)
-        JobTile(
-          item: item,
-          onTap: () => context.push(AppRoutes.jobDetail(item.job.id)),
-        ),
-      if (ref.featureOn(AppFeature.learn))
+      ],
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        key: const ValueKey('home-all-jobs'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+        iconAlignment: IconAlignment.end,
+        onPressed: () => context.push(AppRoutes.explore),
+        icon: const Icon(Icons.chevron_right_rounded),
+        label: Text(w.allJobs(data.nearOpen + data.fartherOpen)),
+      ),
+      if (jobs.isEmpty && ref.featureOn(AppFeature.learn))
         KFactTile(
           key: const ValueKey('home-lesson'),
           icon: Icons.school_outlined,
@@ -180,21 +179,51 @@ class HomeToday extends ConsumerWidget {
   }
 }
 
+/// The best fitting job, with the one button that matters.
+class _FirstJob extends ConsumerWidget {
+  const _FirstJob({required this.item, required this.onOpen});
+
+  final TodayJob item;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final w = WorkWords.of(context);
+    final job = item.job;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        JobTile(item: item, onTap: onOpen),
+        const SizedBox(height: KSpacing.sm),
+        WorkButtons([
+          if (job.budgetMaxPoisha != null || job.budgetMinPoisha != null)
+            WorkTap(
+              w.otherPrice,
+              () => showJobApplyFlow(context, ref, job, askPrice: true),
+              kind: WorkTapKind.quiet,
+            ),
+          WorkTap(
+            w.willDo,
+            () => showJobApplyFlow(context, ref, job),
+            icon: Icons.check_rounded,
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
 /// The one line that answers the question, big enough to read at a glance.
 class _Headline extends StatelessWidget {
   const _Headline({
     required this.icon,
     required this.text,
-    this.note,
     this.action,
     this.onTap,
-    this.isGood = false,
   });
 
   final String? action;
   final IconData icon;
-  final bool isGood;
-  final String? note;
   final VoidCallback? onTap;
   final String text;
 
@@ -202,12 +231,10 @@ class _Headline extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme;
     return Material(
-      color: isGood ? KColors.surfaceAlt : KColors.surface,
+      color: KColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(KRadius.lg),
-        side: isGood
-            ? BorderSide.none
-            : const BorderSide(color: KColors.border),
+        side: const BorderSide(color: KColors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -218,10 +245,8 @@ class _Headline extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor: isGood ? KColors.primary : KColors.surfaceAlt,
-                foregroundColor: isGood
-                    ? KColors.onPrimary
-                    : KColors.textSecondary,
+                backgroundColor: KColors.surfaceAlt,
+                foregroundColor: KColors.primary,
                 child: Icon(icon, size: 26),
               ),
               const SizedBox(width: KSpacing.md),
@@ -233,12 +258,11 @@ class _Headline extends StatelessWidget {
                       header: true,
                       child: Text(
                         text,
-                        style:
-                            (isGood ? style.headlineSmall : style.titleMedium)
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                        style: style.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    if (note case final note?) KLocalizedText(note),
                     if (action case final action?)
                       KLocalizedText(
                         action,

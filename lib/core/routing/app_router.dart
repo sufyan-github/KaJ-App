@@ -23,10 +23,13 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/homemade/homemade_paths.dart';
 import '../../features/homemade/homemade_routes.dart';
 import '../../features/ideas/idea_routes.dart';
+import '../../features/jobs/domain/work_card.dart';
+import '../../features/jobs/presentation/screens/applicants_screen.dart';
 import '../../features/jobs/presentation/screens/book_again_screen.dart';
 import '../../features/jobs/presentation/screens/job_alerts_screen.dart';
 import '../../features/jobs/presentation/screens/job_detail_screen.dart';
 import '../../features/jobs/presentation/screens/jobs_screens.dart';
+import '../../features/jobs/presentation/screens/work_screen.dart';
 import '../../features/learning/presentation/enrolment_screens.dart';
 import '../../features/learning/presentation/learning_detail_screen.dart';
 import '../../features/learning/presentation/publish_learning_screen.dart';
@@ -96,6 +99,8 @@ abstract final class AppRoutes {
   static const assignments = '/assignments';
   static const assignmentDetailPath = '/assignments/:id';
   static const notifications = '/notifications';
+  static const workPath = '/work/:side/:jobId';
+  static const applicantsPath = '/jobs/:id/applicants';
   static const reviews = '/reviews';
   static const favorites = '/favorites';
   static const conversations = '/conversations';
@@ -138,6 +143,8 @@ abstract final class AppRoutes {
       '/training/courses/$courseId/lessons/$lessonId';
   static String trainingTest(String id) => '/training/courses/$id/test';
   static String jobDetail(String id) => '/jobs/$id';
+  static String work(String side, String jobId) => '/work/$side/$jobId';
+  static String applicants(String jobId) => '/jobs/$jobId/applicants';
 
   static String workerBooking(String id) => '/workers/$id/book';
   static String bookAgain(String id) => '/workers/$id/again';
@@ -378,6 +385,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.jobDetailPath,
         builder: (context, state) =>
             JobDetailScreen(jobId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.applicantsPath,
+        builder: (context, state) =>
+            ApplicantsScreen(jobId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.workPath,
+        builder: (context, state) => WorkScreen(
+          side: state.pathParameters['side'] == WorkSide.worker.name
+              ? WorkSide.worker
+              : WorkSide.customer,
+          jobId: state.pathParameters['jobId']!,
+        ),
       ),
       GoRoute(
         path: AppRoutes.workers,

@@ -132,7 +132,7 @@ void main() {
       await tester.tap(find.text('See application'));
       await tester.pumpAndSettle();
       expect(find.text('Identity not verified yet'), findsOneWidget);
-      await tester.tap(find.text('Accept'));
+      await tester.tap(find.byKey(const ValueKey('applicant-choose')));
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey(dialog)), findsOneWidget);
     });
@@ -159,12 +159,9 @@ void main() {
         locale: const Locale('bn'),
         overrides: [meAs(KaajRole.worker)],
       );
-      await tester.tap(find.byKey(const ValueKey('job-apply')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('আবেদন পাঠান'));
+      await tester.tap(find.text('কাজটা করব'));
       await tester.pumpAndSettle();
       expect(api.called('POST /jobs/job-1/applications'), hasLength(1));
-      expect(find.textContaining('আবেদন পাঠানো হয়েছে।'), findsOneWidget);
       expect(find.text('NID দিন'), hinted ? findsOneWidget : findsNothing);
     });
   }

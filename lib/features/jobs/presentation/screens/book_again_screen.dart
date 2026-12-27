@@ -18,6 +18,7 @@ import '../../../diary/presentation/diary_providers.dart';
 import '../../../trust_safety/presentation/identity_gate.dart';
 import '../../domain/job_models.dart';
 import '../../domain/past_worker.dart';
+import '../../domain/work_card.dart';
 import '../controllers/jobs_providers.dart';
 import '../widgets/opportunity_listing.dart';
 import '../widgets/past_worker_avatar.dart';
@@ -341,10 +342,9 @@ class _BookAgainFormState extends ConsumerState<_BookAgainForm> {
     if (_price == null && !await _editPrice()) return;
     if (!mounted) return;
     final start = _start!;
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
     try {
-      await ref
+      final jobId = await ref
           .read(jobsRepositoryProvider)
           .requestBooking(
             workerId: widget.worker.workerId,
@@ -360,18 +360,10 @@ class _BookAgainFormState extends ConsumerState<_BookAgainForm> {
             offeredPricePoisha: _price!.poisha,
             repeatOfAssignmentId: _last.assignmentId,
           );
-      ref
-        ..invalidate(assignmentsProvider)
-        ..invalidate(workerSlotsProvider(widget.worker.workerId));
+      refreshAssignments(ref);
+      ref.invalidate(workerSlotsProvider(widget.worker.workerId));
       if (!mounted) return;
-      context.pushReplacement(AppRoutes.assignments);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: KLocalizedText('ডাক পাঠানো হয়েছে। এবার কর্মী জানাবেন।'),
-          ),
-        );
+      context.pushReplacement(AppRoutes.work(WorkSide.customer.name, jobId));
     } on Object catch (error) {
       if (!mounted) return;
       if (!await showIdentityRefusal(context, ref, error) && mounted) {

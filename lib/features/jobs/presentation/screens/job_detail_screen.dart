@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/error_mapper.dart';
 import '../../../../core/errors/failure_copy.dart';
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/localization/work_words.dart';
+import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_card.dart';
 import '../../../../core/widgets/k_error_state.dart';
@@ -14,8 +17,10 @@ import '../../../profile/presentation/controllers/me_provider.dart';
 import '../../../trust_safety/presentation/report_action.dart';
 import '../../domain/job_models.dart';
 import '../../domain/open_work.dart';
+import '../../domain/work_card.dart';
 import '../controllers/jobs_providers.dart';
 import '../widgets/job_timing_view.dart';
+import '../widgets/work_actions.dart';
 import 'jobs_screens.dart';
 
 class JobDetailScreen extends ConsumerWidget {
@@ -293,7 +298,10 @@ class _ActionArea extends ConsumerWidget {
         children: [
           FilledButton.icon(
             key: const ValueKey('job-applied'),
-            onPressed: null,
+            // How it stands, and what to do now.
+            onPressed: () => context.push(
+              AppRoutes.work(WorkSide.worker.name, detail.job.id),
+            ),
             icon: const Icon(Icons.check_rounded),
             label: const KLocalizedText('আবেদন করা হয়েছে'),
           ),
@@ -318,16 +326,25 @@ class _ActionArea extends ConsumerWidget {
         message: 'আবেদন করতে সেটিংস থেকে কাজ করব মোড চালু করুন।',
       );
     }
-    return FilledButton.icon(
-      key: const ValueKey('job-apply'),
-      onPressed: () => showJobApplyFlow(
-        context,
-        ref,
-        detail.job,
-        onApplied: () => ref.invalidate(jobDetailProvider(detail.job.id)),
-      ),
-      icon: const Icon(Icons.send_outlined),
-      label: const KLocalizedText('আবেদন করুন'),
+    final words = WorkWords.of(context);
+    final job = detail.job;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WorkButtons([
+          WorkTap(
+            words.willDo,
+            () => showJobApplyFlow(context, ref, job),
+            icon: Icons.check_rounded,
+          ),
+          if (job.budgetMaxPoisha != null || job.budgetMinPoisha != null)
+            WorkTap(
+              words.otherPrice,
+              () => showJobApplyFlow(context, ref, job, askPrice: true),
+              kind: WorkTapKind.quiet,
+            ),
+        ], key: const ValueKey('job-apply')),
+      ],
     );
   }
 }

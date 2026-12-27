@@ -5,6 +5,7 @@ import '../../../auth/presentation/controllers/auth_providers.dart';
 import '../../data/jobs_repository.dart';
 import '../../domain/job_models.dart';
 import '../../domain/past_worker.dart';
+import '../../domain/work_card.dart';
 
 final jobsRepositoryProvider = Provider<JobsRepository>((ref) {
   ref.watch(sessionEpochProvider);
@@ -116,9 +117,24 @@ final assignmentDetailProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(jobsRepositoryProvider).getAssignment(id),
     );
 
+/// The home cards of one side. Changed by the other person at any time, so
+/// never kept once no screen shows them.
+final workProvider = FutureProvider.autoDispose
+    .family<List<WorkCard>, WorkSide>((ref, side) {
+      ref.watch(sessionEpochProvider);
+      return ref.watch(jobsRepositoryProvider).getWork(side);
+    });
+
+/// What a refused request leaves for the next one asked.
+final workDraftProvider = StateProvider<WorkDraft?>((ref) {
+  ref.watch(sessionEpochProvider);
+  return null;
+});
+
 /// Re-reads one assignment (or all of them) from the server.
 void refreshAssignments(WidgetRef ref, [String? id]) {
   ref
+    ..invalidate(workProvider)
     ..invalidate(assignmentsProvider)
     // A job that just finished adds somebody to call again.
     ..invalidate(pastWorkersProvider);
@@ -162,3 +178,15 @@ final bookingSlotsProvider = FutureProvider.autoDispose
 final workerSlotsProvider = FutureProvider.family<List<WorkerSlot>, String>(
   (ref, workerId) => ref.watch(jobsRepositoryProvider).getWorkerSlots(workerId),
 );
+
+/// A new request or post took the place of the refused one: that one closes.
+Future<void> finishWorkDraft(WidgetRef ref) async {
+  final draft = ref.read(workDraftProvider);
+  if (draft == null) return;
+  ref.read(workDraftProvider.notifier).state = null;
+  try {
+    await ref.read(jobsRepositoryProvider).closeJob(draft.replacesJobId);
+  } on Object {
+    // Still on the home screen, where it can be put away by hand.
+  }
+}

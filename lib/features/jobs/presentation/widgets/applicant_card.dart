@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/formatting/kaaj_format.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/localization/work_words.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/k_localized_text.dart';
 import '../../domain/job_models.dart';
@@ -17,6 +18,8 @@ class ApplicantCard extends StatelessWidget {
     required this.statusLabel,
     required this.onViewProfile,
     this.onAccept,
+    this.onMessage,
+    this.isWeekly = false,
     this.accepting = false,
     super.key,
   });
@@ -30,6 +33,10 @@ class ApplicantCard extends StatelessWidget {
   /// Null when the application can no longer be accepted.
   final VoidCallback? onAccept;
   final bool accepting;
+  final bool isWeekly;
+
+  /// Null when messages are switched off or the application is decided.
+  final VoidCallback? onMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +44,7 @@ class ApplicantCard extends StatelessWidget {
     final theme = Theme.of(context);
     final name = applicant?.displayName ?? '';
     final price = application.proposedPricePoisha;
-    final startsAt = application.startsAt;
+    final words = WorkWords.of(context);
     final message = application.message?.trim() ?? '';
     return Card(
       margin: EdgeInsets.zero,
@@ -46,35 +53,39 @@ class ApplicantCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CircleAvatar(
-                  foregroundImage: applicant?.photoUrl == null
-                      ? null
-                      : NetworkImage(applicant!.photoUrl!),
-                  child: const Icon(Icons.person_outline),
-                ),
-                const SizedBox(width: KSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (name.isNotEmpty)
-                        Text(name, style: theme.textTheme.titleMedium)
-                      else
-                        KLocalizedText(
-                          'কর্মী ${application.fallbackLabel}',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      if (applicant != null) ...[
-                        const SizedBox(height: KSpacing.xs),
-                        _RatingLine(applicant: applicant),
-                      ],
-                    ],
+            InkWell(
+              onTap: onViewProfile,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    foregroundImage: applicant?.photoUrl == null
+                        ? null
+                        : NetworkImage(applicant!.photoUrl!),
+                    child: const Icon(Icons.person_outline),
                   ),
-                ),
-              ],
+                  const SizedBox(width: KSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (name.isNotEmpty)
+                          Text(name, style: theme.textTheme.titleMedium)
+                        else
+                          KLocalizedText(
+                            'কর্মী ${application.fallbackLabel}',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        if (applicant != null) ...[
+                          const SizedBox(height: KSpacing.xs),
+                          _RatingLine(applicant: applicant),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: KColors.textSecondary),
+                ],
+              ),
             ),
             if (applicant?.identityVerified == true) ...[
               const SizedBox(height: KSpacing.xs),
@@ -95,45 +106,47 @@ class ApplicantCard extends StatelessWidget {
             const SizedBox(height: KSpacing.xs),
             if (price != null)
               Text(
-                '${KaajLocalizations.text(context, 'প্রস্তাবিত মূল্য')}: '
-                '${KFormat.money(context, price)}',
-                style: theme.textTheme.titleSmall?.copyWith(
+                words.money(price, monthly: isWeekly),
+                style: theme.textTheme.titleLarge?.copyWith(
                   color: KColors.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            if (startsAt != null)
-              Text(
-                KFormat.dateTime(context, startsAt),
-                style: theme.textTheme.bodySmall,
-              ),
-            const SizedBox(height: KSpacing.xs),
-            if (message.isNotEmpty)
-              Text(message)
+            if (message.isNotEmpty) ...[
+              const SizedBox(height: KSpacing.xs),
+              Text(message, style: theme.textTheme.bodyLarge),
+            ],
+            const SizedBox(height: KSpacing.md),
+            if (onAccept == null)
+              KLocalizedText(statusLabel)
             else
-              const KLocalizedText(
-                'কোনো বার্তা নেই',
-                style: TextStyle(color: KColors.textSecondary),
+              Row(
+                children: [
+                  if (onMessage != null) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                        ),
+                        onPressed: onMessage,
+                        icon: const Icon(Icons.chat_bubble_outline, size: 20),
+                        label: Text(words.message),
+                      ),
+                    ),
+                    const SizedBox(width: KSpacing.sm),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('applicant-choose'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      onPressed: accepting ? null : onAccept,
+                      child: Text(words.choose),
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: KSpacing.sm),
-            Wrap(
-              spacing: KSpacing.sm,
-              runSpacing: KSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: onViewProfile,
-                  icon: const Icon(Icons.badge_outlined),
-                  label: const KLocalizedText('প্রোফাইল দেখুন'),
-                ),
-                if (onAccept != null)
-                  FilledButton(
-                    onPressed: accepting ? null : onAccept,
-                    child: const KLocalizedText('গ্রহণ'),
-                  )
-                else
-                  KLocalizedText(statusLabel),
-              ],
-            ),
           ],
         ),
       ),

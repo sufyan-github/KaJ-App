@@ -196,17 +196,16 @@ void main() {
       expect(find.textContaining('★ 4.6 (12)'), findsOneWidget);
       expect(find.textContaining('20 jobs done'), findsOneWidget);
       expect(find.text('Identity verified'), findsOneWidget);
-      expect(find.textContaining('Proposed price'), findsOneWidget);
-      expect(find.textContaining('450'), findsOneWidget);
+      expect(find.text('450 taka'), findsOneWidget);
 
-      await tester.tap(find.text('Accept'));
+      await tester.tap(find.byKey(const ValueKey('applicant-choose')));
       await tester.pumpAndSettle();
       expect(api.called('POST /applications/app-1/accept'), hasLength(1));
     });
 
     testWidgets('links to the applicant profile', (tester) async {
       await openSheet(tester, worker: {'displayName': 'Karim'});
-      await tester.tap(find.text('View profile'));
+      await tester.tap(find.text('Karim'));
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -282,6 +281,11 @@ void main() {
       );
 
     Future<void> pickSlotAndBook(WidgetTester tester) async {
+      await tester.enterText(
+        find.byKey(const ValueKey('booking-what')),
+        'Two lights and a fan to put up.',
+      );
+      await tester.enterText(find.byKey(const ValueKey('booking-taka')), '৬০০');
       await tester.tap(find.byType(ChoiceChip).last);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(KPrimaryButton));
@@ -300,17 +304,16 @@ void main() {
           catalogSkillsProvider.overrideWith((ref) async => _catalogSkills),
         ],
       );
-      expect(find.text('Which work is the booking for?'), findsOneWidget);
+      expect(find.text('For which work?'), findsOneWidget);
       await tester.tap(find.text('Electrical'));
       await tester.pumpAndSettle();
       await pickSlotAndBook(tester);
-      await tester.enterText(find.byType(TextField).last, '600');
-      await tester.tap(find.text('Send request'));
-      await tester.pumpAndSettle();
 
       final body =
           api.called('POST /workers/worker-1/booking-requests').single.data!
               as Map;
+      expect(body['description'], 'Two lights and a fan to put up.');
+      expect(body['offeredPricePoisha'], '60000');
       expect(body['skillId'], 'skill-elec');
       expect(body['categoryId'], 'cat-2');
       expect(body['locationId'], 'area-1');
@@ -372,9 +375,6 @@ void main() {
       await tester.tap(find.text('Electrical'));
       await tester.pumpAndSettle();
       await pickSlotAndBook(tester);
-      await tester.enterText(find.byType(TextField).last, '600');
-      await tester.tap(find.text('Send request'));
-      await tester.pumpAndSettle();
       expect(
         find.textContaining(
           'Approved identity verification with NID and selfie is required '

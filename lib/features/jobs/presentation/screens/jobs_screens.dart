@@ -10,7 +10,9 @@ import '../../../../core/errors/failure_copy.dart';
 import '../../../../core/features/feature_gate.dart';
 import '../../../../core/features/feature_switches.dart';
 import '../../../../core/formatting/kaaj_format.dart';
+import '../../../../core/formatting/taka_input.dart';
 import '../../../../core/localization/kaaj_localizations.dart';
+import '../../../../core/localization/work_words.dart';
 import '../../../../core/location/location_gateway.dart';
 import '../../../../core/permissions/permission_gateway.dart';
 import '../../../../core/routing/app_router.dart';
@@ -27,7 +29,6 @@ import '../../../catalog/domain/entities/catalog_skill.dart';
 import '../../../catalog/domain/entities/service_location.dart';
 import '../../../catalog/presentation/controllers/catalog_providers.dart';
 import '../../../catalog/presentation/widgets/area_picker.dart';
-import '../../../chat/presentation/controllers/chat_providers.dart';
 import '../../../onboarding/domain/onboarding_state.dart';
 import '../../../profile/domain/public_worker_profile.dart';
 import '../../../profile/presentation/controllers/me_provider.dart';
@@ -39,12 +40,14 @@ import '../../data/jobs_repository.dart';
 import '../../domain/job_alert_errors.dart';
 import '../../domain/job_models.dart';
 import '../../domain/open_work.dart';
+import '../../domain/work_card.dart';
 import '../controllers/jobs_providers.dart';
-import '../widgets/applicant_card.dart';
 import '../widgets/apply_flow.dart';
 import '../widgets/job_timing_view.dart';
 import '../widgets/opportunity_listing.dart';
 import '../widgets/review_dialog.dart';
+import '../widgets/work_actions.dart';
+import 'work_screen.dart' show MyWorkCards;
 
 // Kept importable from here for existing callers.
 export '../widgets/apply_flow.dart' show showJobApplyFlow;
@@ -417,7 +420,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                             return OpportunityCard(
                               job: job,
                               actionLabel: isWorker
-                                  ? 'আবেদন'
+                                  ? 'কাজটা করব'
                                   : browsingType
                                   ? null
                                   : ownDraft && job.awaitingApproval
@@ -431,7 +434,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                                   ? null
                                   : ownDraft
                                   ? () => _publishDraft(job.id)
-                                  : () => _showApplications(context, ref, job),
+                                  : () => context.push(
+                                      AppRoutes.applicants(job.id),
+                                    ),
                             );
                           },
                         ),
@@ -440,188 +445,6 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<void> _showApplications(
-    BuildContext context,
-    WidgetRef ref,
-    JobSummary job,
-  ) async {
-    // New applicants since the sheet was last open.
-    ref.invalidate(jobApplicationsProvider(job.id));
-    final more = MorePages<JobApplicationSummary>();
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (_, setSheetState) => Consumer(
-          builder: (context, sheetRef, _) {
-            final applications = sheetRef.watch(
-              jobApplicationsProvider(job.id),
-            );
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  KSpacing.lg,
-                  0,
-                  KSpacing.lg,
-                  KSpacing.lg,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      job.title,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: KSpacing.sm),
-                    KLocalizedText(
-                      'ম্যাচ করা কর্মী',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: KSpacing.xs),
-                    sheetRef
-                        .watch(suggestedWorkersProvider(job.id))
-                        .when(
-                          loading: () => const LinearProgressIndicator(),
-                          error: (error, _) => Text(
-                            failureText(
-                              context,
-                              error,
-                              'পরামর্শ লোড করা যায়নি।',
-                            ),
-                          ),
-                          data: (workers) => workers.isEmpty
-                              ? const KLocalizedText(
-                                  'এখনো কোনো উপযুক্ত কর্মী পাওয়া যায়নি।',
-                                )
-                              : SizedBox(
-                                  height: 92,
-                                  child: ListView.separated(
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: workers.take(8).length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(width: KSpacing.sm),
-                                    itemBuilder: (context, index) {
-                                      final worker = workers[index];
-                                      return ActionChip(
-                                        avatar: CircleAvatar(
-                                          child: KLocalizedText(
-                                            '${worker.matchScore}%',
-                                          ),
-                                        ),
-                                        label: Text(
-                                          '${worker.displayName}\n${worker.skills.take(2).join(', ')}',
-                                        ),
-                                        onPressed: () => context.push(
-                                          AppRoutes.workerBooking(worker.id),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                        ),
-                    const SizedBox(height: KSpacing.md),
-                    applications.when(
-                      loading: () => const Padding(
-                        padding: EdgeInsets.all(KSpacing.xl),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                      error: (_, _) => const Padding(
-                        padding: EdgeInsets.all(KSpacing.lg),
-                        child: KLocalizedText('আবেদনের তালিকা লোড করা যায়নি।'),
-                      ),
-                      data: (firstPage) {
-                        final items = more.merge(firstPage);
-                        final hasMore = more.hasMore;
-                        return items.isEmpty
-                            ? const Padding(
-                                padding: EdgeInsets.all(KSpacing.lg),
-                                child: KLocalizedText('এখনো কেউ আবেদন করেননি।'),
-                              )
-                            : Flexible(
-                                child: ListView.separated(
-                                  shrinkWrap: true,
-                                  itemCount: items.length + (hasMore ? 1 : 0),
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(height: KSpacing.sm),
-                                  itemBuilder: (context, index) {
-                                    if (index == items.length) {
-                                      return LoadMoreButton(
-                                        key: const ValueKey(
-                                          'applications-load-more',
-                                        ),
-                                        loading: more.loading,
-                                        failed: more.failed,
-                                        onPressed: () => more.loadNext(
-                                          (cursor) => sheetRef
-                                              .read(jobsRepositoryProvider)
-                                              .getApplications(
-                                                job.id,
-                                                cursor: cursor,
-                                              ),
-                                          () => setSheetState(() {}),
-                                        ),
-                                      );
-                                    }
-                                    final item = items[index];
-                                    return ApplicantCard(
-                                      application: item,
-                                      statusLabel: _statusBn(item.status),
-                                      onViewProfile: () => context.push(
-                                        AppRoutes.workerProfile(
-                                          item.workerUserId,
-                                        ),
-                                      ),
-                                      onAccept: item.status != 'PENDING'
-                                          ? null
-                                          : () async {
-                                              try {
-                                                await sheetRef
-                                                    .read(
-                                                      jobsRepositoryProvider,
-                                                    )
-                                                    .acceptApplication(item.id);
-                                                sheetRef.invalidate(
-                                                  jobApplicationsProvider(
-                                                    job.id,
-                                                  ),
-                                                );
-                                                sheetRef.invalidate(
-                                                  assignmentsProvider,
-                                                );
-                                              } on Object catch (error) {
-                                                if (sheetContext.mounted &&
-                                                    !await showIdentityRefusal(
-                                                      sheetContext,
-                                                      ref,
-                                                      error,
-                                                    ) &&
-                                                    sheetContext.mounted) {
-                                                  showFailureSnack(
-                                                    sheetContext,
-                                                    error,
-                                                    'আবেদনটি গ্রহণ করা যায়নি।',
-                                                  );
-                                                }
-                                              }
-                                            },
-                                    );
-                                  },
-                                ),
-                              );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
       ),
     );
   }
@@ -653,11 +476,16 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
   /// with.
   String? _submitKey;
   String? _submittedBody;
-  final _title = TextEditingController();
-  final _description = TextEditingController();
-  final _amount = TextEditingController();
-  late String? _categoryId = widget.initialCategoryId;
-  String? _skillId;
+
+  /// What was written for somebody who could not come.
+  late final WorkDraft? _draft = widget.initialCategoryId == null
+      ? ref.read(workDraftProvider)
+      : null;
+  late final _title = TextEditingController(text: _draft?.title);
+  late final _description = TextEditingController(text: _draft?.description);
+  late final _amount = TextEditingController(text: _draft?.taka?.toString());
+  late String? _categoryId = widget.initialCategoryId ?? _draft?.categoryId;
+  late String? _skillId = _draft?.skillId;
   DateTime _date = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _start = const TimeOfDay(hour: 9, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 11, minute: 0);
@@ -681,6 +509,17 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
   KLocation? _site;
   bool _pinning = false;
   static const _maxSiteAccuracyM = 100.0;
+
+  @override
+  void initState() {
+    super.initState();
+    final startsAt = _draft?.startsAt?.toLocal();
+    final endsAt = _draft?.endsAt?.toLocal();
+    if (startsAt == null || startsAt.isBefore(DateTime.now())) return;
+    _date = startsAt;
+    _start = TimeOfDay.fromDateTime(startsAt);
+    if (endsAt != null) _end = TimeOfDay.fromDateTime(endsAt);
+  }
 
   @override
   void dispose() {
@@ -976,7 +815,7 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
               controller: _amount,
               keyboardType: TextInputType.number,
               prefixIcon: Icons.payments_outlined,
-              validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0
+              validator: (value) => (parseTaka(value) ?? 0) <= 0
                   ? 'সঠিক টাকার পরিমাণ লিখুন'
                   : null,
             ),
@@ -1095,8 +934,8 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
         hoursPerDay: _hoursPerDay,
       ),
       if (_studentFriendly) 'studentFriendly': true,
-      'budgetMinPoisha': '${int.parse(_amount.text) * 100}',
-      'budgetMaxPoisha': '${int.parse(_amount.text) * 100}',
+      'budgetMinPoisha': '${parseTaka(_amount.text)! * 100}',
+      'budgetMaxPoisha': '${parseTaka(_amount.text)! * 100}',
       'locationId': locationId,
       'businessProfileId': ?widget.businessProfileId,
       // Stored with 6 decimal places (~0.1 m) by the API.
@@ -1118,30 +957,30 @@ class _CreateJobScreenState extends ConsumerState<CreateJobScreen> {
       final posted = await ref
           .read(jobsRepositoryProvider)
           .createAndPublishJob(payload, actionKey: _submitKey);
+      await finishWorkDraft(ref);
+      refreshAssignments(ref);
       ref.invalidate(jobFeedProvider);
       ref.invalidate(myJobsProvider);
       if (mounted) {
-        if (posted.awaitingApproval) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                duration: Duration(seconds: 8),
-                content: KLocalizedText(_awaitingApprovalText),
-              ),
-            );
-        } else {
+        if (widget.businessProfileId != null) {
+          context.leaveScreen(AppRoutes.activity);
+          return;
+        }
+        if (!posted.awaitingApproval) {
           unawaited(
             showSentWithIdentityHint(
               context,
               ref,
-              sent: 'কাজটি প্রকাশ করা হয়েছে।',
+              sent: null,
               sentAndHint:
                   'কাজ পোস্ট হয়েছে। কর্মী বাছতে পরিচয় যাচাই লাগবে; এখনই NID দিলে পরে দেরি হবে না।',
             ),
           );
         }
-        context.leaveScreen(AppRoutes.activity);
+        // The page that says what happens now: wait, and choose somebody.
+        context.pushReplacement(
+          AppRoutes.work(WorkSide.customer.name, posted.id),
+        );
       }
     } on JobDraftPublishFailure catch (failure) {
       // The job was saved but not published. Say so, so the poster does not
@@ -1348,9 +1187,23 @@ class WorkerBookingScreen extends ConsumerStatefulWidget {
 }
 
 class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
+  static const _firstSlots = 4;
+
+  final _form = GlobalKey<FormState>();
+  late final WorkDraft? _draft = ref.read(workDraftProvider);
+  late final _what = TextEditingController(text: _draft?.description);
+  late final _taka = TextEditingController(text: _draft?.taka?.toString());
   WorkerSlot? _selected;
-  String? _skillId;
+  late String? _skillId = _draft?.skillId;
+  bool _allSlots = false;
   bool _saving = false;
+
+  @override
+  void dispose() {
+    _what.dispose();
+    _taka.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1361,11 +1214,28 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
         favorites.valueOrNull?.any((item) => item.userId == widget.workerId) ??
         false;
     // The server books only workers with an approved identity check.
-    final trust = profile.valueOrNull?.trustLevel;
+    final worker = profile.valueOrNull;
+    final trust = worker?.trustLevel;
     final unverified = trust == 'NONE' || trust == 'PHONE';
+    final w = WorkWords.of(context);
+    final style = Theme.of(context).textTheme;
+    final language = Localizations.localeOf(context).languageCode;
+    final name = worker?.displayName.split(' ').first ?? '';
+    final area = ref.watch(meProvider).valueOrNull?.area?.nameFor(language);
+    final skills = worker?.skills ?? const [];
+    final skillId = skills.any((item) => item.id == _skillId)
+        ? _skillId
+        : skills.firstOrNull?.id;
+    Widget question(String text) => Padding(
+      padding: const EdgeInsets.only(top: KSpacing.lg, bottom: KSpacing.sm),
+      child: Text(
+        text,
+        style: style.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+    );
     return Scaffold(
       appBar: AppBar(
-        title: const KLocalizedText('সময় বেছে বুক করুন'),
+        title: Text(name.isEmpty ? w.work : w.callPerson(name)),
         actions: [
           IconButton(
             tooltip: KaajLocalizations.text(
@@ -1381,123 +1251,153 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(KSpacing.lg),
-        children: [
-          profile.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (error, _) =>
-                Text(failureText(context, error, 'প্রোফাইল লোড হয়নি।')),
-            data: (worker) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                foregroundImage: worker.photoUrl == null
-                    ? null
-                    : NetworkImage(worker.photoUrl!),
-                child: const Icon(Icons.person),
-              ),
-              title: Text(worker.displayName),
-              subtitle: KLocalizedText(
-                [
-                  worker.skills
-                      .map(
-                        (item) => item.nameFor(
-                          Localizations.localeOf(context).languageCode,
-                        ),
-                      )
-                      .join(', '),
-                  if (worker.badges.isNotEmpty)
-                    worker.badges
-                        .map(
-                          (item) => item.nameFor(
-                            Localizations.localeOf(context).languageCode,
-                          ),
-                        )
-                        .join(' · '),
-                ].where((item) => item.isNotEmpty).join('\n'),
-              ),
+      bottomNavigationBar: Material(
+        color: KColors.surface,
+        shape: const Border(top: BorderSide(color: KColors.border)),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(KSpacing.md),
+            child: KPrimaryButton(
+              key: const ValueKey('booking-send'),
+              label: name.isEmpty ? w.work : w.callPerson(name),
+              isLoading: _saving,
+              onPressed: _selected == null || unverified
+                  ? null
+                  : () => _book(skillId),
             ),
           ),
-          ...switch (profile.valueOrNull?.skills) {
-            final skills? when skills.length > 1 => [
-              const SizedBox(height: KSpacing.md),
-              KLocalizedText(
-                'কোন কাজের জন্য বুকিং?',
-                style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            KSpacing.md,
+            KSpacing.sm,
+            KSpacing.md,
+            KSpacing.xl,
+          ),
+          children: [
+            profile.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) =>
+                  Text(failureText(context, error, 'প্রোফাইল লোড হয়নি।')),
+              data: (worker) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  foregroundImage: worker.photoUrl == null
+                      ? null
+                      : NetworkImage(worker.photoUrl!),
+                  child: const Icon(Icons.person),
+                ),
+                title: Text(worker.displayName),
+                subtitle: worker.badges.isEmpty
+                    ? null
+                    : Text(
+                        worker.badges
+                            .map((item) => item.nameFor(language))
+                            .join(' · '),
+                      ),
               ),
-              const SizedBox(height: KSpacing.sm),
+            ),
+            if (unverified)
+              const Padding(
+                key: ValueKey('booking-unverified'),
+                padding: EdgeInsets.only(top: KSpacing.sm),
+                child: KLocalizedText(
+                  'এই কর্মী এখনো পরিচয় (NID ও সেলফি) যাচাই করেননি। যাচাই অনুমোদিত হলে তাঁকে বুক করা যাবে। এখন অন্য কর্মী দেখুন বা কাজ পোস্ট করুন।',
+                  style: TextStyle(color: KColors.danger),
+                ),
+              ),
+            if (skills.length > 1) ...[
+              question(w.whichWork),
               Wrap(
                 spacing: KSpacing.sm,
                 runSpacing: KSpacing.sm,
-                children: skills
-                    .map(
-                      (skill) => ChoiceChip(
-                        selected: (_skillId ?? skills.first.id) == skill.id,
-                        onSelected: (_) => setState(() => _skillId = skill.id),
-                        label: KLocalizedText(
-                          skill.nameFor(
-                            Localizations.localeOf(context).languageCode,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
+                children: [
+                  for (final skill in skills)
+                    ChoiceChip(
+                      selected: skillId == skill.id,
+                      onSelected: (_) => setState(() => _skillId = skill.id),
+                      label: KLocalizedText(skill.nameFor(language)),
+                    ),
+                ],
               ),
             ],
-            _ => const <Widget>[],
-          },
-          const SizedBox(height: KSpacing.md),
-          KLocalizedText(
-            'আগামী ১৪ দিনের খালি সময়',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: KSpacing.sm),
-          slots.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) =>
-                Text(failureText(context, error, 'সময়সূচি লোড করা যায়নি।')),
-            data: (items) => items.isEmpty
-                ? const KLocalizedText('এই সময়ে কোনো খালি স্লট নেই।')
-                : Wrap(
-                    spacing: KSpacing.sm,
-                    runSpacing: KSpacing.sm,
-                    children: items
-                        .map(
-                          (slot) => ChoiceChip(
+            question(w.whatNeeded),
+            TextFormField(
+              key: const ValueKey('booking-what'),
+              controller: _what,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 1000,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: w.whatNeededHint,
+                hintMaxLines: 2,
+                counterText: '',
+              ),
+              validator: (value) =>
+                  (value?.trim().length ?? 0) < 10 ? w.writeMore : null,
+            ),
+            question(w.whichDay(name)),
+            slots.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) =>
+                  Text(failureText(context, error, 'সময়সূচি লোড করা যায়নি।')),
+              data: (items) => items.isEmpty
+                  ? const KLocalizedText('এই সময়ে কোনো খালি স্লট নেই।')
+                  : Wrap(
+                      spacing: KSpacing.sm,
+                      runSpacing: KSpacing.sm,
+                      children: [
+                        for (final slot
+                            in _allSlots ? items : items.take(_firstSlots))
+                          ChoiceChip(
                             selected: _selected == slot,
                             onSelected: (_) => setState(() => _selected = slot),
-                            label: KLocalizedText(
-                              '${KFormat.dateTime(context, slot.startsAt)}–${KFormat.time(context, slot.endsAt)}',
+                            label: Text(
+                              w.dayAnd(slot.startsAt, w.clock(slot.startsAt)),
                             ),
                           ),
-                        )
-                        .toList(),
-                  ),
-          ),
-          const SizedBox(height: KSpacing.xl),
-          if (unverified)
-            const Padding(
-              key: ValueKey('booking-unverified'),
-              padding: EdgeInsets.only(bottom: KSpacing.md),
-              child: KLocalizedText(
-                'এই কর্মী এখনো পরিচয় (NID ও সেলফি) যাচাই করেননি। যাচাই অনুমোদিত হলে তাঁকে বুক করা যাবে। এখন অন্য কর্মী দেখুন বা কাজ পোস্ট করুন।',
-                style: TextStyle(color: KColors.danger),
-              ),
+                        if (!_allSlots && items.length > _firstSlots)
+                          ActionChip(
+                            label: Text(w.moreTimes),
+                            onPressed: () => setState(() => _allSlots = true),
+                          ),
+                      ],
+                    ),
             ),
-          KPrimaryButton(
-            label: 'এই সময় বুকিং অনুরোধ করুন',
-            isLoading: _saving,
-            onPressed: _selected == null || unverified ? null : _book,
-          ),
-        ],
+            question(w.howMuch),
+            TextFormField(
+              key: const ValueKey('booking-taka'),
+              controller: _taka,
+              keyboardType: TextInputType.number,
+              style: style.titleLarge,
+              decoration: const InputDecoration(prefixText: '৳ '),
+              validator: (value) =>
+                  (parseTaka(value) ?? 0) <= 0 ? w.writeMoney : null,
+            ),
+            const SizedBox(height: KSpacing.sm),
+            Row(
+              children: [
+                const Icon(Icons.place_outlined, color: KColors.primary),
+                const SizedBox(width: KSpacing.sm),
+                Expanded(child: Text(area ?? '')),
+                TextButton(
+                  onPressed: () => context.push(AppRoutes.editProfile),
+                  child: Text(w.change),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _book() async {
-    final profile = ref
-        .read(publicWorkerProfileProvider(widget.workerId))
-        .valueOrNull;
+  Future<void> _book(String? skillId) async {
+    if (!_form.currentState!.validate()) return;
     final areaId = await _serverAreaId(ref);
     if (!mounted) return;
     if (areaId == null) {
@@ -1507,11 +1407,7 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
       );
       return;
     }
-    final skills = profile?.skills ?? const [];
-    final skill =
-        skills.where((item) => item.id == _skillId).firstOrNull ??
-        skills.firstOrNull;
-    if (skill == null) {
+    if (skillId == null) {
       _bookingSnack(
         'এই কর্মী এখনো কোনো দক্ষতা যোগ করেননি, তাই বুকিং করা যাচ্ছে না।',
       );
@@ -1524,49 +1420,31 @@ class _WorkerBookingScreenState extends ConsumerState<WorkerBookingScreen> {
       allSkills = const [];
     }
     if (!mounted) return;
-    final catalogSkill = allSkills
-        .where((item) => item.id == skill.id)
-        .firstOrNull;
-    if (catalogSkill == null) {
+    final skill = allSkills.where((item) => item.id == skillId).firstOrNull;
+    if (skill == null) {
       _bookingSnack(
         'এই দক্ষতার জন্য এখন বুকিং করা যাচ্ছে না। অন্য দক্ষতা বেছে নিন।',
       );
       return;
     }
-    if (_selected == null) return;
-    final amount = await _askAmount(context);
-    if (amount == null) return;
-    if (!mounted) return;
-    final languageCode = Localizations.localeOf(context).languageCode;
-    final bookingTitle =
-        '${skill.nameFor(languageCode)} ${KaajLocalizations.text(context, 'বুকিং')}';
-    final bookingDescription = KaajLocalizations.text(
-      context,
-      'KAAJ অ্যাপ থেকে নির্বাচিত সময়ে সেবার বুকিং অনুরোধ।',
-    );
+    final repository = ref.read(jobsRepositoryProvider);
     setState(() => _saving = true);
     try {
-      await ref
-          .read(jobsRepositoryProvider)
-          .requestBooking(
-            workerId: widget.workerId,
-            title: bookingTitle,
-            description: bookingDescription,
-            categoryId: catalogSkill.categoryId,
-            skillId: catalogSkill.id,
-            locationId: areaId,
-            slot: _selected!,
-            offeredPricePoisha: amount * 100,
-          );
-      ref.invalidate(assignmentsProvider);
+      final jobId = await repository.requestBooking(
+        workerId: widget.workerId,
+        title: skill.nameFor(Localizations.localeOf(context).languageCode),
+        description: _what.text.trim(),
+        categoryId: skill.categoryId,
+        skillId: skill.id,
+        locationId: areaId,
+        slot: _selected!,
+        offeredPricePoisha: parseTaka(_taka.text)! * 100,
+      );
+      await finishWorkDraft(ref);
+      refreshAssignments(ref);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: KLocalizedText(
-              'বুকিং অনুরোধ পাঠানো হয়েছে। কর্মীর নিশ্চিতকরণের অপেক্ষায়।',
-            ),
-          ),
-        );
+        // The page that says whom we are waiting for, and until when.
+        context.pushReplacement(AppRoutes.work(WorkSide.customer.name, jobId));
       }
     } on Object catch (error) {
       if (mounted &&
@@ -1640,7 +1518,9 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
   final _more = MorePages<AssignmentSummary>();
 
   @override
-  void refreshFromServer() => ref.invalidate(assignmentsProvider);
+  void refreshFromServer() => ref
+    ..invalidate(assignmentsProvider)
+    ..invalidate(workProvider);
 
   void _loadMore() => _more.loadNext(
     (cursor) => ref.read(jobsRepositoryProvider).getAssignments(cursor: cursor),
@@ -1671,10 +1551,18 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
           onRetry: refreshFromServer,
         ),
         data: (firstPage) {
-          final items = _more.merge(firstPage);
+          final side = ref.watch(meProvider).valueOrNull?.isWorker ?? true
+              ? WorkSide.worker
+              : WorkSide.customer;
+          final cards = ref.watch(workProvider(side)).valueOrNull ?? const [];
+          final live = {for (final card in cards) ?card.assignmentId};
+          final items = [
+            for (final item in _more.merge(firstPage))
+              if (!live.contains(item.id)) item,
+          ];
           return RefreshIndicator(
             onRefresh: _pullToRefresh,
-            child: items.isEmpty
+            child: items.isEmpty && cards.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: const [
@@ -1689,10 +1577,18 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(KSpacing.md),
-                    itemCount: items.length + (_more.hasMore ? 1 : 0),
+                    itemCount: items.length + 1 + (_more.hasMore ? 1 : 0),
                     separatorBuilder: (_, _) =>
                         const SizedBox(height: KSpacing.sm),
-                    itemBuilder: (context, index) {
+                    itemBuilder: (context, position) {
+                      if (position == 0) {
+                        return _MyWorkHead(
+                          side: side,
+                          hasCards: cards.isNotEmpty,
+                          hasEarlier: items.isNotEmpty,
+                        );
+                      }
+                      final index = position - 1;
                       if (index == items.length) {
                         return LoadMoreButton(
                           loading: _more.loading,
@@ -1738,6 +1634,40 @@ class _AssignmentsScreenState extends ConsumerState<AssignmentsScreen>
           );
         },
       ),
+    );
+  }
+}
+
+/// The work going on now, above what is over.
+class _MyWorkHead extends StatelessWidget {
+  const _MyWorkHead({
+    required this.side,
+    required this.hasCards,
+    required this.hasEarlier,
+  });
+
+  final bool hasCards;
+  final bool hasEarlier;
+  final WorkSide side;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = WorkWords.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasCards)
+          MyWorkCards(side: side)
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: KSpacing.md),
+            child: Text(w.noWorkYet, textAlign: TextAlign.center),
+          ),
+        if (hasEarlier) ...[
+          const SizedBox(height: KSpacing.md),
+          Text(w.earlier, style: Theme.of(context).textTheme.titleMedium),
+        ],
+      ],
     );
   }
 }
@@ -2114,26 +2044,14 @@ class _AssignmentDetailBody extends ConsumerWidget {
     final item = detail.summary;
     final otherUserId = item.isWorker ? item.posterUserId : item.workerUserId;
     if (item.jobId == null || otherUserId == null) return;
-    try {
-      final id = await ref
-          .read(chatRepositoryProvider)
-          .openConversation(jobId: item.jobId!, participantUserId: otherUserId);
-      ref.invalidate(conversationsProvider);
-      if (context.mounted) {
-        await context.push(
-          AppRoutes.chatThread(id),
-          extra: ChatThreadArgs(
-            jobTitle: item.title,
-            otherName: item.isWorker ? 'কাজের মালিক' : 'কর্মী',
-            otherUserId: otherUserId,
-          ),
-        );
-      }
-    } on Object catch (error) {
-      if (context.mounted) {
-        showFailureSnack(context, error, 'আলোচনা এখন খোলা যাচ্ছে না।');
-      }
-    }
+    await openWorkChat(
+      context,
+      ref,
+      jobId: item.jobId!,
+      title: item.title,
+      userId: otherUserId,
+      name: item.isWorker ? 'কাজের মালিক' : 'কর্মী',
+    );
   }
 
   Future<void> _run(
@@ -2158,45 +2076,7 @@ class _AssignmentDetailBody extends ConsumerWidget {
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
-    const reasonCode = 'CHANGE_OF_PLAN';
-    try {
-      final preview = await ref
-          .read(jobsRepositoryProvider)
-          .cancellationPreview(id: detail.summary.id, reasonCode: reasonCode);
-      if (!context.mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const KLocalizedText('বাতিলের আগে ফলাফল দেখুন'),
-          content: KLocalizedText(
-            '${preview.summaryFor(Localizations.localeOf(context).languageCode)}\n\n${KaajLocalizations.text(context, 'ফেরত')}: ${KFormat.money(context, preview.refundPoisha)} · ${KaajLocalizations.text(context, 'ফি')}: ${KFormat.money(context, preview.feePoisha)}',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const KLocalizedText('ফিরুন'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const KLocalizedText('বাতিল নিশ্চিত করুন'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-      await ref
-          .read(jobsRepositoryProvider)
-          .cancelAssignment(id: detail.summary.id, reasonCode: reasonCode);
-      onChanged();
-    } on Object catch (error) {
-      if (context.mounted) {
-        showFailureSnack(
-          context,
-          error,
-          'বাতিলের হিসাব বা অনুরোধ সম্পন্ন হয়নি।',
-        );
-      }
-    }
+    if (await cancelWork(context, ref, detail.summary.id)) onChanged();
   }
 }
 
@@ -2597,51 +2477,6 @@ class _DateTimeRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    ],
-  );
-}
-
-Future<int?> _askAmount(BuildContext context) =>
-    showDialog<int>(context: context, builder: (_) => const _AmountDialog());
-
-/// Owns its text controller, so the field is not disposed while the dialog
-/// is still animating out.
-class _AmountDialog extends StatefulWidget {
-  const _AmountDialog();
-
-  @override
-  State<_AmountDialog> createState() => _AmountDialogState();
-}
-
-class _AmountDialogState extends State<_AmountDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const KLocalizedText('প্রস্তাবিত পারিশ্রমিক'),
-    content: KTextField(
-      label: 'টাকা',
-      controller: _controller,
-      keyboardType: TextInputType.number,
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const KLocalizedText('ফিরুন'),
-      ),
-      FilledButton(
-        onPressed: () {
-          final value = int.tryParse(_controller.text);
-          if (value != null && value > 0) Navigator.pop(context, value);
-        },
-        child: const KLocalizedText('অনুরোধ পাঠান'),
       ),
     ],
   );
