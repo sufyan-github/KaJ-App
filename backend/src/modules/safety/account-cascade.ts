@@ -7,6 +7,8 @@ import {
   UserStatus,
 } from "@prisma/client";
 
+import type { NotificationsService } from "../notifications/notifications.service";
+
 /**
  * DB-3: an account that can take part. Listings (work and learning feeds)
  * and session reminders only come from such accounts, so a suspended,
@@ -26,6 +28,7 @@ export async function cancelHostedSessions(
   prisma: PrismaClient,
   hostUserId: string,
   reason: string,
+  phones?: Pick<NotificationsService, "showOnPhones">,
 ): Promise<string[]> {
   const now = new Date();
   const sessions = await prisma.session.findMany({
@@ -65,7 +68,7 @@ export async function cancelHostedSessions(
       },
     });
     if (cancelled.count !== 1 || !session.participants.length) continue;
-    await prisma.notification.createMany({
+    const notices = await prisma.notification.createManyAndReturn({
       data: session.participants.map((participant) => ({
         user_id: participant.user_id,
         type: "SESSION_CANCELLED",
@@ -77,6 +80,7 @@ export async function cancelHostedSessions(
         },
       })),
     });
+    phones?.showOnPhones(notices);
   }
   return sessions.map((session) => session.id);
 }
@@ -89,6 +93,7 @@ export async function cancelHomemadeOrders(
   prisma: PrismaClient,
   userId: string,
   reason: string,
+  phones?: Pick<NotificationsService, "showOnPhones">,
 ): Promise<string[]> {
   const open = {
     status: {
@@ -130,7 +135,7 @@ export async function cancelHomemadeOrders(
       where: { order_id: order.id, status: "VERIFIED" },
       data: { status: "REFUND_DUE" },
     });
-    await prisma.notification.create({
+    const notice = await prisma.notification.create({
       data: {
         user_id:
           order.buyer_user_id === userId
@@ -145,6 +150,7 @@ export async function cancelHomemadeOrders(
         },
       },
     });
+    phones?.showOnPhones([notice]);
   }
   return cancelled;
 }

@@ -11,9 +11,11 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import {
   ModerationLevel,
+  Notification,
   Prisma,
   ReportStatus,
   TrustLevel,
@@ -45,6 +47,7 @@ import {
   REPORT_PRIORITY,
   ReportTargetType,
 } from "./dto/moderation.dto";
+import { NotificationsService } from "../notifications/notifications.service";
 
 const NEXT_LEVEL: Record<ModerationLevel, ModerationLevel | null> = {
   NONE: ModerationLevel.WARN,
@@ -59,6 +62,7 @@ export class ModerationService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(CLOCK) private readonly clock: Clock,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async createReport(reporterUserId: string, input: CreateReportDto) {
@@ -476,6 +480,7 @@ export class ModerationService {
       throw new ConflictException("The account is already active.");
     }
     const now = this.clock.now();
+    let notice: Notification | null = null;
     await this.prisma.$transaction(async (transaction) => {
       const restored = await transaction.user.updateMany({
         where: {
@@ -524,7 +529,7 @@ export class ModerationService {
           context,
         ),
       });
-      await transaction.notification.create({
+      notice = await transaction.notification.create({
         data: {
           user_id: userId,
           type: "MODERATION_RESTORED",
@@ -534,6 +539,7 @@ export class ModerationService {
         },
       });
     });
+    this.notifications?.showOnPhones([notice]);
     return {
       id: userId,
       status: UserStatus.ACTIVE,
@@ -622,6 +628,7 @@ export class ModerationService {
         ? new Date(now.getTime() + durationDays * 86_400_000)
         : null;
     const status = statusForLevel(input.action);
+    let notice: Notification | null = null;
     await this.prisma.$transaction(async (transaction) => {
       const advanced = await transaction.user.updateMany({
         where: {
@@ -725,7 +732,7 @@ export class ModerationService {
           context,
         ),
       });
-      await transaction.notification.create({
+      notice = await transaction.notification.create({
         data: {
           user_id: userId,
           type: "MODERATION_ACTION",
@@ -739,6 +746,7 @@ export class ModerationService {
         },
       });
     });
+    this.notifications?.showOnPhones([notice]);
     // DB-3: a suspended or banned host's upcoming sessions are cancelled
     // (their job and learning listings leave the feeds by account status).
     if (
@@ -749,8 +757,14 @@ export class ModerationService {
         this.prisma,
         userId,
         "The host is no longer available.",
+        this.notifications,
       );
-      await cancelHomemadeOrders(this.prisma, userId, "Account unavailable.");
+      await cancelHomemadeOrders(
+        this.prisma,
+        userId,
+        "Account unavailable.",
+        this.notifications,
+      );
     }
     return {
       id: userId,
@@ -1033,6 +1047,7 @@ export class ModerationService {
     } = {},
   ) {
     const now = this.clock.now();
+    let notice: Notification | null = null;
     await this.prisma.$transaction(async (transaction) => {
       const target = await setContentHidden(
         transaction,
@@ -1080,7 +1095,7 @@ export class ModerationService {
         ),
       });
       if (target.ownerUserId)
-        await transaction.notification.create({
+        notice = await transaction.notification.create({
           data: {
             user_id: target.ownerUserId,
             type: hidden ? "CONTENT_HIDDEN" : "CONTENT_RESTORED",
@@ -1099,6 +1114,7 @@ export class ModerationService {
           },
         });
     });
+    this.notifications?.showOnPhones([notice]);
     if (options.report) await this.markFirstAction(options.report.id);
     return { targetType: type, targetId: id, hidden };
   }

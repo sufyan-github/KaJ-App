@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException, Optional } from "@nestjs/common";
-import { NotificationChannel, Prisma } from "@prisma/client";
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from "@nestjs/common";
+import { Notification, NotificationChannel, Prisma } from "@prisma/client";
 import { pageArgs, pageResult } from "../../common/api/cursor-page";
 import { CursorQueryDto } from "../../common/api/cursor-query.dto";
 
@@ -17,14 +22,22 @@ export interface NotificationInput {
   dedupeKey?: string;
 }
 
+/** Phones told at the same time. */
+const AT_ONCE = 5;
+
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly push?: PushService,
   ) {}
 
-  /** Pass a transaction client to make the notification part of a larger write. */
+  /**
+   * Pass a transaction client to make the notification part of a larger
+   * write, and the result to showOnPhones once that write is through.
+   */
   async create(
     input: NotificationInput,
     client: Prisma.TransactionClient = this.prisma,
@@ -64,17 +77,55 @@ export class NotificationsService {
         payload_json: payload,
       },
     });
-    // Inside a transaction the change may still be undone: only the bell.
-    if (client === this.prisma) this.toPhone(created);
+    // Inside a transaction the change may still be undone: only the bell,
+    // until the caller says it is done (showOnPhones).
+    if (client === this.prisma) this.showOnPhones([created]);
     return created;
   }
 
-  /** Also on the person's phone, without making the caller wait for it. */
-  private toPhone(row: Parameters<typeof serializeNotification>[0]) {
+  /**
+   * For notices written inside a transaction: call this after it, when the
+   * change can no longer be undone. Nobody waits for it and it never fails.
+   */
+  showOnPhones(rows: readonly (Notification | null | undefined)[]): void {
+    const written = rows.filter((row): row is Notification => Boolean(row));
+    if (!this.push?.isOn || written.length === 0) return;
+    void this.toPhonesOf(written).catch((error: unknown) =>
+      this.logger.warn(
+        `Notices not shown on phones: ${error instanceof Error ? error.message : "unknown"}`,
+      ),
+    );
+  }
+
+  private async toPhonesOf(rows: readonly Notification[]) {
+    // Who switched a kind of notice off is not rung for it either.
+    const off = await this.prisma.notificationPreference.findMany({
+      where: {
+        user_id: { in: [...new Set(rows.map((row) => row.user_id))] },
+        channel: NotificationChannel.IN_APP,
+        type: { in: [...new Set(rows.map((row) => row.type))] },
+        is_enabled: false,
+      },
+      select: { user_id: true, type: true },
+    });
+    const muted = new Set(off.map((row) => `${row.user_id}:${row.type}`));
+    const wanted = rows.filter(
+      (row) => !muted.has(`${row.user_id}:${row.type}`),
+    );
+    // An announcement can go to very many: a few at a time, so that the
+    // database keeps room for everybody else.
+    for (let index = 0; index < wanted.length; index += AT_ONCE)
+      await Promise.all(
+        wanted.slice(index, index + AT_ONCE).map((row) => this.toPhone(row)),
+      );
+  }
+
+  /** Also on the person's phone; never fails. */
+  private async toPhone(row: Parameters<typeof serializeNotification>[0]) {
     if (!this.push?.isOn) return;
     const item = serializeNotification(row);
     const text = (value: unknown) => (typeof value === "string" ? value : "");
-    void this.push.send(row.user_id, (language) => ({
+    await this.push.send(row.user_id, (language) => ({
       title: language === "en" ? item.titleEn : item.titleBn,
       body: language === "en" ? item.bodyEn : item.bodyBn,
       data: {
@@ -152,7 +203,7 @@ export class NotificationsService {
       return result.count;
     }
     const rows = await this.prisma.notification.createManyAndReturn({ data });
-    for (const row of rows) this.toPhone(row);
+    this.showOnPhones(rows);
     return rows.length;
   }
 

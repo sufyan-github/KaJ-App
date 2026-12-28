@@ -11,9 +11,10 @@ import { TrainingModule } from "../training/training.module";
 import { AccountPurgeRunner } from "./account-purge.runner";
 import { AccountPurgeService } from "./account-purge.service";
 import { ProfileOverviewService } from "./profile-overview.service";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
-  imports: [AuthModule, TrainingModule],
+  imports: [AuthModule, NotificationsModule, TrainingModule],
   controllers: [ProfilesController, PublicProfilesController, UsersController],
   providers: [
     AccountPurgeRunner,

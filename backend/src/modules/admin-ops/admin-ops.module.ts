@@ -9,6 +9,7 @@ import { AdminInboxService } from "./admin-inbox.service";
 import { AdminOpsController } from "./admin-ops.controller";
 import { AdminOpsService } from "./admin-ops.service";
 import { CampaignRunner } from "./campaign.runner";
+import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
   controllers: [AdminOpsController],
@@ -16,6 +17,7 @@ import { CampaignRunner } from "./campaign.runner";
     AdminAuthModule,
     CatalogModule,
     JobsModule,
+    NotificationsModule,
     PaymentsModule,
     PrismaModule,
   ],

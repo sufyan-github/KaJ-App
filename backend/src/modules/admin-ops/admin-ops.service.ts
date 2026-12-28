@@ -17,6 +17,7 @@ import {
   JobActorType,
   JobStatus,
   LocationType,
+  Notification,
   PaymentMethod,
   PaymentStatus,
   Prisma,
@@ -86,6 +87,7 @@ import {
   featureSwitch,
 } from "../feature-switches/feature-switches";
 import { isOfficialAccount } from "../official-content/official-account";
+import { NotificationsService } from "../notifications/notifications.service";
 
 /** Most rows one audit-log export returns. */
 export const AUDIT_EXPORT_MAX_ROWS = 5_000;
@@ -120,6 +122,7 @@ export class AdminOpsService {
     @Optional() private readonly payments?: PaymentsService,
     @Optional() private readonly catalog?: CatalogService,
     @Optional() private readonly jobsService?: JobsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private readonly states = new JobStateMachine();
@@ -960,6 +963,7 @@ export class AdminOpsService {
       : currentTrust;
     const decidedAt = this.clock.now();
     const purgeAfter = new Date(decidedAt.getTime() + 90 * 24 * 60 * 60_000);
+    let notice: Notification | null = null;
     await this.prisma.$transaction(async (transaction) => {
       await transaction.verificationRequest.update({
         where: { id },
@@ -1036,7 +1040,7 @@ export class AdminOpsService {
           });
         }
       }
-      await transaction.notification.create({
+      notice = await transaction.notification.create({
         data: {
           user_id: request.user_id,
           type: "VERIFICATION_DECIDED",
@@ -1088,6 +1092,7 @@ export class AdminOpsService {
         ),
       });
     });
+    this.notifications?.showOnPhones([notice]);
     return { id, status: input.status, trustLevel };
   }
 
@@ -1917,6 +1922,7 @@ export class AdminOpsService {
       throw new ConflictException((error as Error).message);
     }
     const now = this.clock.now();
+    let notices: Notification[] = [];
     await this.prisma.$transaction(async (transaction) => {
       await transaction.dispute.update({
         where: { id },
@@ -1982,7 +1988,7 @@ export class AdminOpsService {
           now,
         );
       }
-      await transaction.notification.createMany({
+      notices = await transaction.notification.createManyAndReturn({
         data: [
           dispute.job.poster_user_id,
           dispute.assignment.worker_user_id,
@@ -2015,6 +2021,7 @@ export class AdminOpsService {
         ),
       });
     });
+    this.notifications?.showOnPhones(notices);
     return {
       id,
       status: DisputeStatus.RESOLVED,
@@ -2160,7 +2167,8 @@ export class AdminOpsService {
    * was started are counted, so the audience does not grow while sending.
    */
   async sendCampaignBatch(campaignId: string) {
-    return this.prisma.$transaction(async (transaction) => {
+    let notices: Notification[] = [];
+    const sent = await this.prisma.$transaction(async (transaction) => {
       const locked = await transaction.$queryRaw<{ id: string }[]>`
         SELECT id FROM notification_campaigns
         WHERE id = ${campaignId}::uuid AND status = ${CampaignStatus.SENDING}
@@ -2205,7 +2213,7 @@ export class AdminOpsService {
           })
         : [];
       if (recipients.length)
-        await transaction.notification.createMany({
+        notices = await transaction.notification.createManyAndReturn({
           data: recipients.map((recipient) => ({
             user_id: recipient.id,
             type: "ADMIN_CAMPAIGN",
@@ -2229,6 +2237,8 @@ export class AdminOpsService {
       });
       return { sentCount, status };
     });
+    this.notifications?.showOnPhones(notices);
+    return sent;
   }
 
   async campaigns(

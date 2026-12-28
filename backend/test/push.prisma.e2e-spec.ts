@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { RoleMode } from "@prisma/client";
 
+import { AdminOpsService } from "../src/modules/admin-ops/admin-ops.service";
 import { NotificationsService } from "../src/modules/notifications/notifications.service";
 import { Actor, HttpHarness } from "./support/http-harness";
 
@@ -169,5 +170,135 @@ databaseDescribe("notices on the phone (Firebase answered by a fake)", () => {
       })
       .expect(201);
     expect(await tell(first)).toEqual([]);
+  });
+
+  /** Resolves once a notice was sent, or after a while without one. */
+  const arrival = async () => {
+    for (let turn = 0; turn < 40 && sent.length === 0; turn += 1)
+      await new Promise((done) => setTimeout(done, 50));
+    await settle();
+    return sent.map(({ token, message }) => ({
+      token,
+      ...(message as unknown as { notification: { title: string } })
+        .notification,
+      type: (message as unknown as { data: { type: string } }).data.type,
+    }));
+  };
+
+  it("shows a notice from a larger write only when asked to", async () => {
+    const worker = await api.actor([RoleMode.WORKER]);
+    await phone(worker, "later");
+    sent.length = 0;
+    const row = await api.db.$transaction((transaction) =>
+      notices.create(
+        { userId: worker.id, type: "REVIEW_HIDDEN", title: "ক", body: "খ" },
+        transaction,
+      ),
+    );
+    await settle();
+    expect(sent).toEqual([]);
+    notices.showOnPhones([row, null]);
+    expect(await arrival()).toMatchObject([{ token: "later", title: "ক" }]);
+  });
+
+  it("does not ring for a kind of notice that was switched off", async () => {
+    const worker = await api.actor([RoleMode.WORKER]);
+    await phone(worker, "quiet");
+    await api.db.notificationPreference.create({
+      data: {
+        user_id: worker.id,
+        channel: "IN_APP",
+        type: "ADMIN_CAMPAIGN",
+        is_enabled: false,
+      },
+    });
+    const row = await api.db.notification.create({
+      data: {
+        user_id: worker.id,
+        type: "ADMIN_CAMPAIGN",
+        title_key: "ঈদ মোবারক",
+        body_key: "সবাইকে শুভেচ্ছা।",
+      },
+    });
+    sent.length = 0;
+    notices.showOnPhones([row]);
+    await settle();
+    expect(sent).toEqual([]);
+  });
+
+  it("brings an announcement to every phone it is meant for", async () => {
+    const people = [];
+    for (let index = 0; index < 7; index += 1) {
+      const person = await api.actor([RoleMode.WORKER]);
+      await phone(person, `news-${index}`);
+      people.push(person);
+    }
+    const group = await api.db.communityGroup.create({
+      data: {
+        created_by_user_id: people[0]!.id,
+        name: "Push test group",
+        members: {
+          create: people.map((person) => ({
+            user_id: person.id,
+            status: "ACTIVE",
+            joined_at: new Date(),
+          })),
+        },
+      },
+    });
+    const campaign = await api.db.notificationCampaign.create({
+      data: {
+        created_by: people[0]!.id,
+        name: "Push test",
+        title: "নতুন সুবিধা এসেছে",
+        body: "এখন দুই চাপে কাজ বুক করা যায়।",
+        segment_json: { communityGroupId: group.id },
+        dry_run_count: people.length,
+        throttle_per_minute: 100,
+        status: "SENDING",
+      },
+    });
+    sent.length = 0;
+    await api.app.get(AdminOpsService).sendCampaignBatch(campaign.id);
+    const arrived = await arrival();
+    expect(arrived.map(({ token }) => token).sort()).toEqual(
+      people.map((_, index) => `news-${index}`),
+    );
+    expect(arrived[0]).toMatchObject({
+      title: "নতুন সুবিধা এসেছে",
+      body: "এখন দুই চাপে কাজ বুক করা যায়।",
+    });
+  });
+
+  it("tells the result of an identity check in words", async () => {
+    const worker = await api.actor([RoleMode.WORKER]);
+    const staff = await api.actor([RoleMode.CUSTOMER]);
+    await phone(worker, "checked");
+    const request = await api.db.verificationRequest.create({
+      data: {
+        user_id: worker.id,
+        kind: "IDENTITY",
+        status: "PENDING",
+        documents_json: {},
+      },
+    });
+    sent.length = 0;
+    await api.app.get(AdminOpsService).decideVerification(
+      request.id,
+      { status: "REJECTED", reason: "ছবি ঝাপসা, আবার তুলে দিন।" } as never,
+      {
+        userId: staff.id,
+        email: "staff@example.test",
+        role: "SUPER_ADMIN",
+        sessionId: "01a2b9a2-d560-7545-9a6e-9803ee595c99",
+      } as never,
+      { ip: "127.0.0.1", ua: "push-test" } as never,
+    );
+    const [push] = await arrival();
+    expect(push).toMatchObject({
+      token: "checked",
+      type: "VERIFICATION_DECIDED",
+    });
+    expect(push!.title).not.toContain("verification.");
   });
 });

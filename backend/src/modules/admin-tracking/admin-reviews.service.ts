@@ -71,7 +71,7 @@ export class AdminReviewsService {
             where: { id, rating: { not: null } },
           }),
         ).buyer_user_id;
-    await this.prisma.$transaction(async (transaction) => {
+    const notice = await this.prisma.$transaction(async (transaction) => {
       const changed = isWork
         ? await this.reviews.setVisible(transaction, id, input.visible)
         : (
@@ -84,7 +84,7 @@ export class AdminReviewsService {
             })
           ).count > 0;
       // Someone else did the same a moment ago: nothing more to tell.
-      if (!changed) return;
+      if (!changed) return null;
       const entity = isWork ? "REVIEW" : "HOMEMADE_REVIEW";
       await transaction.moderationAction.create({
         data: {
@@ -106,7 +106,7 @@ export class AdminReviewsService {
           { reason },
         ),
       });
-      await this.notifications.create(
+      return this.notifications.create(
         {
           userId: writerId,
           type: input.visible ? "REVIEW_RESTORED" : "REVIEW_HIDDEN",
@@ -120,6 +120,7 @@ export class AdminReviewsService {
         transaction,
       );
     });
+    this.notifications.showOnPhones([notice]);
     return { id, visible: input.visible };
   }
 

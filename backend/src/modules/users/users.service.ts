@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Prisma, RoleMode, TrustLevel } from "@prisma/client";
 
@@ -25,12 +26,14 @@ import { UserBlocksService } from "../safety/user-blocks.service";
 import { genderLocked } from "../safety/women-only";
 import { hasTrust } from "../verification/trust-level";
 import { visibleDisplayName } from "./public-profile.projection";
+import { NotificationsService } from "../notifications/notifications.service";
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens?: AuthTokenService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async activateRole(userId: string, role: RoleMode, deviceId?: string) {
@@ -201,8 +204,14 @@ export class UsersService {
       this.prisma,
       userId,
       "The host is no longer available.",
+      this.notifications,
     );
-    await cancelHomemadeOrders(this.prisma, userId, "Account closed.");
+    await cancelHomemadeOrders(
+      this.prisma,
+      userId,
+      "Account closed.",
+      this.notifications,
+    );
     return {
       status: "PENDING_DELETION",
       requestedAt: requestedAt.toISOString(),
