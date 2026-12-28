@@ -1997,7 +1997,12 @@ export class AdminOpsService {
           type: "DISPUTE_RESOLVED",
           title_key: "dispute.resolved.title",
           body_key: "dispute.resolved.body",
-          payload_json: { disputeId: id, decision: input.decision },
+          payload_json: {
+            disputeId: id,
+            decision: input.decision,
+            // Only the first decision can be appealed.
+            canAppeal: !dispute.appeal,
+          },
         })),
       });
       await transaction.auditLog.create({

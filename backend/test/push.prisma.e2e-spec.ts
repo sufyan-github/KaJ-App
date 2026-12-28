@@ -301,4 +301,25 @@ databaseDescribe("notices on the phone (Firebase answered by a fake)", () => {
     });
     expect(push!.title).not.toContain("verification.");
   });
+
+  it("says in words that a dispute was decided", async () => {
+    const worker = await api.actor([RoleMode.WORKER]);
+    await phone(worker, "decided");
+    const row = await api.db.notification.create({
+      data: {
+        user_id: worker.id,
+        type: "DISPUTE_RESOLVED",
+        title_key: "dispute.resolved.title",
+        body_key: "dispute.resolved.body",
+        payload_json: { disputeId: "dispute-1", canAppeal: true },
+      },
+    });
+    sent.length = 0;
+    notices.showOnPhones([row]);
+    const [push] = await arrival();
+    expect(push).toMatchObject({
+      title: "কাজের সমস্যাটার সিদ্ধান্ত হয়েছে",
+      body: expect.stringContaining("৭২ ঘণ্টার মধ্যে আপিল"),
+    });
+  });
 });

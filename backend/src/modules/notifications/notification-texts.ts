@@ -423,6 +423,22 @@ export const TEXT_BY_KEY: Record<string, Texts> = {
     en: (p) =>
       `A customer you worked for wants you again: ${String(p.jobTitle)}. Check the time and answer.`,
   },
+  "dispute.resolved.title": {
+    bn: () => "কাজের সমস্যাটার সিদ্ধান্ত হয়েছে",
+    en: () => "The problem with the job was decided",
+  },
+  "dispute.resolved.body": {
+    bn: (p) =>
+      "কাজ নিয়ে যে সমস্যা জানানো হয়েছিল, KAAJ সেটা দেখে সিদ্ধান্ত দিয়েছে। কী সিদ্ধান্ত হলো, এখানে চাপ দিয়ে দেখুন।" +
+      (p.canAppeal === true
+        ? " একমত না হলে ৭২ ঘণ্টার মধ্যে আপিল করতে পারবেন।"
+        : ""),
+    en: (p) =>
+      "KAAJ looked at the problem reported about the job and decided. Tap here to see the decision." +
+      (p.canAppeal === true
+        ? " If you disagree, you can appeal within 72 hours."
+        : ""),
+  },
   "moderation.action.title": {
     bn: (p) =>
       p.level === "WARN"
